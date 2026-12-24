@@ -15,7 +15,16 @@ fn context() -> AcquisitionContext {
 }
 #[test]
 fn listing_provenance_is_required_and_restored_after_cancellation() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    check_observation_provenance(ScanObservation::DirectoryListing, DIRECTORY_LISTING_POLICY);
+}
+
+#[test]
+fn mft_provenance_is_required_and_restored_after_cancellation() {
+    check_observation_provenance(ScanObservation::NtfsMft, NTFS_MFT_POLICY);
+}
+
+fn check_observation_provenance(mode: ScanObservation, policy: PolicyId) {
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     let path = temp.path().join("db");
@@ -30,24 +39,24 @@ fn listing_provenance_is_required_and_restored_after_cancellation() {
         )
         .unwrap()
     };
-    let listing_guard = || {
+    let explicit_guard = || {
         Guard::open(&root, Policy::default())
             .unwrap()
-            .with_scan_observation(ScanObservation::DirectoryListing)
+            .with_scan_observation(mode)
     };
     assert!(matches!(
         Session::new(
             create(&temp.path().join("mismatch")),
             context(),
-            listing_guard()
+            explicit_guard()
         ),
         Err(Error::Contract(_))
     ));
     let c = AcquisitionContext {
-        policy: DIRECTORY_LISTING_POLICY,
+        policy,
         ..context()
     };
-    let mut session = Session::new(create(&path), c, listing_guard()).unwrap();
+    let mut session = Session::new(create(&path), c, explicit_guard()).unwrap();
     session.store_mut().record_acquisition(c, &root, 1).unwrap();
     session.control().cancel();
     assert_eq!(session.tick().unwrap().state, State::Cancelled);
@@ -58,11 +67,8 @@ fn listing_provenance_is_required_and_restored_after_cancellation() {
         Guard::open(&root, Policy::default()).unwrap(),
     )
     .unwrap();
-    assert_eq!(
-        resumed.guard.scan_observation(),
-        ScanObservation::DirectoryListing
-    );
-    assert_eq!(resumed.context().policy, DIRECTORY_LISTING_POLICY);
+    assert_eq!(resumed.guard.scan_observation(), mode);
+    assert_eq!(resumed.context().policy, policy);
     let started = Instant::now();
     while resumed.tick().unwrap().state != State::Idle {
         assert!(started.elapsed() < Duration::from_secs(30));
@@ -77,9 +83,9 @@ fn listing_provenance_is_required_and_restored_after_cancellation() {
     let saved = Store::reopen(&path, Durability::Retained).unwrap();
     assert_eq!(
         saved.acquisition_context(c.generation).unwrap().policy,
-        DIRECTORY_LISTING_POLICY
+        policy
     );
-    let strict = Session::verify(saved, c.generation, listing_guard()).unwrap();
+    let strict = Session::verify(saved, c.generation, explicit_guard()).unwrap();
     assert_eq!(strict.guard.scan_observation(), ScanObservation::Strict);
     assert_eq!(
         strict.context().policy,
@@ -121,7 +127,7 @@ fn blocked_calls_keep_all_eight_permits_and_cursor_reservations() {
 }
 #[test]
 fn native_session_commits_children_once_pauses_and_does_not_rescan_completed_directory() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let f = tempfile::tempdir().unwrap();
     let root = f.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -174,8 +180,6 @@ fn native_session_commits_children_once_pauses_and_does_not_rescan_completed_dir
     assert_eq!(s.tick().unwrap().state, State::Sealed);
 }
 
-pub(super) static TEST_LOCK: Mutex<()> = Mutex::new(());
-
 fn cancellation_failure_session(temp: &tempfile::TempDir) -> Session {
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -213,7 +217,7 @@ fn cancellation_failure_session(temp: &tempfile::TempDir) -> Session {
 
 #[test]
 fn grouped_admission_failure_rolls_back_before_dispatch_and_reselects() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     session.batch_admissions = true;
@@ -257,7 +261,7 @@ fn grouped_admission_failure_rolls_back_before_dispatch_and_reselects() {
 
 #[test]
 fn selected_background_candidates_yield_to_new_navigation_before_commit() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     let candidates = session.store().pending_directories(context(), 16).unwrap();
@@ -301,7 +305,7 @@ fn selected_background_candidates_yield_to_new_navigation_before_commit() {
 
 #[test]
 fn selected_background_candidates_revalidate_parent_attempt_before_atomic_commit() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     let candidates = session.store().pending_directories(context(), 16).unwrap();
@@ -360,7 +364,7 @@ fn selected_background_candidates_revalidate_parent_attempt_before_atomic_commit
 
 #[test]
 fn committed_eight_attempts_park_before_dispatch_and_can_be_replayed_after_stop() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     let candidates = session.store().pending_directories(context(), 16).unwrap();
@@ -448,7 +452,7 @@ fn cancellation_after_grouped_ingestion_failure_drains_eight_retained_completion
 }
 
 fn check_cancellation_after_ingestion_failure(grouped: bool) {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     session.batch_completions = grouped;
@@ -546,7 +550,7 @@ fn check_cancellation_after_ingestion_failure(grouped: bool) {
 
 #[test]
 fn failed_second_grouped_completion_rolls_back_both_and_retries_in_order() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     session.batch_completions = true;
@@ -625,7 +629,7 @@ fn failed_second_grouped_completion_rolls_back_both_and_retries_in_order() {
 
 #[test]
 fn cancellation_after_storage_error_keeps_blocked_worker_budgets_until_real_return() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let mut session = cancellation_failure_session(&temp);
     let ids = session.store().pending_directories(context(), 8).unwrap();
@@ -724,7 +728,7 @@ fn cancellation_after_storage_error_keeps_blocked_worker_budgets_until_real_retu
 
 #[test]
 fn background_admission_keeps_two_native_slots_for_navigation() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let background: Vec<_> = (0..6)
         .map(|_| acquisition_lease(false, true).unwrap())
         .collect();
@@ -745,7 +749,7 @@ fn background_admission_keeps_two_native_slots_for_navigation() {
 
 #[test]
 fn latest_navigation_uses_next_foreground_quantum_and_completed_commits_yield() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -816,7 +820,7 @@ fn latest_navigation_uses_next_foreground_quantum_and_completed_commits_yield() 
 
 #[test]
 fn rapid_navigation_and_failed_capacity_do_not_consume_background_or_enrichment_turns() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -900,7 +904,7 @@ fn rapid_navigation_and_failed_capacity_do_not_consume_background_or_enrichment_
 
 #[test]
 fn revisiting_a_listed_folder_keeps_its_attempt_and_resumes_pending_descendants() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     let descendant_path = root.join("selected").join("descendant");
@@ -964,7 +968,7 @@ fn revisiting_a_listed_folder_keeps_its_attempt_and_resumes_pending_descendants(
 
 #[test]
 fn relative_navigation_maps_generation_ids_and_advances_known_ancestors_without_source_io() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     #[cfg(windows)]
     let name = {
@@ -1104,7 +1108,7 @@ fn relative_navigation_maps_generation_ids_and_advances_known_ancestors_without_
 fn native_measured_sizes_grow_before_seal_and_discovered_folders_remain_navigable() {
     use crate::inventory::navigation::Mode;
     const FILES: usize = 3 * QUANTUM;
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -1243,7 +1247,7 @@ fn native_measured_sizes_grow_before_seal_and_discovered_folders_remain_navigabl
 #[test]
 fn full_windows_names_cross_quanta_without_loss_or_payload_overflow() {
     use std::collections::BTreeSet;
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -1307,7 +1311,7 @@ fn full_windows_names_cross_quanta_without_loss_or_payload_overflow() {
 
 #[test]
 fn eight_actually_blocked_workers_are_not_replaced_by_source_switches() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let (started_tx, started) = mpsc::channel();
     let (finished_tx, finished) = mpsc::channel();
     let mut release = Vec::new();
@@ -1362,7 +1366,7 @@ fn eight_actually_blocked_workers_are_not_replaced_by_source_switches() {
 
 #[test]
 fn integration_same_or_overlapping_root_is_serialized_and_job_keeps_lease() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("source");
     std::fs::create_dir(&root).unwrap();
@@ -1417,7 +1421,7 @@ fn integration_same_or_overlapping_root_is_serialized_and_job_keeps_lease() {
 
 #[test]
 fn lost_source_is_partial_with_bounded_native_diagnostics_and_no_retry() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -1481,7 +1485,7 @@ fn cached_directory_eof_cannot_certify_a_detached_root() {
 
 #[test]
 fn revoked_quantum_does_not_open_a_pending_native_directory() {
-    let _serial = TEST_LOCK.lock().unwrap();
+    let _serial = super::capacity_gate::exclusive();
     let temp = tempfile::tempdir().unwrap();
     let guard = Guard::open(temp.path(), Policy::default()).unwrap();
     let control = Control::default();

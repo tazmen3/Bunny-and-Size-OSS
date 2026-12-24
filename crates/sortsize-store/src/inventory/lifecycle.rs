@@ -43,8 +43,22 @@ pub struct Retention {
     pub days: u32,
     pub pending_purge: bool,
 }
+/// Base that replaces the platform state directory for this process.
+static REDIRECTED_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// For test harnesses only: moves the default history and working folder of
+/// this process under `base`, so tests never write the user's local state.
+/// The first call wins; returns whether it took effect.
+#[doc(hidden)]
+pub fn redirect_default_root(base: PathBuf) -> bool {
+    REDIRECTED_ROOT.set(base).is_ok()
+}
+
 /// Platform state directory only; never creates or probes a recorded source.
 pub fn default_root() -> Result<PathBuf> {
+    if let Some(base) = REDIRECTED_ROOT.get() {
+        return Ok(base.join("bunny-and-size/inventories-v1"));
+    }
     #[cfg(windows)]
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     #[cfg(not(windows))]

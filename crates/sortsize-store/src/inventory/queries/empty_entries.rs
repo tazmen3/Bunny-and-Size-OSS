@@ -2,7 +2,7 @@
 //! The native scheduler supplies guarded metadata without opening file contents.
 use super::{
     Error, Result, ScopeCoverage, TemporaryUsage, decode_recorded_path, native_path, time,
-    workspace::{Workspace, vfs::Vfs},
+    workspace::{Workspace, adaptive::SpacePolicy, vfs::Vfs},
 };
 use crate::{
     inventory::Kind,
@@ -13,7 +13,7 @@ use sortsize_core::{
     CancellationToken,
     acquisition::{Attachment, Guard, ScanObservation, Stamp},
     inventory_contract::{EntryId, ListingEnd},
-    resources::{Category, Governor, Reservation},
+    resources::{Category, Governor, Reservation, disk_limit, native_free_disk},
 };
 use std::{
     cell::RefCell,
@@ -117,21 +117,27 @@ pub fn prepare(
     cancel: &CancellationToken,
     mut progress: impl FnMut(&EmptyProgress),
 ) -> Result<EmptySearch> {
+    check_cancel(cancel)?;
+    if guard.scan_observation() != ScanObservation::Strict || !guard.policy().same_volume {
+        return Err(Error::Contract(
+            "empty analysis requires a strict source guard",
+        ));
+    }
+    let scratch = scratch.canonicalize()?;
+    if !guard.work_path_allowed(&scratch)? {
+        return Err(Error::Contract(
+            "empty analysis scratch overlaps selected source",
+        ));
+    }
+    let free = native_free_disk(&scratch).ok_or(Error::Contract(
+        "empty analysis scratch free space unavailable",
+    ))?;
+    let available = disk_limit(free);
+    let limit = temporary_limit.min(available);
+    if limit < 64 * 1024 {
+        return Err(quota_error(limit));
+    }
     let result = (|| {
-        check_cancel(cancel)?;
-        if guard.scan_observation() != ScanObservation::Strict || !guard.policy().same_volume {
-            return Err(Error::Contract(
-                "empty analysis requires a strict source guard",
-            ));
-        }
-        if !guard.work_path_allowed(scratch)? {
-            return Err(Error::Contract(
-                "empty analysis scratch overlaps selected source",
-            ));
-        }
-        if temporary_limit < 64 * 1024 {
-            return Err(quota_error(temporary_limit));
-        }
         let governor = Governor::global();
         let reserve = |category, bytes| {
             governor
@@ -140,7 +146,18 @@ pub fn prepare(
         };
         let query_memory = reserve(Category::Queries, QUERY_MEMORY)?;
         let sqlite_memory = reserve(Category::Sqlite, SQLITE_MEMORY)?;
-        let space = Workspace::current_folder(scratch, temporary_limit)?;
+        // A certified inventory keeps its own disk leases while the user
+        // inspects it. Admit actual growth alongside those leases; reserving the
+        // entire search ceiling would reject even a one-row result.
+        let space = Workspace::current_folder_adaptive(
+            &scratch,
+            free,
+            SpacePolicy {
+                limit,
+                reserve: free - available,
+                limited_by_space: limit < temporary_limit,
+            },
+        )?;
         if !guard.work_path_allowed(space.path())? {
             return Err(Error::Contract(
                 "empty analysis scratch overlaps selected source",
@@ -189,13 +206,14 @@ pub fn prepare(
             page_limits,
         })
     })();
-    result.map_err(|error| temporary_error(error, temporary_limit))
+    result.map_err(|error| temporary_error(error, limit))
 }
 
 fn open_results(space: &Arc<Workspace>) -> Result<(Connection, Vfs)> {
-    let vfs = Vfs::new(space.clone())?;
+    const DATABASE: &str = "empty-entries.db";
+    let vfs = Vfs::for_database(space.clone(), DATABASE)?;
     let db = Connection::open_with_flags_and_vfs(
-        space.path().join("empty-entries.db"),
+        space.path().join(DATABASE),
         OpenFlags::SQLITE_OPEN_READ_WRITE
             | OpenFlags::SQLITE_OPEN_CREATE
             | OpenFlags::SQLITE_OPEN_NO_MUTEX,

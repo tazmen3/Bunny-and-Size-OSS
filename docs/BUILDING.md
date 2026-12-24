@@ -1,12 +1,14 @@
-# Build Bunny and Size 0.5.0
+# Build Bunny and Size 0.6.0
 
-Use Rust 1.99.0. The source archive includes Cargo lockfiles and a local dependency mirror for offline builds. On Windows, install Visual Studio Build Tools with C++ and the Windows SDK, then use an x64 Developer Shell. On Ubuntu, install a C/C++ toolchain, pkg-config, and development libraries for fontconfig, X11, and Wayland.
+Use Rust 1.99.0. The source tree includes Cargo lockfiles and a local dependency mirror (`cargo-vendor`) for offline builds. On Windows, install Visual Studio Build Tools with C++ and the Windows SDK, then use an x64 Developer Shell. On Ubuntu, install `build-essential`, `pkg-config` and `libfontconfig1-dev`.
 
-Run these commands from the extracted source directory.
+Run these commands from the source directory.
 
 ```sh
-cargo build --frozen --release -p sortsize-cli --no-default-features --bins
-cargo build --frozen --release --manifest-path spikes/slint/Cargo.toml --bin bunny-and-size
+cargo build --frozen --release -p sortsize-cli --features inventory-report --bin bunny-and-size-cli
+cargo build --frozen --release --manifest-path apps/sortsize-gui/Cargo.toml --bin bunny-and-size
 ```
 
-For the inventory CLI, build `bunny-and-size-cli` with `--features inventory-report` and save it separately as `bunny-and-size-inventory-cli`. See the [release notes](../RELEASE_NOTES.md) for runtime requirements.
+The published Ubuntu executables were built on Ubuntu 24.04. A build made on a newer system may not start on 24.04. See the [release notes](../RELEASE_NOTES.md) for runtime requirements.
+
+The Android sources in `apps/sortsize-gui` are work in progress. No Android package is published.

@@ -67,6 +67,8 @@ impl PersistentResult {
             && search.glob.is_none()
             && search.modified_after.is_none()
             && search.modified_before.is_none()
+            // ADR 0096: the SQL selection knows no criteria expression.
+            && search.criteria.is_none()
     }
     fn new(store: &Store, search: &SearchQuery, population: u64, oversized: u64) -> Result<Self> {
         static NEXT_QUERY: AtomicU64 = AtomicU64::new(1);
@@ -125,7 +127,23 @@ impl queries::PersistentQuery for PersistentResult {
                 |r| count(r, 0),
             )?
         };
-        if selection.min.is_some() || selection.max.is_some() {
+        if (selection.min.is_some() || selection.max.is_some()) && selection.extension.is_some() {
+            // An entry whose extension is proven different is a non-match,
+            // not a size gap: only matching or non-text names may count.
+            let column = if selection.case_sensitive {
+                "ext_cs"
+            } else {
+                "ext_ci"
+            };
+            counts.unknown_sizes = store.db.query_row(
+                &format!(
+                    "SELECT count(*) FROM generation_a_rows WHERE {} AND logical IS NULL AND ({column}=? OR ext_cs IS NULL)",
+                    selection.kind_condition()
+                ),
+                [selection.extension.clone()],
+                |r| count(r, 0),
+            )?;
+        } else if selection.min.is_some() || selection.max.is_some() {
             counts.unknown_sizes = store.db.query_row(
                 &format!(
                     "SELECT coalesce(sum(unknown_size),0) FROM generation_a_counts WHERE {}",

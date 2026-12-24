@@ -200,6 +200,35 @@ impl ArtifactGuard {
     }
 }
 impl DiskReservation {
+    /// Extend a scratch lease before I/O, within the current shared allowance.
+    /// A competing owner may consume the optional headroom, but the operation
+    /// either receives its entire minimum or leaves the lease untouched.
+    pub fn grow_to(&mut self, minimum: u64, preferred: u64, free: u64) -> Option<u64> {
+        let mut state = self.governor.0.lock().unwrap();
+        let lease = state.disk_leases.get(&self.lease)?;
+        // Only disposable scratch uses elastic leases. Canonical reservations
+        // may be converted into owned bytes by ArtifactGuard::admit.
+        if lease.group.is_some() || preferred < minimum {
+            return None;
+        }
+        let current = lease.remaining;
+        if current >= minimum {
+            return Some(current);
+        }
+        let available = state
+            .disk_limit
+            .min(disk_limit(free))
+            .saturating_sub(state.disk_used)
+            .saturating_sub(state.disk_reserved);
+        let extra = (preferred - current).min(available);
+        if extra < minimum - current {
+            return None;
+        }
+        state.disk_reserved += extra;
+        state.disk_leases.get_mut(&self.lease)?.remaining += extra;
+        Some(current + extra)
+    }
+
     pub fn bytes(&self) -> u64 {
         self.governor
             .0
@@ -433,6 +462,11 @@ impl Governor {
             .unwrap_or(u64::MAX);
         s.disk_limit = disk_limit(free);
         true
+    }
+    /// Bytes charged for one artifact group, if any. Lets a caller check its
+    /// own groups while other work shares the process-wide ledger.
+    pub fn artifact_group_bytes(&self, root: &std::path::Path) -> Option<u64> {
+        self.0.lock().unwrap().artifacts.get(root).copied()
     }
     /// Owner calls this only after deleting its complete local artifact group.
     /// Closing a retained database is not deletion and must not uncharge it.

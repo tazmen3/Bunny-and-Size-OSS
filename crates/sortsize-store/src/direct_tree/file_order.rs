@@ -107,7 +107,7 @@ impl DirectTree {
         if self.file_order.ready.get().is_some() {
             return Ok(true);
         }
-        let Ok(_preparation) = self.file_order.preparation.try_lock() else {
+        let Some(_preparation) = crate::try_lock_unit(&self.file_order.preparation) else {
             return Ok(false);
         };
         if self.file_order.ready.get().is_none() {

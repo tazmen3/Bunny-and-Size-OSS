@@ -3,6 +3,7 @@
 //! directory totals. No query or database is involved in accepting a batch.
 mod arena;
 mod file_order;
+mod filtered;
 mod metrics;
 mod name_index;
 mod seen;
@@ -85,6 +86,14 @@ struct Directory {
 }
 
 impl Directory {
+    fn missing_subtree_access(&self, failed: bool) -> bool {
+        failed
+            || self.pending != 0
+            || self.incomplete_descendants != 0
+            || self.subtotal.unknown != 0
+            || self.subtotal.missing_accessed
+    }
+
     fn new(previous_folder: u32) -> Self {
         Self {
             first: NONE,
@@ -106,6 +115,8 @@ impl Directory {
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Subtotal {
     logical: u128,
+    // At most 2047 bytes for each entry of the u32 occurrence index.
+    iso_padding: u64,
     allocated: u128,
     files: u64,
     directories: u64,
@@ -113,6 +124,10 @@ pub(crate) struct Subtotal {
     allocation_unknown: u64,
     known_allocations: u64,
     allocation_lower_bound: bool,
+    latest_modified: Option<(i64, u32)>,
+    missing_modified: bool,
+    latest_accessed: Option<(i64, u32)>,
+    missing_accessed: bool,
 }
 
 impl Subtotal {
@@ -121,6 +136,11 @@ impl Subtotal {
         observation: &crate::inventory::Observation,
         p: &NodeProperties,
     ) {
+        if matches!(observation.kind, Kind::File | Kind::Directory) {
+            self.latest_modified = self.latest_modified.max(observation.modified);
+            self.missing_modified |= observation.modified.is_none();
+            self.observe_access(p);
+        }
         self.unknown += u64::from(
             !observation.metadata_known
                 || observation.kind == Kind::Unknown
@@ -131,6 +151,9 @@ impl Subtotal {
             Kind::File => {
                 self.files += 1;
                 self.logical += u128::from(observation.logical.unwrap_or(0));
+                if let Some(size) = observation.logical {
+                    self.iso_padding += sortsize_core::optical::iso_file_padding(size);
+                }
                 if let Some(size) = observation.allocated {
                     self.allocated += u128::from(size);
                     self.known_allocations += 1;
@@ -151,19 +174,41 @@ impl Subtotal {
             Kind::Symlink | Kind::Special => {}
         }
     }
+    fn observe_access(&mut self, properties: &NodeProperties) {
+        let accessed = exact_access(properties);
+        self.latest_accessed = self.latest_accessed.max(accessed);
+        self.missing_accessed |= accessed.is_none();
+    }
+
     fn add(&mut self, delta: &Self) {
         self.logical += delta.logical;
+        self.iso_padding += delta.iso_padding;
         self.allocated += delta.allocated;
         self.files += delta.files;
         self.directories += delta.directories;
         self.unknown += delta.unknown;
+        self.latest_modified = self.latest_modified.max(delta.latest_modified);
+        self.missing_modified |= delta.missing_modified;
+        self.latest_accessed = self.latest_accessed.max(delta.latest_accessed);
+        self.missing_accessed |= delta.missing_accessed;
         self.allocation_unknown += delta.allocation_unknown;
         self.known_allocations += delta.known_allocations;
         self.allocation_lower_bound |= delta.allocation_lower_bound;
     }
     pub(crate) fn measure(&self) -> FolderMeasure {
         FolderMeasure {
+            latest_modified: None,
+            missing_modified: false,
+            // Snapshot summaries contain the byte/count totals. Folder dates
+            // are reconstructed from the observations and final listing stamp.
+            latest_accessed: None,
+            missing_accessed: true,
             logical: self.logical.try_into().ok(),
+            iso_data_bytes: if self.unknown == 0 {
+                u64::try_from(self.logical + u128::from(self.iso_padding)).ok()
+            } else {
+                None
+            },
             unknown: self.unknown,
             allocated: if self.known_allocations == 0 && self.allocation_unknown != 0 {
                 None
@@ -177,6 +222,35 @@ impl Subtotal {
             directories: self.directories,
         }
     }
+}
+
+/// RC4 (bilan 5): why the listing of one folder is incomplete, as observed
+/// by the batch that ended it. A saved inventory restores the listing end
+/// only; its reason is then not recorded unless the diagnostics prove it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnreadReason {
+    /// Every error of the ending batch was a permission refusal.
+    AccessDenied,
+    /// Another read error, or the folder changed during its listing.
+    ReadError,
+    /// The scan was cancelled before the listing ended.
+    Interrupted,
+    /// Restored from a saved inventory without its reason.
+    NotRecorded,
+}
+
+/// Bounded record of folders whose listing is incomplete.
+pub const UNREAD_RECORDED: usize = 100;
+
+/// Folders not read within one folder's subtree, from recorded facts only.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct UnreadFolders {
+    /// Incomplete listings in the subtree, including the folder itself.
+    pub listings: u64,
+    /// Discovered folders whose listing has not ended (cancelled scan).
+    pub pending: u64,
+    /// The first recorded unread folders of this subtree, in scan order.
+    pub folders: Vec<(PathBuf, UnreadReason)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -202,6 +276,9 @@ pub struct DirectRow {
     pub logical: Option<u64>,
     pub allocated: Option<u64>,
     pub modified: Option<(i64, u32)>,
+    pub created: Option<(i64, u32)>,
+    pub subtree_modified: Option<(i64, u32)>,
+    pub subtree_accessed: Option<(i64, u32)>,
     pub properties: NodeProperties,
 }
 
@@ -221,6 +298,8 @@ struct Pending {
 }
 
 pub struct DirectTree {
+    root_accessed: Option<(i64, u32)>,
+    filtered_entries: Option<u64>,
     root: PathBuf,
     spool: Spool,
     file_order: file_order::FileOrders,
@@ -240,6 +319,9 @@ pub struct DirectTree {
     observations: u64,
     errors: u64,
     denied: u64,
+    /// First incomplete listings (directory node, reason), bounded.
+    unread: Vec<(u32, UnreadReason)>,
+    replaying: bool,
     detached: u64,
     duplicates: u64,
     finished: bool,
@@ -260,6 +342,15 @@ impl DirectTree {
         governor: Governor,
     ) -> Result<Self> {
         let disk = DiskBudget::with_governor(disk_limit, governor.clone());
+        Self::with_budget(root, scratch, disk, governor)
+    }
+
+    fn with_budget(
+        root: PathBuf,
+        scratch: &Path,
+        disk: DiskBudget,
+        governor: Governor,
+    ) -> Result<Self> {
         let working = governor
             .reserve(Category::Transport, (spool::MAX_BATCH * 4) as u64, None)
             .ok_or_else(index_limit)?;
@@ -279,6 +370,8 @@ impl DirectTree {
         let name_index = name_index::Slot::new(&governor);
         Ok(Self {
             root,
+            root_accessed: None,
+            filtered_entries: None,
             spool: Spool::new(scratch, disk.clone(), governor.clone())?,
             file_order: file_order::FileOrders::default(),
             governor,
@@ -297,6 +390,8 @@ impl DirectTree {
             observations: 0,
             errors: 0,
             denied: 0,
+            unread: Vec::new(),
+            replaying: false,
             detached: 0,
             duplicates: 0,
             finished: false,
@@ -347,6 +442,7 @@ impl DirectTree {
     /// Children must have the exact occurrence IDs assigned by the original scan.
     pub fn accept_replay(&mut self, batch: ReplayBatch) -> Result<()> {
         let expected = batch.children;
+        self.replaying = true;
         let children = self.accept(ObservationBatch {
             parent: batch.parent,
             sequence: batch.sequence,
@@ -358,7 +454,9 @@ impl DirectTree {
             detached: false,
             errors: 0,
             denied: 0,
-        })?;
+        });
+        self.replaying = false;
+        let children = children?;
         if children.len() != expected.len()
             || children
                 .iter()
@@ -390,6 +488,22 @@ impl DirectTree {
         self.observations = saved.observations;
         self.errors = saved.errors;
         self.denied = saved.denied;
+        // One refused open per unread folder and no other error: each folder
+        // was refused. Any other combination keeps the reason unrecorded.
+        let unread = current.incomplete_directories;
+        if unread != 0
+            && saved.errors == unread
+            && saved.denied == unread
+            && self.unread.len() as u64 == unread
+            && self
+                .unread
+                .iter()
+                .all(|(_, reason)| *reason == UnreadReason::NotRecorded)
+        {
+            for (_, reason) in &mut self.unread {
+                *reason = UnreadReason::AccessDenied;
+            }
+        }
         self.detached = saved.detached_directories;
         self.duplicates = saved.duplicate_observations;
         Ok(())
@@ -580,7 +694,11 @@ impl DirectTree {
                     self.directories
                         .edit(previous, |dir| dir.next_folder = record.id)?;
                 }
-                self.directories.push(Directory::new(last_folder))?;
+                let mut directory = Directory::new(last_folder);
+                directory
+                    .subtotal
+                    .observe_access(&batch.properties[record.row]);
+                self.directories.push(directory)?;
                 last_folder = record.id;
                 child_directory
             } else {
@@ -648,6 +766,23 @@ impl DirectTree {
             ancestor_visits += 1;
         }
         self.observations += count as u64;
+        if parent == 0 && end == Some(ListingEnd::Exhausted) {
+            self.root_accessed = batch
+                .directory
+                .and_then(|stamp| exact_access(&stamp.properties));
+        }
+        if end == Some(ListingEnd::Incomplete) && self.unread.len() < UNREAD_RECORDED {
+            let reason = if self.replaying {
+                UnreadReason::NotRecorded
+            } else if batch.errors != 0 && batch.denied == batch.errors {
+                UnreadReason::AccessDenied
+            } else if batch.errors != 0 || incomplete {
+                UnreadReason::ReadError
+            } else {
+                UnreadReason::Interrupted
+            };
+            self.unread.push((parent, reason));
+        }
         self.errors += batch.errors;
         self.denied += batch.denied;
         self.detached += u64::from(batch.detached);
@@ -695,6 +830,9 @@ impl DirectTree {
     }
 
     pub fn replay(&self) -> Result<Replay> {
+        if self.filtered_entries.is_some() {
+            return Err(Error::Contract("filtered navigation cannot be saved"));
+        }
         if !self.finished {
             return Err(Error::Contract("direct analysis is not ready to save"));
         }
@@ -722,7 +860,7 @@ impl DirectTree {
     pub fn prepare_query_indexes(&self, cancel: &sortsize_core::CancellationToken) -> (bool, bool) {
         // The small-inventory search finishes within the interactive target
         // without reserving any additional files or delaying restoration.
-        if self.len() < 100_000 || cancel.is_cancelled() {
+        if self.filtered_entries.is_some() || self.len() < 100_000 || cancel.is_cancelled() {
             return (false, false);
         }
         let started = crate::scan_metrics::enabled().then(std::time::Instant::now);
@@ -750,11 +888,16 @@ impl DirectTree {
             .get(0)
             .expect("resident root")
             .expect("root directory");
+        let coverage = self.coverage(EntryId(0)).unwrap();
+        let mut measure = root.subtotal.measure();
+        if coverage != ScopeCoverage::Complete {
+            measure.iso_data_bytes = None;
+        }
         DirectSummary {
-            measure: root.subtotal.measure(),
-            coverage: self.coverage(EntryId(0)).unwrap(),
+            measure,
+            coverage,
             observations: self.observations,
-            entries: (self.nodes.len - 1) as u64,
+            entries: self.filtered_entries.unwrap_or((self.nodes.len - 1) as u64),
             errors: self.errors,
             denied: self.denied,
             pending_directories: root.pending,
@@ -763,6 +906,38 @@ impl DirectTree {
             duplicate_observations: self.duplicates,
             temporary_bytes: self.disk.used(),
         }
+    }
+
+    /// RC4 (bilan 5): unread folders of `scope`'s subtree, without source I/O.
+    /// `limit` bounds the returned paths; the counts are exact.
+    pub fn unread_folders(&self, scope: EntryId, limit: usize) -> Result<UnreadFolders> {
+        let dir = self.directory(scope)?;
+        let scope = u32::try_from(scope.0).map_err(|_| invalid_entry())?;
+        let mut folders = Vec::new();
+        for &(node, reason) in &self.unread {
+            if folders.len() >= limit {
+                break;
+            }
+            // Ancestor walk: bounded by the recorded depth, 100 entries at most.
+            let mut current = node;
+            let inside = loop {
+                if current == scope {
+                    break true;
+                }
+                if current == NONE {
+                    break false;
+                }
+                current = self.nodes.get(current)?.ok_or_else(invalid_entry)?.parent;
+            };
+            if inside {
+                folders.push((self.path(EntryId(node.into()))?, reason));
+            }
+        }
+        Ok(UnreadFolders {
+            listings: dir.incomplete_descendants,
+            pending: dir.pending,
+            folders,
+        })
     }
 
     pub fn coverage(&self, id: EntryId) -> Result<ScopeCoverage> {
@@ -783,7 +958,18 @@ impl DirectTree {
     }
 
     pub fn measure(&self, id: EntryId) -> Result<FolderMeasure> {
-        Ok(self.directory(id)?.subtotal.measure())
+        let dir = self.directory(id)?;
+        let mut measure = dir.subtotal.measure();
+        if self.failed || dir.pending != 0 || dir.incomplete_descendants != 0 || dir.sequence == 0 {
+            measure.iso_data_bytes = None;
+        }
+        measure.latest_accessed = dir.subtotal.latest_accessed;
+        measure.missing_accessed = dir.missing_subtree_access(self.failed);
+        if id.0 == 0 {
+            measure.latest_accessed = measure.latest_accessed.max(self.root_accessed);
+            measure.missing_accessed |= self.root_accessed.is_none();
+        }
+        Ok(measure)
     }
 
     pub fn parent(&self, id: EntryId) -> Result<Option<EntryId>> {
@@ -832,6 +1018,11 @@ impl DirectTree {
                 logical: measure.logical,
                 allocated: measure.allocated,
                 modified: None,
+                created: None,
+                subtree_modified: None,
+                subtree_accessed: measure
+                    .latest_accessed
+                    .filter(|_| !measure.missing_accessed),
                 properties: NodeProperties::default(),
             })
         }
@@ -932,6 +1123,92 @@ impl DirectTree {
         self.project_top(&heap)
     }
 
+    /// Répartition des fichiers du sous-arbre de `folder` (E01 à E03,
+    /// ADR 0099). Même parcours sans pile que `top_within` ; la mémoire ne
+    /// dépend pas du nombre de fichiers. `reference` est la date de mesure.
+    pub fn distribution_within(
+        &self,
+        folder: EntryId,
+        reference: std::time::SystemTime,
+        cancel: &sortsize_core::CancellationToken,
+    ) -> Result<sortsize_core::distribution::Distribution> {
+        let mut accumulator = sortsize_core::distribution::Accumulator::new(reference);
+        let mut id = self.directory(folder)?.first;
+        let mut visited = 0u32;
+        while let Some(entry) = entry_id(id) {
+            visited = visited.wrapping_add(1);
+            if visited.is_multiple_of(4096) && cancel.is_cancelled() {
+                return Err(Error::Contract("distribution cancelled"));
+            }
+            let node = self.node(entry)?;
+            if node.directory != NONE {
+                let child = self.directory(entry)?.first;
+                if child != NONE {
+                    id = child;
+                    continue;
+                }
+            } else {
+                self.spool.with_record(node.record, |record| {
+                    let row = spool::record(record)?;
+                    let observation = row.observation;
+                    if observation.kind == Kind::File {
+                        let name = native_component(&observation.name)?;
+                        accumulator.add_file(
+                            &name,
+                            observation.logical,
+                            observation
+                                .modified
+                                .and_then(|(s, n)| sortsize_core::distribution::instant(s, n)),
+                            &row.properties.owner.id,
+                        );
+                    }
+                    Ok(())
+                })?;
+            }
+            let mut sibling = node.next;
+            let mut parent = node.parent;
+            while sibling == NONE && u64::from(parent) != folder.0 {
+                let ancestor = self.node(EntryId(parent.into()))?;
+                sibling = ancestor.next;
+                parent = ancestor.parent;
+            }
+            id = sibling;
+        }
+        Ok(accumulator.finish())
+    }
+
+    /// Distinct known owners of the recorded entries, at most `limit`, in
+    /// the order first seen, and whether more exist (E08: the owner list of
+    /// the search panel). Reads the spool records only.
+    pub fn distinct_owners(
+        &self,
+        limit: usize,
+        cancel: &sortsize_core::CancellationToken,
+    ) -> Result<(Vec<sortsize_core::NativeOwnerId>, bool)> {
+        let mut owners = Vec::new();
+        for raw in 1..self.len() {
+            if raw.is_multiple_of(4096) && cancel.is_cancelled() {
+                return Err(Error::Contract("owner list cancelled"));
+            }
+            let node = self.node(EntryId(raw))?;
+            if node.record == u64::MAX {
+                continue;
+            }
+            let owner = self.spool.with_record(node.record, |record| {
+                Ok(spool::record(record)?.properties.owner.id)
+            })?;
+            if let MetadataValue::Known { value, .. } = owner
+                && !owners.contains(&value)
+            {
+                if owners.len() == limit {
+                    return Ok((owners, true));
+                }
+                owners.push(value);
+            }
+        }
+        Ok((owners, false))
+    }
+
     fn project_top(&self, heap: &TopHeap) -> Result<(Vec<DirectRow>, bool)> {
         let mut keys = heap.iter().map(|entry| entry.0).collect::<Vec<_>>();
         keys.sort_unstable_by(|a, b| b.cmp(a));
@@ -1001,12 +1278,28 @@ impl DirectTree {
             return Err(spool::invalid());
         }
         let observation = row.observation;
-        let (logical, allocated) = if observation.kind == Kind::Directory {
-            let measure = self.measure(id)?;
-            (measure.logical, measure.allocated)
-        } else {
-            (observation.logical, observation.allocated)
-        };
+        let (logical, allocated, subtree_modified, subtree_accessed) =
+            if observation.kind == Kind::Directory {
+                let directory = self.directory(id)?;
+                let subtotal = directory.subtotal;
+                let measure = subtotal.measure();
+                let latest = if directory.pending == 0
+                    && directory.incomplete_descendants == 0
+                    && subtotal.unknown == 0
+                    && !subtotal.missing_modified
+                    && observation.modified.is_some()
+                {
+                    subtotal.latest_modified.max(observation.modified)
+                } else {
+                    None
+                };
+                let accessed = subtotal
+                    .latest_accessed
+                    .filter(|_| !directory.missing_subtree_access(self.failed));
+                (measure.logical, measure.allocated, latest, accessed)
+            } else {
+                (observation.logical, observation.allocated, None, None)
+            };
         path.clear();
         path.as_mut_os_string().push(parent.as_os_str());
         path.push(native_component(&observation.name)?);
@@ -1018,6 +1311,9 @@ impl DirectTree {
             logical,
             allocated,
             modified: observation.modified,
+            created: row.evidence.and_then(|proof| proof.created),
+            subtree_modified,
+            subtree_accessed,
             properties: row.properties,
         })
     }
@@ -1038,6 +1334,16 @@ impl DirectTree {
 
     fn remember_top(&mut self, id: u32, logical: u64) {
         remember_top(&mut self.top, id, logical);
+    }
+}
+
+fn exact_access(properties: &NodeProperties) -> Option<(i64, u32)> {
+    match properties.accessed {
+        MetadataValue::Known {
+            value,
+            accuracy: ValueAccuracy::Exact,
+        } => crate::scheduler::timestamp(value),
+        _ => None,
     }
 }
 

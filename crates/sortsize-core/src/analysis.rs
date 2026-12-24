@@ -80,6 +80,12 @@ pub struct SearchQuery {
     pub modified_after: Option<SystemTime>,
     pub modified_before: Option<SystemTime>,
     pub case_sensitive: bool,
+    /// Further criteria, combined with the fields above in one ALL
+    /// (ADR 0096). Patterns keep their own case option.
+    pub criteria: Option<crate::criteria::Expr>,
+    /// Measurement date of the searched inventory, from which ages are
+    /// counted (ADR 0096, point 4). An age without it is refused.
+    pub reference: Option<SystemTime>,
 }
 #[derive(Debug, Serialize)]
 pub struct SearchResult {
@@ -89,6 +95,11 @@ pub struct SearchResult {
     pub omitted_results: usize,
     pub unknown_dates: usize,
     pub unknown_sizes: usize,
+    /// Entries whose owner was not collected (E08): an analysis snapshot
+    /// never collects it.
+    pub unknown_owners: usize,
+    /// Entries without recorded Windows attributes (E08).
+    pub unknown_attributes: usize,
     pub complete: bool,
     pub unsearchable_native_text: usize,
     pub cancelled: bool,
@@ -187,6 +198,8 @@ pub fn search(
     let mut indices = Vec::new();
     let mut unknown_dates = 0;
     let mut unknown_sizes = 0;
+    let mut unknown_owners = 0;
+    let mut unknown_attributes = 0;
     let mut unsearchable_native_text = 0;
     let root = snapshot.entries.first().map(|e| e.path.as_path());
     for (i, e) in snapshot.entries.iter().enumerate() {
@@ -208,6 +221,14 @@ pub fn search(
                 unsearchable_native_text += 1;
                 continue;
             }
+            Evaluation::UnknownOwner => {
+                unknown_owners += 1;
+                continue;
+            }
+            Evaluation::UnknownAttributes => {
+                unknown_attributes += 1;
+                continue;
+            }
         }
         indices.push(i);
     }
@@ -225,6 +246,8 @@ pub fn search(
         && matching_entries == indices.len()
         && unknown_dates == 0
         && unknown_sizes == 0
+        && unknown_owners == 0
+        && unknown_attributes == 0
         && unsearchable_native_text == 0;
     Ok(SearchResult {
         scope: snapshot.scope(),
@@ -233,6 +256,8 @@ pub fn search(
         matching_entries,
         unknown_dates,
         unknown_sizes,
+        unknown_owners,
+        unknown_attributes,
         complete,
         unsearchable_native_text,
         cancelled: cancel.is_cancelled(),
@@ -241,12 +266,37 @@ pub fn search(
 }
 
 /// One compiled predicate for retained and persisted inventories. No source I/O.
+/// It evaluates the common criteria model (ADR 0096): the fields of
+/// [`SearchQuery`] and its optional expression form one ALL.
 pub struct PreparedQuery {
     query: SearchQuery,
-    glob: Option<globset::GlobMatcher>,
+    criteria: crate::criteria::Prepared,
+    /// Folded name for the name index prefilter.
     name: Option<String>,
-    path: Option<String>,
-    extension: Option<String>,
+}
+/// Creation and access dates of one entry, and its native owner, as its
+/// source recorded them. All default to `NotCollected`.
+#[derive(Debug, Clone, Copy)]
+pub struct OtherDates {
+    pub created: MetadataValue<SystemTime>,
+    pub accessed: MetadataValue<SystemTime>,
+    /// Collected only on request (`CollectionOptions::owners`, E08).
+    pub owner: MetadataValue<crate::NativeOwnerId>,
+    /// Allocated size of the entry itself, as the source recorded it (E08).
+    pub allocated: MetadataValue<u64>,
+    /// Windows attribute bits; only a Windows source records them (E08).
+    pub windows_attributes: MetadataValue<u32>,
+}
+impl Default for OtherDates {
+    fn default() -> Self {
+        Self {
+            created: MetadataValue::NotCollected,
+            accessed: MetadataValue::NotCollected,
+            owner: MetadataValue::NotCollected,
+            allocated: MetadataValue::NotCollected,
+            windows_attributes: MetadataValue::NotCollected,
+        }
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Evaluation {
@@ -255,20 +305,15 @@ pub enum Evaluation {
     UnknownSize,
     UnknownDate,
     NativeText,
+    /// The owner was not collected or is not readable (E08).
+    UnknownOwner,
+    /// Windows attributes were not recorded: a non-Windows source, or an
+    /// inventory that does not keep them (E08).
+    UnknownAttributes,
 }
 impl PreparedQuery {
     pub fn new(query: &SearchQuery) -> Result<Self, String> {
-        if query
-            .min_bytes
-            .zip(query.max_bytes)
-            .is_some_and(|(a, b)| a > b)
-            || query
-                .modified_after
-                .zip(query.modified_before)
-                .is_some_and(|(a, b)| a > b)
-        {
-            return Err("Invalid inclusive range".into());
-        }
+        use crate::criteria::{self, Property};
         for s in [&query.name, &query.path, &query.extension, &query.glob]
             .into_iter()
             .flatten()
@@ -277,41 +322,73 @@ impl PreparedQuery {
                 return Err("Query exceeds 4096 bytes".into());
             }
         }
-        let glob = query
-            .glob
-            .as_ref()
-            .map(|g| {
-                globset::GlobBuilder::new(g)
-                    .case_insensitive(!query.case_sensitive)
-                    .literal_separator(true)
-                    .build()
-                    .map(|g| g.compile_matcher())
-            })
-            .transpose()
-            .map_err(|e| e.to_string())?;
-        let folded = |s: &str| {
+        if [query.modified_after, query.modified_before]
+            .into_iter()
+            .flatten()
+            .any(|t| criteria::Timestamp::from_system(t).is_none())
+        {
+            return Err("Invalid inclusive range".into());
+        }
+        // Ages count back from the measurement date of the inventory, never
+        // from the clock; without that date they are refused.
+        let prepared =
+            criteria::Prepared::new(&criteria::from_search_query(query), query.reference).map_err(
+                |e| match e {
+                    criteria::Error::InvalidRange => "Invalid inclusive range".to_owned(),
+                    criteria::Error::TextTooLong => "Query exceeds 4096 bytes".to_owned(),
+                    other => other.to_string(),
+                },
+            )?;
+        // Properties without a counter in the query evidence are not offered.
+        if let Some(p) = prepared.properties().iter().find(|p| {
+            !matches!(
+                p,
+                Property::Kind
+                    | Property::Name
+                    | Property::Path
+                    | Property::Extension
+                    | Property::LogicalSize
+                    | Property::Modified
+                    | Property::Created
+                    | Property::Accessed
+                    | Property::PathLength
+                    | Property::Owner
+                    | Property::AllocatedSize
+                    | Property::WindowsAttributes
+            )
+        }) {
+            return Err(format!("Criterion not available in this search: {p:?}"));
+        }
+        let name = query.name.as_deref().map(|s| {
             if query.case_sensitive {
                 s.to_owned()
             } else {
                 s.to_lowercase()
             }
-        };
-        let name = query.name.as_deref().map(folded);
-        let path = query.path.as_deref().map(folded);
-        let extension = query
-            .extension
-            .as_deref()
-            .map(|s| folded(s.trim_start_matches('.')));
+        });
         Ok(Self {
             query: query.clone(),
-            glob,
+            criteria: prepared,
             name,
-            path,
-            extension,
         })
     }
     pub fn evaluate(&self, e: &AnalysisEntry, root: Option<&std::path::Path>) -> Evaluation {
         self.evaluate_path(&e.path, e.kind, e.logical_bytes, e.modified, root)
+    }
+    /// The query reads creation or access dates (ADR 0096, tranche 3b) or the
+    /// owner (E08). Sources fetch them only then; without them, they are gaps.
+    pub fn reads_other_dates(&self) -> bool {
+        use crate::criteria::Property;
+        self.criteria.properties().iter().any(|p| {
+            matches!(
+                p,
+                Property::Created
+                    | Property::Accessed
+                    | Property::Owner
+                    | Property::AllocatedSize
+                    | Property::WindowsAttributes
+            )
+        })
     }
     /// Necessary folded text for the simple name predicate. The exact
     /// predicate still applies to every candidate, including case-sensitive
@@ -330,6 +407,8 @@ impl PreparedQuery {
             modified_after: None,
             modified_before: None,
             case_sensitive,
+            criteria: None,
+            reference: _,
         } = &self.query
         else {
             return None;
@@ -347,6 +426,10 @@ impl PreparedQuery {
     }
     /// Evaluate a borrowed recorded path with the same predicate as retained
     /// entries. Disk-backed scans can reuse their bounded path buffer.
+    ///
+    /// Three-valued: an unknown value is reported only when no criterion is
+    /// proven false, and then for the first unknown criterion in order
+    /// (kind, size, date, then text).
     pub fn evaluate_path(
         &self,
         entry_path: &std::path::Path,
@@ -355,76 +438,71 @@ impl PreparedQuery {
         modified: Option<SystemTime>,
         root: Option<&std::path::Path>,
     ) -> Evaluation {
-        let query = &self.query;
-        let (name, path, extension, glob) = (&self.name, &self.path, &self.extension, &self.glob);
-        fn folded(s: &str, case_sensitive: bool) -> std::borrow::Cow<'_, str> {
-            if case_sensitive || (s.is_ascii() && !s.bytes().any(|b| b.is_ascii_uppercase())) {
-                std::borrow::Cow::Borrowed(s)
-            } else {
-                std::borrow::Cow::Owned(s.to_lowercase())
-            }
-        }
-        if query.kind.is_some_and(|k| k != kind) {
-            return Evaluation::NoMatch;
-        }
-        if (query.min_bytes.is_some() || query.max_bytes.is_some()) && logical_bytes.is_none() {
-            return Evaluation::UnknownSize;
-        }
-        if query
-            .min_bytes
-            .is_some_and(|v| logical_bytes.is_none_or(|b| b < v))
-            || query
-                .max_bytes
-                .is_some_and(|v| logical_bytes.is_none_or(|b| b > v))
-        {
-            return Evaluation::NoMatch;
-        }
-        if query.modified_after.is_some() || query.modified_before.is_some() {
-            let Some(modified) = modified else {
-                return Evaluation::UnknownDate;
-            };
-            if query.modified_after.is_some_and(|v| modified < v)
-                || query.modified_before.is_some_and(|v| modified > v)
-            {
-                return Evaluation::NoMatch;
-            }
-        }
-        let mut matches = true;
-        for (expected, actual, equal) in [
-            (
-                name,
-                entry_path.file_name().unwrap_or(entry_path.as_os_str()),
-                false,
-            ),
-            (path, entry_path.as_os_str(), false),
-            (extension, entry_path.extension().unwrap_or_default(), true),
-        ] {
-            if let Some(expected) = expected {
-                let Some(actual) = actual.to_str() else {
-                    return Evaluation::NativeText;
+        self.evaluate_dated(
+            entry_path,
+            kind,
+            logical_bytes,
+            modified,
+            OtherDates::default(),
+            root,
+        )
+    }
+    /// [`Self::evaluate_path`] with the creation and access dates the source
+    /// recorded. A date it did not collect stays a gap, never a non-match.
+    pub fn evaluate_dated(
+        &self,
+        entry_path: &std::path::Path,
+        kind: InventoryKind,
+        logical_bytes: Option<u64>,
+        modified: Option<SystemTime>,
+        other: OtherDates,
+        root: Option<&std::path::Path>,
+    ) -> Evaluation {
+        use crate::criteria::{Property, Reason, Subject, Truth, known_or_unknown};
+        let mut subject = Subject::new(entry_path, root, kind);
+        subject.logical_bytes = known_or_unknown(logical_bytes);
+        subject.modified = known_or_unknown(modified);
+        subject.created = other.created;
+        subject.accessed = other.accessed;
+        subject.allocated_bytes = other.allocated;
+        subject.windows_attributes = other.windows_attributes;
+        #[cfg(windows)]
+        let sid;
+        subject.owner = match other.owner {
+            MetadataValue::Known { value, accuracy } => {
+                let key = match value {
+                    crate::NativeOwnerId::UnixUid(uid) => Some(crate::criteria::OwnerKey::Uid(uid)),
+                    #[cfg(windows)]
+                    crate::NativeOwnerId::WindowsSid(value) => {
+                        sid = value;
+                        Some(crate::criteria::OwnerKey::Sid(sid.as_bytes()))
+                    }
+                    #[allow(unreachable_patterns)]
+                    _ => None,
                 };
-                let actual = folded(actual, query.case_sensitive);
-                if if equal {
-                    actual.as_ref() != expected.as_str()
-                } else {
-                    !actual.contains(expected)
-                } {
-                    matches = false;
-                    break;
-                }
+                key.map_or(MetadataValue::Unsupported, |value| MetadataValue::Known {
+                    value,
+                    accuracy,
+                })
             }
+            MetadataValue::Unknown => MetadataValue::Unknown,
+            MetadataValue::Unsupported => MetadataValue::Unsupported,
+            MetadataValue::AccessDenied => MetadataValue::AccessDenied,
+            MetadataValue::NotCollected => MetadataValue::NotCollected,
+        };
+        match self.criteria.evaluate(&subject) {
+            Truth::True => Evaluation::Match,
+            Truth::False => Evaluation::NoMatch,
+            Truth::Unknown(gap) => match (gap.property, gap.reason) {
+                (_, Reason::NativeText) => Evaluation::NativeText,
+                (Property::Modified | Property::Created | Property::Accessed, _) => {
+                    Evaluation::UnknownDate
+                }
+                (Property::Owner, _) => Evaluation::UnknownOwner,
+                (Property::WindowsAttributes, _) => Evaluation::UnknownAttributes,
+                // Only sizes remain among the properties accepted by `new`.
+                _ => Evaluation::UnknownSize,
+            },
         }
-        if !matches {
-            return Evaluation::NoMatch;
-        }
-        if glob.as_ref().is_some_and(|g| {
-            !g.is_match(
-                root.and_then(|r| entry_path.strip_prefix(r).ok())
-                    .unwrap_or(entry_path),
-            )
-        }) {
-            return Evaluation::NoMatch;
-        }
-        Evaluation::Match
     }
 }

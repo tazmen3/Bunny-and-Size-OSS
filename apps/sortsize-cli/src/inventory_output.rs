@@ -4,7 +4,11 @@ use clap::{Args, ValueEnum};
 use sortsize_core::{
     CancellationToken, InventoryKind, analysis::SearchQuery, inventory_contract::GenerationId,
 };
-use std::{io::Write, path::PathBuf};
+use std::{
+    io::Write,
+    path::PathBuf,
+    time::{Duration, UNIX_EPOCH},
+};
 #[derive(Clone, ValueEnum)]
 enum Operation {
     Statistics,
@@ -37,6 +41,12 @@ pub(crate) struct Arguments {
     max_bytes: Option<u64>,
     #[arg(long)]
     case_sensitive: bool,
+    #[command(flatten)]
+    template: crate::templates_output::Selection,
+    /// Date de référence des âges, secondes UTC depuis 1970 ; par défaut la
+    /// date de la mesure enregistrée.
+    #[arg(long)]
+    reference_unix: Option<u64>,
     /// Répertoire temporaire local pour la requête et les regroupements.
     #[arg(long)]
     temporary_directory: PathBuf,
@@ -62,6 +72,7 @@ pub(crate) fn run(a: Arguments) -> Result<u8, Box<dyn std::error::Error>> {
     if matches!(a.operation, Operation::Export) != a.output.is_some() {
         return Err("--output est requis uniquement pour --operation export".into());
     }
+    let criteria = a.template.criteria()?;
     let cancel = CancellationToken::default();
     let signal = cancel.clone();
     ctrlc::set_handler(move || signal.cancel())?;
@@ -70,6 +81,25 @@ pub(crate) fn run(a: Arguments) -> Result<u8, Box<dyn std::error::Error>> {
         Err(_) if cancel.is_cancelled() => return Ok(2),
         Err(error) => return Err(error.into()),
     };
+    // Ages count from the measurement, never from the clock (ADR 0096, point 4).
+    let reference = match a.reference_unix {
+        Some(seconds) => Some(seconds as i64),
+        // A store without a catalogue record has no measurement date: ages
+        // are then refused unless --reference-unix supplies one.
+        None if criteria.is_some() => store
+            .store()
+            .saved(GenerationId(a.generation))
+            .ok()
+            .and_then(|saved| saved.measured),
+        None => None,
+    }
+    .map(|seconds| {
+        u64::try_from(seconds)
+            .ok()
+            .and_then(|s| UNIX_EPOCH.checked_add(Duration::from_secs(s)))
+            .ok_or("date de référence hors limites")
+    })
+    .transpose()?;
     let search = SearchQuery {
         name: a.name,
         path: a.path_contains,
@@ -79,6 +109,8 @@ pub(crate) fn run(a: Arguments) -> Result<u8, Box<dyn std::error::Error>> {
         min_bytes: a.min_bytes,
         max_bytes: a.max_bytes,
         case_sensitive: a.case_sensitive,
+        criteria,
+        reference,
         ..Default::default()
     };
     let query = store.query(

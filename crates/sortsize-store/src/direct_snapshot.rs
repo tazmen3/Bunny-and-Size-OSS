@@ -20,7 +20,7 @@ use sortsize_core::{
 };
 use std::path::{Path, PathBuf};
 
-const VERSION: i64 = 1;
+const VERSION: i64 = 2;
 const APPLICATION_ID: i64 = 0x42534e50;
 const META_LIMIT: usize = 1024 * 1024;
 
@@ -269,7 +269,12 @@ impl Wire {
             },
             summary: DirectSummary {
                 measure: FolderMeasure {
+                    latest_modified: None,
+                    missing_modified: false,
+                    latest_accessed: None,
+                    missing_accessed: true,
                     logical: self.logical,
+                    iso_data_bytes: None,
                     allocated: self.allocated,
                     unknown: self.unknown,
                     allocation_unknown: self.allocation_unknown,
@@ -325,7 +330,7 @@ fn open_read(path: &Path) -> Result<Connection> {
     db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA mmap_size=0; PRAGMA cache_size=-1024;")?;
     let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
     let app: i64 = db.pragma_query_value(None, "application_id", |r| r.get(0))?;
-    if version != VERSION || app != APPLICATION_ID {
+    if !(1..=VERSION).contains(&version) || app != APPLICATION_ID {
         return Err(invalid());
     }
     Ok(db)
@@ -357,7 +362,11 @@ fn verify(
     cancel: &CancellationToken,
     mut batch: impl FnMut(ReplayBatch) -> Result<()>,
 ) -> Result<SnapshotMetadata> {
-    if db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))? != "ok" {
+    let check: String = {
+        let _timer = crate::scan_metrics::Phase::IntegrityCheck.start();
+        db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?
+    };
+    if check != "ok" {
         return Err(invalid());
     }
     let meta = metadata_bytes(db)?;
@@ -513,12 +522,15 @@ pub fn save(
         }
     }
     let pending: i64 = tx.query_row("SELECT count(*) FROM pending", [], |r| r.get(0))?;
-    let measure = subtotal.measure();
+    let mut measure = subtotal.measure();
     let coverage = if incomplete == 0 && measure.unknown == 0 && measure.logical.is_some() {
         ScopeCoverage::Complete
     } else {
         ScopeCoverage::Partial
     };
+    if coverage != ScopeCoverage::Complete {
+        measure.iso_data_bytes = None;
+    }
     if pending != 0
         || next_id - 1 != summary.entries
         || measure != summary.measure
@@ -638,13 +650,16 @@ pub fn load(
     let progress_cancel = cancel.clone();
     db.progress_handler(4096, Some(move || progress_cancel.is_cancelled()))?;
     let transaction = db.transaction()?;
-    let metadata = serde_json::from_slice::<Wire>(&metadata_bytes(&transaction)?)
+    let mut metadata = serde_json::from_slice::<Wire>(&metadata_bytes(&transaction)?)
         .map_err(|_| invalid())?
         .metadata()?;
     let mut tree = DirectTree::new(metadata.root.clone(), scratch, disk_limit)?;
     verify(&transaction, cancel, |batch| tree.accept_replay(batch))?;
     check_cancelled(cancel)?;
     tree.finish()?;
+    // This derived value is recoverable even from v1 observations. The wire
+    // summary contains only the historical canonical measures.
+    metadata.summary.measure.iso_data_bytes = tree.summary().measure.iso_data_bytes;
     tree.restore_diagnostics(metadata.summary)?;
     Ok(LoadedSnapshot { tree, metadata })
 }
@@ -781,6 +796,10 @@ mod tests {
             }],
             evidence: vec![Some(NativeEvidence::from_stamp(guard.evidence().1))],
             properties: vec![NodeProperties {
+                windows: Some(sortsize_core::acquisition::WindowsFileProperties {
+                    attributes: 0x820,
+                    compressed_bytes: Some(4096),
+                }),
                 allocated: MetadataValue::Known {
                     value: 4096,
                     accuracy: ValueAccuracy::LowerBound,
@@ -817,6 +836,46 @@ mod tests {
     }
 
     #[test]
+    fn legacy_snapshot_without_windows_extension_keeps_attributes_unknown() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        lifecycle::private_directory(&source).unwrap();
+        let history = temp.path().join("history");
+        lifecycle::private_directory(&history).unwrap();
+        let guard = Guard::open(&source, Default::default()).unwrap();
+        let direct = tree(&guard, temp.path(), false);
+        let path = destination(&history, &source);
+        let summary = direct.summary();
+        // Without the optional Windows property block, these are v1 record bytes.
+        let legacy = direct.replay().unwrap().map(|batch| {
+            let mut batch = batch?;
+            for properties in &mut batch.properties {
+                properties.windows = None;
+            }
+            Ok(batch)
+        });
+        save(
+            request(&guard, temp.path(), &path, summary),
+            summary,
+            legacy,
+            &Default::default(),
+        )
+        .unwrap();
+        let legacy = Connection::open(&path).unwrap();
+        legacy.pragma_update(None, "user_version", 1i64).unwrap();
+        drop(legacy);
+        let loaded = load(&path, temp.path(), 32 << 20, &Default::default()).unwrap();
+        assert_eq!(loaded.metadata.summary.measure.iso_data_bytes, Some(14336));
+        let row = loaded.tree.row(EntryId(1)).unwrap();
+        assert_eq!(row.properties.windows, None);
+        assert_eq!(
+            row.created,
+            crate::inventory::differential::NativeEvidence::from_stamp(guard.evidence().1).created
+        );
+        assert_eq!(row.logical, Some(12345));
+    }
+
+    #[test]
     fn snapshot_roundtrip_without_source_and_atomic_replacement() {
         let temp = tempfile::tempdir().unwrap();
         let source = temp.path().join("source");
@@ -836,12 +895,23 @@ mod tests {
         )
         .unwrap();
         let first = std::fs::read(&path).unwrap();
+        assert_eq!(inspect(&path).unwrap().summary.measure.iso_data_bytes, None);
         let loaded = load(&path, temp.path(), 32 * 1024 * 1024, &Default::default()).unwrap();
+        assert_eq!(loaded.metadata.summary.measure.iso_data_bytes, Some(14336));
         assert_eq!(loaded.metadata.context, context());
         assert_eq!(loaded.tree.summary().measure, summary.measure);
         let row = loaded.tree.row(EntryId(1)).unwrap();
         assert_eq!(row.path, source.join("échantillon-🐇.txt"));
         assert_eq!(row.modified, Some((-4, 12)));
+        let windows = row.properties.windows.unwrap();
+        assert_eq!(
+            (windows.attributes, windows.compressed_bytes),
+            (0x820, Some(4096))
+        );
+        assert_eq!(
+            row.created,
+            crate::inventory::differential::NativeEvidence::from_stamp(guard.evidence().1).created
+        );
         assert_eq!(
             row.properties.allocated,
             MetadataValue::Known {
@@ -860,7 +930,6 @@ mod tests {
                 .evidence[0]
                 .is_some()
         );
-        let disk_before = Governor::global().usage().disk_used;
         let canonical = canonical_reference(&path, &history, &Default::default()).unwrap();
         assert_eq!(
             canonical
@@ -880,10 +949,35 @@ mod tests {
                 .unwrap(),
             loaded.metadata.proof
         );
+        let creation = canonical
+            .reader
+            .1
+            .as_store()
+            .entry_created(EntryKey {
+                inventory: context().inventory,
+                generation: context().generation,
+                entry: EntryId(1),
+            })
+            .unwrap();
+        assert_eq!(
+            creation,
+            guard
+                .evidence()
+                .1
+                .created
+                .map_or(MetadataValue::NotCollected, |value| MetadataValue::Known {
+                    value,
+                    accuracy: ValueAccuracy::Exact
+                })
+        );
         let owned = canonical.owner.path().to_owned();
+        // Its own groups, not the process total: parallel tests share the ledger.
+        let groups = canonical.owner.groups.clone();
+        let charged = |group: &PathBuf| Governor::global().artifact_group_bytes(group);
+        assert!(groups.iter().any(|group| charged(group).is_some()));
         drop(canonical);
         assert!(!owned.exists());
-        assert_eq!(Governor::global().usage().disk_used, disk_before);
+        assert!(groups.iter().all(|group| charged(group).is_none()));
         let cancel = CancellationToken::default();
         let mut batches = direct.replay().unwrap();
         let interrupted = std::iter::from_fn(|| {

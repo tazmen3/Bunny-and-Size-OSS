@@ -62,7 +62,7 @@ impl TreeBranchOrder {
         let memory = Governor::global()
             .reserve(Category::Queries, 1024 * 1024, None)
             .ok_or(Error::Contract("folder tree memory budget"))?;
-        let space = Workspace::derived(store, scratch, max_bytes)?;
+        let space = Workspace::derived_growing(store, scratch, max_bytes)?;
         let vfs = Vfs::new(space.clone())?;
         let owner = space.path().join("folder-tree.db");
         let db = Connection::open_with_flags_and_vfs(
@@ -253,6 +253,39 @@ impl TreeBranchOrder {
 }
 
 impl Store {
+    /// Sample immediate observed names using the parent index. Never open the source.
+    pub fn folder_preview_names(
+        &self,
+        c: AcquisitionContext,
+        view: ViewContext,
+        key: EntryKey,
+    ) -> Result<(Vec<PathBuf>, bool)> {
+        if self
+            .navigation_target(c, view, key)?
+            .is_none_or(|t| t.kind != Kind::Directory)
+        {
+            return Err(Error::Contract("folder preview target is unavailable"));
+        }
+        let mut query = self.db.prepare(
+            "SELECT substr(name,1,32769) FROM entries INDEXED BY entries_parent_id WHERE generation=?1 AND parent=?2 AND present=1 ORDER BY id LIMIT 5"
+        )?;
+        let mut rows = query.query(params![unsigned(c.generation.0), unsigned(key.entry.0)])?;
+        let mut names = Vec::with_capacity(4);
+        while let Some(row) = rows.next()? {
+            if names.len() == 4 {
+                return Ok((names, true));
+            }
+            let raw: Vec<u8> = row.get(0)?;
+            if raw.len() > 32768 {
+                return Err(Error::Contract("folder preview name exceeds budget"));
+            }
+            let native = NativeName::decode(&raw)
+                .map_err(|_| Error::Contract("invalid folder preview native name"))?;
+            names.push(PathBuf::from(crate::scheduler::native_name(&native)?));
+        }
+        Ok((names, false))
+    }
+
     /// Bounded expansion hint. None means the first 256 direct entries contain
     /// only files and more entries remain; the UI may offer tentative expansion.
     pub fn folder_has_children(

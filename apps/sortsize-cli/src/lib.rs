@@ -17,6 +17,9 @@ mod entries_output;
 mod inventory_output;
 #[cfg(feature = "inventory-report")]
 mod inventory_view;
+#[cfg(feature = "inventory-report")]
+mod schedule_output;
+mod templates_output;
 
 #[derive(Parser)]
 #[command(
@@ -51,6 +54,11 @@ enum Command {
     Inventory(inventory_output::Arguments),
     /// Search and summarize a bounded retained inventory (read-only).
     Analyze(analysis_output::Arguments),
+    /// Recherches enregistrées dans l'Atelier, en lecture seule.
+    Templates(templates_output::Arguments),
+    /// Analyses et exports planifiés par le planificateur du système (E11).
+    #[cfg(feature = "inventory-report")]
+    Schedule(schedule_output::Arguments),
     /// Analyser un dossier local sans suivre les liens symboliques.
     Scan {
         path: PathBuf,
@@ -171,8 +179,11 @@ fn run(cli: Cli) -> Result<u8, Box<dyn std::error::Error>> {
         #[cfg(feature = "inventory-report")]
         Command::Cache(arguments) => return cache_output::cache(arguments),
         #[cfg(feature = "inventory-report")]
+        Command::Schedule(arguments) => return schedule_output::schedule(arguments),
+        #[cfg(feature = "inventory-report")]
         Command::Diff(arguments) => return cache_output::diff(arguments),
         Command::Analyze(arguments) => return analysis_output::run(arguments),
+        Command::Templates(arguments) => return templates_output::run(arguments),
         command => command,
     };
     let Command::Scan {

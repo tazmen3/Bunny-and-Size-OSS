@@ -45,6 +45,8 @@ enum Value {
     Time(i128),
     Name,
     Owner(Vec<u8>),
+    /// Kind rank, then the ASCII case-folded native extension.
+    Type(Vec<u8>),
 }
 impl Ord for Cursor {
     fn cmp(&self, other: &Self) -> Ordering {
@@ -154,6 +156,7 @@ fn unfiltered_name_order(
         || criteria.max_bytes.is_some()
         || criteria.modified_after.is_some()
         || criteria.modified_before.is_some()
+        || criteria.criteria.is_some()
     {
         return None;
     }
@@ -164,11 +167,27 @@ fn unfiltered_name_order(
     }
 }
 
+/// Size-like and path orders mix kinds. Other folder orders list folders first.
+fn groups_directories(parent: Option<EntryId>, sort: i32) -> bool {
+    parent.is_some() && sort >= 2 && !matches!(sort, 12 | 13 | 20 | 21)
+}
+
+/// Recursive file and folder counts, only for the counted folder orders.
+fn counts(tree: &DirectTree, row: &DirectRow, sort: i32) -> Result<Option<(u64, u64)>> {
+    if row.kind == Kind::Directory && matches!(sort, 14..=17) {
+        let measure = tree.measure(row.id)?;
+        Ok(Some((measure.files, measure.directories)))
+    } else {
+        Ok(None)
+    }
+}
+
 fn key<'a>(
     row: &'a DirectRow,
     sort: i32,
     labels: &[crate::inventory::ordered::OwnerLabel],
     group_directories: bool,
+    counts: Option<(u64, u64)>,
 ) -> Key<'a> {
     let numeric = |n: Option<u64>| (Value::Number(n.unwrap_or(0)), n.is_none());
     let date = |n: Option<i128>| (Value::Time(n.unwrap_or(0)), n.is_none());
@@ -208,13 +227,68 @@ fn key<'a>(
             MetadataValue::Known { value, .. } => Some(time(value)),
             _ => None,
         }),
+        // The folder share has one denominator for all siblings.
+        12 | 13 => numeric(row.logical),
+        // Files have no recursive count: unknown, never zero.
+        14 | 15 => numeric(counts.map(|c| c.0)),
+        16 | 17 => numeric(counts.map(|c| c.1)),
+        18 | 19 => {
+            let mut bytes = vec![match row.kind {
+                Kind::Directory => 0,
+                Kind::File => 1,
+                Kind::Symlink => 2,
+                Kind::Special => 3,
+                Kind::Unknown => 4,
+            }];
+            if row.kind == Kind::File {
+                bytes.extend(
+                    row.path
+                        .extension()
+                        .map(|e| e.as_encoded_bytes().to_ascii_lowercase())
+                        .unwrap_or_default(),
+                );
+            }
+            (Value::Type(bytes), false)
+        }
+        // Search table orders (E08, RC4): final name case aside, creation
+        // date, kind then extension, Windows attributes.
+        40 | 41 => {
+            let name = row.path.file_name().unwrap_or(row.path.as_os_str());
+            let mut bytes = name.to_string_lossy().to_lowercase().into_bytes();
+            bytes.push(0);
+            bytes.extend(name.as_encoded_bytes());
+            (Value::Owner(bytes), false)
+        }
+        42 | 43 => date(
+            row.created
+                .map(|(s, n)| i128::from(s) * 1_000_000_000 + i128::from(n)),
+        ),
+        44 | 45 => {
+            let mut bytes = vec![match row.kind {
+                Kind::Directory => 0,
+                Kind::File => 1,
+                Kind::Symlink => 2,
+                Kind::Special => 3,
+                Kind::Unknown => 4,
+            }];
+            if row.kind == Kind::File
+                && let Some(extension) = row.path.extension()
+            {
+                bytes.extend(extension.to_string_lossy().to_lowercase().into_bytes());
+            }
+            (Value::Owner(bytes), false)
+        }
+        46 | 47 => numeric(row.properties.windows.map(|w| u64::from(w.attributes))),
         _ => (Value::Name, false),
     };
     Key {
         kind_rank: u8::from(group_directories && row.kind != Kind::Directory),
         value,
         missing,
-        descending: matches!(sort, 0 | 3 | 4 | 7 | 8 | 10),
+        descending: matches!(
+            sort,
+            0 | 3 | 4 | 7 | 8 | 10 | 12 | 14 | 16 | 19 | 21 | 41 | 43 | 45 | 47
+        ),
         path: Cow::Borrowed(&row.path),
         id: row.id.0,
     }
@@ -252,6 +326,15 @@ pub struct PageQuery {
     owner_memory: Option<Reservation>,
     _memory: Reservation,
 }
+/// Result of [`PageQuery::visit_matches`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VisitSummary {
+    pub evaluated: u64,
+    pub matches: u64,
+    pub gaps: u64,
+    pub cancelled: bool,
+    pub stopped: bool,
+}
 impl PageQuery {
     pub fn new(
         tree: &DirectTree,
@@ -283,7 +366,7 @@ impl PageQuery {
             parent,
             after: None,
             next_id: 1,
-            end: tree.summary().entries.saturating_add(1),
+            end: tree.len(),
             query,
             name_search,
             sort,
@@ -319,12 +402,14 @@ impl PageQuery {
     }
     /// Reveal a directory at the start of its ordered window, inclusively.
     pub fn start_at(mut self, tree: &DirectTree, entry: EntryId) -> Result<Self> {
+        let row = tree.row(entry)?;
         self.anchor = Some(
             key(
-                &tree.row(entry)?,
+                &row,
                 self.sort,
                 &self.owner_labels,
-                self.parent.is_some() && self.sort >= 2,
+                groups_directories(self.parent, self.sort),
+                counts(tree, &row, self.sort)?,
             )
             .retain()?,
         );
@@ -418,6 +503,11 @@ impl PageQuery {
                 }
                 let id = EntryId(self.next_id);
                 let node = tree.node(id)?;
+                if tree.filtered_entries.is_some() && node.record == u64::MAX {
+                    self.next_id += 1;
+                    remaining -= 1;
+                    continue;
+                }
                 let parent = super::entry_id(node.parent).ok_or_else(super::invalid_entry)?;
                 let path = match &mut last_parent {
                     Some((previous, path)) if *previous == parent => path,
@@ -427,7 +517,7 @@ impl PageQuery {
                 self.next_id += 1;
                 row
             };
-            self.observe(&row)?;
+            self.observe(tree, &row)?;
             remaining -= 1;
             row_path = row.path;
             if self.done {
@@ -464,7 +554,7 @@ impl PageQuery {
             }
             let row = tree.row(id)?;
             kept.push(Kept {
-                cursor: key(&row, self.sort, &[], false).retain()?,
+                cursor: key(&row, self.sort, &[], false, None).retain()?,
             });
         }
         let mut extension_memory = Vec::with_capacity(totals.extensions.len());
@@ -495,42 +585,12 @@ impl PageQuery {
         self.done = true;
         Ok(())
     }
-    fn observe(&mut self, row: &DirectRow) -> Result<()> {
+    fn observe(&mut self, tree: &DirectTree, row: &DirectRow) -> Result<()> {
         self.evaluated += 1;
         if self.folders_only && row.kind != Kind::Directory {
             return Ok(());
         }
-        let matched = if let Some(query) = &self.query {
-            let kind = match row.kind {
-                Kind::File => InventoryKind::File,
-                Kind::Directory => InventoryKind::Directory,
-                Kind::Symlink => InventoryKind::Symlink,
-                Kind::Special => InventoryKind::Special,
-                Kind::Unknown => {
-                    self.gaps += 1;
-                    return Ok(());
-                }
-            };
-            let modified = row.modified.and_then(|(s, n)| {
-                if s >= 0 {
-                    UNIX_EPOCH.checked_add(Duration::new(s as u64, n))
-                } else {
-                    UNIX_EPOCH
-                        .checked_sub(Duration::from_secs(s.unsigned_abs()))
-                        .and_then(|t| t.checked_add(Duration::from_nanos(u64::from(n))))
-                }
-            });
-            match query.evaluate_path(&row.path, kind, row.logical, modified, Some(&self.root)) {
-                Evaluation::Match => true,
-                Evaluation::NoMatch => false,
-                _ => {
-                    self.gaps += 1;
-                    false
-                }
-            }
-        } else {
-            true
-        };
+        let matched = self.row_matches(row);
         if matched {
             self.matches += 1;
             if row.kind == Kind::File {
@@ -568,7 +628,8 @@ impl PageQuery {
                 row,
                 self.sort,
                 &self.owner_labels,
-                self.parent.is_some() && self.sort >= 2,
+                groups_directories(self.parent, self.sort),
+                counts(tree, row, self.sort)?,
             );
             if self.anchor.as_ref().is_none_or(|anchor| {
                 let order = key.compare(&anchor.key);
@@ -590,6 +651,113 @@ impl PageQuery {
             }
         }
         Ok(())
+    }
+    /// Whether one row matches this query; gaps are counted (META-006).
+    fn row_matches(&mut self, row: &DirectRow) -> bool {
+        if let Some(query) = &self.query {
+            let kind = match row.kind {
+                Kind::File => InventoryKind::File,
+                Kind::Directory => InventoryKind::Directory,
+                Kind::Symlink => InventoryKind::Symlink,
+                Kind::Special => InventoryKind::Special,
+                Kind::Unknown => {
+                    self.gaps += 1;
+                    return false;
+                }
+            };
+            let instant = |(s, n): (i64, u32)| {
+                if s >= 0 {
+                    UNIX_EPOCH.checked_add(Duration::new(s as u64, n))
+                } else {
+                    UNIX_EPOCH
+                        .checked_sub(Duration::from_secs(s.unsigned_abs()))
+                        .and_then(|t| t.checked_add(Duration::from_nanos(u64::from(n))))
+                }
+            };
+            let modified = row.modified.and_then(instant);
+            // ADR 0096, tranche 3b: creation from the native proof, access
+            // as collected; absent, they remain gaps.
+            let other = sortsize_core::analysis::OtherDates {
+                created: row.created.and_then(instant).map_or(
+                    sortsize_core::MetadataValue::NotCollected,
+                    |value| sortsize_core::MetadataValue::Known {
+                        value,
+                        accuracy: sortsize_core::ValueAccuracy::Exact,
+                    },
+                ),
+                accessed: row.properties.accessed,
+                owner: row.properties.owner.id,
+                allocated: row.properties.allocated,
+                // A Windows scan records them; elsewhere they stay gaps.
+                windows_attributes: row
+                    .properties
+                    .windows
+                    .map_or(sortsize_core::MetadataValue::NotCollected, |w| {
+                        sortsize_core::criteria::known(w.attributes)
+                    }),
+            };
+            match query.evaluate_dated(
+                &row.path,
+                kind,
+                row.logical,
+                modified,
+                other,
+                Some(&self.root),
+            ) {
+                Evaluation::Match => true,
+                Evaluation::NoMatch => false,
+                _ => {
+                    self.gaps += 1;
+                    false
+                }
+            }
+        } else {
+            true
+        }
+    }
+    /// Every match of `query` over the whole tree, in entry order, without
+    /// retaining rows (E06 exports). `visit` returns false to stop.
+    pub fn visit_matches(
+        tree: &DirectTree,
+        query: &SearchQuery,
+        cancel: &CancellationToken,
+        mut visit: impl FnMut(&DirectRow) -> Result<bool>,
+    ) -> Result<VisitSummary> {
+        let mut q = Self::new(tree, None, Some(query), 0, None, 1)?;
+        q.name_search = None;
+        let mut summary = VisitSummary::default();
+        // `new` may already have looked at the root: count this walk only.
+        let gaps_before = q.gaps;
+        let mut last_parent: Option<(EntryId, PathBuf)> = None;
+        let mut row_path = PathBuf::new();
+        for raw in 1..q.end {
+            if raw.is_multiple_of(4096) && cancel.is_cancelled() {
+                summary.cancelled = true;
+                break;
+            }
+            let id = EntryId(raw);
+            let node = tree.node(id)?;
+            if tree.filtered_entries.is_some() && node.record == u64::MAX {
+                continue;
+            }
+            let parent = super::entry_id(node.parent).ok_or_else(super::invalid_entry)?;
+            let path = match &mut last_parent {
+                Some((previous, path)) if *previous == parent => path,
+                slot => &slot.insert((parent, tree.path(parent)?)).1,
+            };
+            let row = tree.read_row_into(id, node, path, std::mem::take(&mut row_path))?;
+            summary.evaluated += 1;
+            if q.row_matches(&row) {
+                summary.matches += 1;
+                if !visit(&row)? {
+                    summary.stopped = true;
+                    break;
+                }
+            }
+            row_path = row.path;
+        }
+        summary.gaps = q.gaps - gaps_before;
+        Ok(summary)
     }
     pub fn rows(&self, tree: &DirectTree) -> Result<Vec<DirectRow>> {
         let mut keys = self.kept.iter().map(|k| &k.cursor).collect::<Vec<_>>();
@@ -732,6 +900,51 @@ mod tests {
         assert_eq!(search.extensions.values().next().unwrap().0, 250);
         assert!(search.more());
     }
+    #[cfg(not(windows))]
+    #[test]
+    fn windows_attributes_outside_windows_are_gaps_never_non_matches() {
+        let (_scratch, tree) = fixture();
+        let query = SearchQuery {
+            criteria: Some(sortsize_core::criteria::Expr::WindowsAttributes(
+                sortsize_core::criteria::AttributeMask { set: 0x2, clear: 0 },
+            )),
+            ..Default::default()
+        };
+        let summary =
+            PageQuery::visit_matches(&tree, &query, &CancellationToken::default(), |_| Ok(true))
+                .unwrap();
+        assert_eq!(summary.matches, 0);
+        assert!(summary.gaps > 0);
+        assert_eq!(summary.gaps, summary.evaluated, "every evaluated entry");
+    }
+    #[test]
+    fn visit_matches_streams_every_match_beyond_the_page_and_can_stop() {
+        let (_scratch, tree) = fixture();
+        let query = SearchQuery {
+            name: Some("ÉCHANTILLON".into()),
+            extension: Some("txt".into()),
+            min_bytes: Some(101),
+            ..Default::default()
+        };
+        let cancel = CancellationToken::default();
+        let mut bytes = 0u128;
+        let summary = PageQuery::visit_matches(&tree, &query, &cancel, |row| {
+            bytes += u128::from(row.logical.unwrap());
+            Ok(true)
+        })
+        .unwrap();
+        assert_eq!(summary.matches, 250, "more than one 200-row page");
+        assert_eq!(bytes, (101u128..=350).sum());
+        assert!(!summary.stopped && !summary.cancelled);
+        let mut seen = 0;
+        let stopped = PageQuery::visit_matches(&tree, &query, &cancel, |_| {
+            seen += 1;
+            Ok(seen < 3)
+        })
+        .unwrap();
+        assert!(stopped.stopped);
+        assert_eq!(seen, 3);
+    }
     #[test]
     fn directory_orders_filter_globally_preserve_grouping_and_reveal_inclusively() {
         let (_scratch, tree) = fixture_with_directories(true);
@@ -765,6 +978,219 @@ mod tests {
                 .unwrap()
                 .iter()
                 .all(|r| r.kind == Kind::Directory)
+        );
+    }
+    /// RC4 (bilan 10): the new folder-content orders cover every page; values
+    /// that are unknown for a row (counts of a file, unknown size) follow the
+    /// known ones in both directions.
+    #[test]
+    fn rc4_column_orders_cover_every_page_with_unknown_values_last() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut tree = DirectTree::new(
+            scratch.path().join("source"),
+            scratch.path(),
+            16 * 1024 * 1024,
+        )
+        .unwrap();
+        let observation = |text: &str, kind, logical| {
+            #[cfg(windows)]
+            let name = NativeName::Windows(text.encode_utf16().collect());
+            #[cfg(not(windows))]
+            let name = NativeName::Posix(text.as_bytes().to_vec());
+            Observation {
+                name,
+                kind,
+                logical,
+                allocated: None,
+                modified: None,
+                metadata_known: true,
+            }
+        };
+        let accept = |tree: &mut DirectTree,
+                      parent: u64,
+                      sequence: u64,
+                      end: Option<ListingEnd>,
+                      observations: Vec<Observation>| {
+            let evidence = vec![None; observations.len()];
+            let properties = vec![NodeProperties::default(); observations.len()];
+            tree.accept(ObservationBatch {
+                parent: EntryId(parent),
+                sequence,
+                end,
+                observations: &observations,
+                evidence: &evidence,
+                properties: &properties,
+                directory: None,
+                errors: 0,
+                denied: 0,
+                detached: false,
+            })
+            .unwrap();
+        };
+        // IDs 1 (beta), 2 (alpha) and 3 (gamma).
+        accept(
+            &mut tree,
+            0,
+            0,
+            None,
+            vec![
+                observation("beta", Kind::Directory, None),
+                observation("alpha", Kind::Directory, None),
+                observation("gamma", Kind::Directory, None),
+            ],
+        );
+        let extensions = ["TXT", "jpg", "txt", "Zip", ""];
+        let mut files = (0..250)
+            .map(|i| {
+                let extension = extensions[i % extensions.len()];
+                let name = if extension.is_empty() {
+                    format!("file-{i:04}")
+                } else {
+                    format!("file-{i:04}.{extension}")
+                };
+                observation(&name, Kind::File, Some(i as u64 * 3))
+            })
+            .collect::<Vec<_>>();
+        files.push(observation("unknown-size.bin", Kind::File, None));
+        files.push(observation("link", Kind::Symlink, None));
+        accept(&mut tree, 0, 1, Some(ListingEnd::Exhausted), files);
+        // beta: one subfolder and three files; alpha: one file; gamma: two.
+        accept(
+            &mut tree,
+            1,
+            0,
+            Some(ListingEnd::Exhausted),
+            vec![
+                observation("inner", Kind::Directory, None),
+                observation("b1", Kind::File, Some(1)),
+                observation("b2", Kind::File, Some(1)),
+                observation("b3", Kind::File, Some(1)),
+            ],
+        );
+        let inner = tree.len() - 4;
+        accept(
+            &mut tree,
+            2,
+            0,
+            Some(ListingEnd::Exhausted),
+            vec![observation("a1", Kind::File, Some(5000))],
+        );
+        accept(
+            &mut tree,
+            3,
+            0,
+            Some(ListingEnd::Exhausted),
+            vec![
+                observation("g1", Kind::File, Some(1)),
+                observation("g2", Kind::File, Some(1)),
+            ],
+        );
+        accept(&mut tree, inner, 0, Some(ListingEnd::Exhausted), Vec::new());
+        tree.finish().unwrap();
+        let cancel = CancellationToken::default();
+        let all = |sort: i32| {
+            let mut names = Vec::new();
+            let mut anchor = None;
+            let mut pages = 0;
+            loop {
+                let mut page =
+                    PageQuery::new(&tree, Some(EntryId(0)), None, sort, anchor, 200).unwrap();
+                while !page.advance(&tree, &cancel).unwrap() {}
+                names.extend(
+                    page.rows(&tree)
+                        .unwrap()
+                        .into_iter()
+                        .map(|row| row.path.file_name().unwrap().to_string_lossy().into_owned()),
+                );
+                pages += 1;
+                anchor = page.next();
+                if anchor.is_none() {
+                    break;
+                }
+            }
+            assert_eq!(pages, 2, "the folder spans two pages");
+            assert_eq!(names.len(), 255);
+            names
+        };
+        // Folder share follows the size order, unknown size and link last.
+        assert_eq!(all(12), all(0));
+        assert_eq!(all(13), all(1));
+        let down = all(12);
+        assert!(["unknown-size.bin", "link"].contains(&down[253].as_str()));
+        assert!(["unknown-size.bin", "link"].contains(&down[254].as_str()));
+        let down = all(14);
+        assert_eq!(&down[..3], ["beta", "gamma", "alpha"]);
+        let up = all(15);
+        assert_eq!(&up[..3], ["alpha", "gamma", "beta"]);
+        assert_eq!(down[3..], up[3..]);
+        assert_eq!(&all(16)[..3], ["beta", "alpha", "gamma"]);
+        assert_eq!(&all(17)[..3], ["alpha", "gamma", "beta"]);
+        let extension = |name: &str| {
+            Path::new(name)
+                .extension()
+                .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default()
+        };
+        let up = all(18);
+        assert_eq!(&up[..3], ["alpha", "beta", "gamma"]);
+        assert_eq!(up.last().unwrap(), "link");
+        let ascending = up[3..254].iter().map(|n| extension(n)).collect::<Vec<_>>();
+        let mut sorted = ascending.clone();
+        sorted.sort();
+        assert_eq!(ascending, sorted);
+        assert_eq!(ascending[0], "");
+        let down = all(19);
+        assert_eq!(&down[..3], ["alpha", "beta", "gamma"]);
+        assert_eq!(down[3], "link");
+        let descending = down[4..].iter().map(|n| extension(n)).collect::<Vec<_>>();
+        sorted.reverse();
+        assert_eq!(descending, sorted);
+        let up = all(20);
+        let mut expected = up.clone();
+        expected.sort();
+        assert_eq!(up, expected);
+        let mut down = all(21);
+        down.reverse();
+        assert_eq!(down, up);
+    }
+    /// RC4: the search table sorts on name, creation, type and attributes,
+    /// in both directions, and still pages every match once.
+    #[test]
+    fn rc4_search_orders_page_every_match() {
+        let (_scratch, tree) = fixture();
+        let cancel = CancellationToken::default();
+        let query = SearchQuery::default();
+        let order = |sort: i32| {
+            let mut logical = Vec::new();
+            let mut anchor = None;
+            loop {
+                let mut page =
+                    PageQuery::new(&tree, None, Some(&query), sort, anchor, 200).unwrap();
+                while !page.advance(&tree, &cancel).unwrap() {}
+                logical.extend(page.rows(&tree).unwrap().iter().map(|r| r.logical.unwrap()));
+                if !page.more() {
+                    break;
+                }
+                anchor = page.next();
+            }
+            logical
+        };
+        let ascending = (1..=350).collect::<Vec<u64>>();
+        let descending = ascending.iter().rev().copied().collect::<Vec<_>>();
+        assert_eq!(order(40), ascending, "names ascending");
+        assert_eq!(order(41), descending, "names descending");
+        // Unknown creation dates and attributes, and one type: every match
+        // stays, in path order, never dropped as zero.
+        for sort in [42, 43, 44, 45, 46, 47] {
+            let mut seen = order(sort);
+            assert_eq!(seen.len(), 350, "sort {sort}");
+            seen.sort_unstable();
+            assert_eq!(seen, ascending, "sort {sort}");
+        }
+        // No owner was collected: the search offers none.
+        assert_eq!(
+            tree.distinct_owners(64, &cancel).unwrap(),
+            (Vec::new(), false)
         );
     }
     #[test]

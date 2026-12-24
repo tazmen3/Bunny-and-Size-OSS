@@ -321,12 +321,10 @@ fn open_failures_boundaries_links_and_vfs_registration_lifetime() {
     assert_eq!(attempt(&outside, flags, &mut file), ffi::SQLITE_FULL);
     assert_eq!(std::fs::read(&outside).unwrap(), b"unchanged");
     let link = space.path().join("link");
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&outside, &link).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(&outside, &link).unwrap();
-    assert_eq!(attempt(&link, flags, &mut file), ffi::SQLITE_CANTOPEN);
-    std::fs::remove_file(link).unwrap();
+    if crate::test_file_symlink(&outside, &link, "VFS open through a symlink") {
+        assert_eq!(attempt(&link, flags, &mut file), ffi::SQLITE_CANTOPEN);
+        std::fs::remove_file(link).unwrap();
+    }
     let path = artifact.path().to_owned();
     let directory = space.path().to_owned();
     space.inject("vfs_open_after_native");
@@ -350,11 +348,9 @@ fn absence_checks_do_not_confuse_links_or_access_errors_with_deletion() {
     let missing = tmp.path().join("missing");
     assert!(confirmed_missing(&missing));
     let link = tmp.path().join("dangling-link");
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&missing, &link).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(&missing, &link).unwrap();
-    assert!(!confirmed_missing(&link));
+    if crate::test_file_symlink(&missing, &link, "dangling symlink absence check") {
+        assert!(!confirmed_missing(&link));
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

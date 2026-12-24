@@ -22,6 +22,9 @@ pub struct Saved {
 pub struct Catalogue {
     pub rows: Vec<Saved>,
     pub unavailable: usize,
+    /// Readable entries left out to keep the listing within its budget, the
+    /// oldest first. Not an error: they stay on disk and can still be opened.
+    pub omitted: usize,
 }
 impl Store {
     pub fn history_generation(&self) -> Result<Option<GenerationId>> {

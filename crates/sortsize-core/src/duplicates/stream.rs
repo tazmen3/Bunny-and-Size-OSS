@@ -194,6 +194,20 @@ impl<'a> Verifier<'a> {
         self.reader.progress.files_hashed += 1;
         Ok(hash)
     }
+    /// Digest of the length, first and last block; see [`SAMPLE_MIN_FILE_BYTES`].
+    /// The per-file size limit is the caller's: a sample reads two blocks.
+    pub fn sample_with_progress(
+        &mut self,
+        guard: &Guard,
+        path: &Path,
+        proof: &Proof,
+        mut notify: impl FnMut(DuplicateProgress),
+    ) -> io::Result<[u8; 32]> {
+        let (mut f, s) = self.open(guard, path, Some(proof))?;
+        let sample = self.reader.sample(&mut f, s.length, &mut notify)?;
+        self.stable(guard, path, &f, s)?;
+        Ok(sample)
+    }
     pub fn validate(&self, guard: &Guard, path: &Path, proof: &Proof) -> io::Result<()> {
         self.open(guard, path, Some(proof))?;
         Ok(())

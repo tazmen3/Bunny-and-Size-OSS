@@ -1,0 +1,534 @@
+// Workbook unit tests.
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//
+// Copyright 2022-2026, John McNamara, jmcnamara@cpan.org
+
+#[cfg(test)]
+mod workbook_tests {
+
+    use crate::{test_functions::xml_to_vec, XlsxError};
+    use crate::{xmlwriter, CalculationMode, Table, Workbook};
+    use pretty_assertions::assert_eq;
+
+    #[test]
+    fn test_assemble() {
+        let mut workbook = Workbook::default();
+        workbook.add_worksheet();
+
+        workbook.assemble_xml_file();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let got = xml_to_vec(got);
+
+        let expected = xml_to_vec(
+            r#"
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+              <fileVersion appName="xl" lastEdited="4" lowestEdited="4" rupBuild="4505"/>
+              <workbookPr defaultThemeVersion="124226"/>
+              <bookViews>
+                <workbookView xWindow="240" yWindow="15" windowWidth="16095" windowHeight="9660"/>
+              </bookViews>
+              <sheets>
+                <sheet name="Sheet1" sheetId="1" r:id="rId1"/>
+              </sheets>
+              <calcPr calcId="124519" fullCalcOnLoad="1"/>
+            </workbook>
+            "#,
+        );
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_define_name() {
+        let mut workbook = Workbook::default();
+
+        // Test invalid defined names.
+        let names = vec![
+            ".foo",           // Invalid start character.
+            "foo bar",        // Space in name
+            "Foo,",           // Invalid character ','.
+            "Foo/",           // Invalid character '/'.
+            "Foo[",           // Invalid character '['.
+            "Foo]",           // Invalid character ']'.
+            "Foo'",           // Invalid character "'".
+            "Foo\"bar",       // Invalid character '"'.
+            "Foo:",           // Invalid character ':'.
+            "Foo*",           // Invalid character '*'.
+            "Sheet1!Foo!Bar", // Invalid character '!'.
+            "",               // Blank name.
+            "Sheet1!",        // Blank name.
+            "!Foo",           // Starts with !.
+            "'A!B'Sales",     // Malformed: missing "!" after quoted sheet name.
+            "'A!B",           // Malformed: unclosed sheet name quote.
+            "'!",             // Malformed: string too short after quote.
+            "!",              // Malformed: delimiter only.
+        ];
+
+        for name in names {
+            let result = workbook.define_name(name, "");
+            assert!(
+                matches!(result, Err(XlsxError::NameError(_, _))),
+                "for name '{name}'"
+            );
+        }
+    }
+
+    #[test]
+    fn test_define_name_with_quoted_sheet_name() {
+        let mut workbook = Workbook::default();
+
+        // Test local defined names on sheet names that require quoting,
+        // including sheet names with the "!" delimiter or escaped quotes.
+        let _ = workbook.add_worksheet().set_name("Sheet 1").unwrap();
+        let _ = workbook.add_worksheet().set_name("A!B").unwrap();
+        let _ = workbook.add_worksheet().set_name("It's").unwrap();
+
+        workbook.define_name("'Sheet 1'!Sales", "=1").unwrap();
+        workbook.define_name("'A!B'!Sales", "=2").unwrap();
+        workbook.define_name("'It''s'!Sales", "=3").unwrap();
+
+        let result = workbook.save_to_buffer();
+
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn duplicate_worksheets() {
+        let mut workbook = Workbook::default();
+
+        let _ = workbook.add_worksheet().set_name("Foo").unwrap();
+        let _ = workbook.add_worksheet().set_name("Foo").unwrap();
+
+        let result = workbook.save_to_buffer();
+        assert!(matches!(result, Err(XlsxError::SheetnameReused(_))));
+    }
+
+    #[test]
+    fn duplicate_worksheets_case_insensitive() {
+        let mut workbook = Workbook::default();
+
+        let _ = workbook.add_worksheet().set_name("Foo").unwrap();
+        let _ = workbook.add_worksheet().set_name("foo").unwrap();
+
+        let result = workbook.save_to_buffer();
+        assert!(matches!(result, Err(XlsxError::SheetnameReused(_))));
+    }
+
+    #[test]
+    fn test_duplicate_table_names() {
+        let mut workbook = Workbook::default();
+        let worksheet = workbook.add_worksheet();
+
+        let mut table = Table::new().set_name("Foo");
+
+        worksheet.add_table(0, 0, 9, 9, &table).unwrap();
+
+        table = table.set_name("foo");
+        worksheet.add_table(10, 10, 19, 19, &table).unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(matches!(result, Err(XlsxError::NameReused(_))));
+    }
+
+    #[test]
+    fn test_duplicate_defined_names() {
+        let mut workbook = Workbook::default();
+
+        // Duplicate global defined names. The check is case insensitive.
+        workbook.define_name("Foo", "=Sheet1!$A$1").unwrap();
+        workbook.define_name("foo", "=Sheet1!$B$1").unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(matches!(result, Err(XlsxError::NameReused(_))));
+    }
+
+    #[test]
+    fn test_duplicate_local_defined_names() {
+        let mut workbook = Workbook::default();
+
+        // Duplicate local defined names in the same worksheet scope.
+        workbook.define_name("Sheet1!Foo", "=Sheet1!$A$1").unwrap();
+        workbook.define_name("Sheet1!foo", "=Sheet1!$B$1").unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(matches!(result, Err(XlsxError::NameReused(_))));
+    }
+
+    #[test]
+    fn test_non_duplicate_defined_names() {
+        let mut workbook = Workbook::default();
+
+        // Global and local defined names are in different worksheet scopes and
+        // shouldn't conflict.
+        workbook.define_name("Foo", "=Sheet1!$A$1").unwrap();
+        workbook.define_name("Sheet1!Foo", "=Sheet1!$B$1").unwrap();
+        workbook.define_name("Sheet2!Foo", "=Sheet2!$A$1").unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_duplicate_table_and_defined_name() {
+        let mut workbook = Workbook::default();
+
+        // Table names share the workbook namespace with global defined names.
+        workbook.define_name("Foo", "=Sheet1!$A$1").unwrap();
+
+        let worksheet = workbook.add_worksheet();
+        let table = Table::new().set_name("foo");
+        worksheet.add_table(0, 0, 9, 9, &table).unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(matches!(result, Err(XlsxError::NameReused(_))));
+    }
+
+    #[test]
+    fn test_table_name_and_local_defined_name() {
+        let mut workbook = Workbook::default();
+
+        // Table names conflict with defined names in any scope, including sheet
+        // local defined names.
+        workbook.define_name("Sheet1!Foo", "=Sheet1!$A$1").unwrap();
+
+        let worksheet = workbook.add_worksheet();
+        let table = Table::new().set_name("Foo");
+        worksheet.add_table(0, 0, 9, 9, &table).unwrap();
+
+        let result = workbook.prepare_names();
+
+        assert!(matches!(result, Err(XlsxError::NameReused(_))));
+    }
+
+    #[test]
+    fn non_xml_theme() {
+        let mut workbook = Workbook::default();
+        let theme_file = "tests/input/themes/empty.xml";
+
+        let result = workbook.use_custom_theme(theme_file);
+
+        assert!(matches!(result, Err(XlsxError::ThemeError(_))));
+    }
+
+    #[test]
+    fn image_gradient_fills_in_theme() {
+        let mut workbook = Workbook::default();
+        let theme_file = "tests/input/themes/civic.xml";
+
+        let result = workbook.use_custom_theme(theme_file);
+
+        assert!(matches!(result, Err(XlsxError::ThemeError(_))));
+    }
+
+    #[test]
+    fn no_theme_file_in_zip() {
+        let mut workbook = Workbook::default();
+        let theme_file = "tests/input/themes/no_theme.zip";
+
+        let result = workbook.use_custom_theme(theme_file);
+
+        assert!(matches!(result, Err(XlsxError::ThemeError(_))));
+    }
+
+    #[test]
+    fn duplicate_custom_ui() {
+        let mut workbook = Workbook::default();
+        let custom_ui = "tests/input/custom_ui/customUI14-01.xml";
+
+        workbook.add_custom_ui(custom_ui).unwrap();
+        let result = workbook.add_custom_ui(custom_ui);
+
+        assert!(matches!(result, Err(XlsxError::CustomUiError(_))));
+    }
+
+    #[test]
+    fn non_custom_ui_xml_file() {
+        let mut workbook = Workbook::default();
+
+        let result = workbook.add_custom_ui("tests/input/themes/empty.xml");
+        assert!(matches!(result, Err(XlsxError::CustomUiError(_))));
+
+        let result = workbook.add_custom_ui("tests/input/themes/civic.xml");
+        assert!(matches!(result, Err(XlsxError::CustomUiError(_))));
+    }
+
+    #[test]
+    fn custom_ui_part_names() {
+        let namespace_2007 = "http://schemas.microsoft.com/office/2006/01/customui";
+        let namespace_2010 = "http://schemas.microsoft.com/office/2009/07/customui";
+
+        let test_data = [
+            // Check for the Excel 2007 and 2010+ namespaces.
+            (format!(r#"<customUI xmlns="{namespace_2007}">"#), Some("customUI")),
+            (format!(r#"<customUI xmlns="{namespace_2010}">"#), Some("customUI14")),
+            // Check for a declaration, comments and whitespace before the root.
+            (
+                format!(
+                    "\u{feff}<?xml version=\"1.0\"?>\r\n<!-- A comment -->\n <customUI xmlns=\"{namespace_2010}\">"
+                ),
+                Some("customUI14"),
+            ),
+            // Check for other attributes and single quotes.
+            (
+                format!("<customUI onLoad='load' xmlns='{namespace_2007}'>"),
+                Some("customUI"),
+            ),
+            // Check for a namespace prefix.
+            (
+                format!(r#"<mso:customUI xmlns:mso="{namespace_2010}">"#),
+                Some("customUI14"),
+            ),
+            // Check for a prefix without a matching namespace.
+            (format!(r#"<mso:customUI xmlns="{namespace_2010}">"#), None),
+            // Check for an unknown namespace.
+            (r#"<customUI xmlns="http://example.com/customui">"#.to_string(), None),
+            // Check for a missing namespace.
+            ("<customUI>".to_string(), None),
+            // Check for a different root element.
+            (format!(r#"<ribbon xmlns="{namespace_2010}">"#), None),
+            // Check for an empty or non-XML file.
+            (String::new(), None),
+            ("customUI".to_string(), None),
+        ];
+
+        for (xml, expected) in test_data {
+            assert_eq!(expected, Workbook::custom_ui_part_name(&xml), "{xml}");
+        }
+    }
+
+    // Test a failure to create a temporary file. The temp dir is removed after
+    // it is set to simulate a directory that isn't writable.
+    #[test]
+    #[cfg(feature = "constant_memory")]
+    fn test_tempfile_error() -> Result<(), XlsxError> {
+        let tempdir = tempfile::tempdir()?;
+        let tempdir_path = tempdir.path().to_path_buf();
+
+        let mut workbook = Workbook::new();
+        workbook.set_tempdir(&tempdir_path)?;
+        tempdir.close()?;
+
+        let result = workbook.add_worksheet_with_constant_memory();
+        assert!(matches!(result, Err(XlsxError::TempFileError(..))));
+
+        let result = workbook.add_worksheet_with_low_memory();
+        assert!(matches!(result, Err(XlsxError::TempFileError(..))));
+
+        let result = workbook.new_worksheet_with_constant_memory();
+        assert!(matches!(result, Err(XlsxError::TempFileError(..))));
+
+        let result = workbook.new_worksheet_with_low_memory();
+        assert!(matches!(result, Err(XlsxError::TempFileError(..))));
+
+        // Failed worksheets shouldn't be added to the workbook.
+        assert!(workbook.worksheets.is_empty());
+        let worksheet = workbook.add_worksheet();
+        assert_eq!("Sheet1", worksheet.name());
+
+        // Standard worksheets don't need a temp file.
+        workbook.save_to_buffer()?;
+
+        // A non-existent directory is also an error in set_tempdir().
+        let result = workbook.set_tempdir(&tempdir_path);
+        assert!(matches!(result, Err(XlsxError::TempFileError(..))));
+
+        // The directory and the underlying IO error are available.
+        let Err(error) = result else { unreachable!() };
+        let XlsxError::TempFileError(dir, io_error) = &error else {
+            unreachable!()
+        };
+        assert_eq!(&tempdir_path, dir);
+        assert_eq!(std::io::ErrorKind::NotFound, io_error.kind());
+
+        // The IO error is also returned as the error source.
+        let source = std::error::Error::source(&error)
+            .and_then(|source| source.downcast_ref::<std::io::Error>());
+        assert_eq!(
+            Some(std::io::ErrorKind::NotFound),
+            source.map(std::io::Error::kind)
+        );
+
+        Ok(())
+    }
+
+    // Test the zip compression level for the xlsx container.
+    #[test]
+    fn test_zip_compression_level() -> Result<(), XlsxError> {
+        use crate::Image;
+
+        let create_workbook = |level: Option<u8>| -> Result<Workbook, XlsxError> {
+            let mut workbook = Workbook::new();
+            if let Some(level) = level {
+                workbook.set_zip_compression_level(level);
+            }
+
+            let worksheet = workbook.add_worksheet();
+            for row in 0..1000 {
+                worksheet.write(row, 0, "Hello")?;
+                worksheet.write(row, 1, row)?;
+            }
+
+            // Binary files are stored uncompressed and shouldn't be affected
+            // by the compression level.
+            let image = Image::new("tests/input/images/red.png")?;
+            worksheet.insert_image(0, 3, &image)?;
+
+            Ok(workbook)
+        };
+
+        // Out of range values are ignored.
+        let mut workbook = create_workbook(Some(0))?;
+        assert_eq!(None, workbook.zip_compression_level);
+        let default_size = workbook.save_to_buffer()?.len();
+
+        let workbook = create_workbook(Some(10))?;
+        assert_eq!(None, workbook.zip_compression_level);
+
+        // The default level is 6.
+        let mut workbook = create_workbook(Some(6))?;
+        assert_eq!(default_size, workbook.save_to_buffer()?.len());
+
+        let mut workbook = create_workbook(Some(1))?;
+        assert_eq!(Some(1), workbook.zip_compression_level);
+        let fast_size = workbook.save_to_buffer()?.len();
+
+        let mut workbook = create_workbook(Some(9))?;
+        assert_eq!(Some(9), workbook.zip_compression_level);
+        let best_size = workbook.save_to_buffer()?.len();
+
+        assert!(best_size < fast_size);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_write_calc_pr() {
+        let mut workbook = Workbook::default();
+
+        workbook.write_calc_pr();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected = r#"<calcPr calcId="124519" fullCalcOnLoad="1"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_calc_pr_auto() {
+        let mut workbook = Workbook::default();
+        workbook.set_calculation_mode(CalculationMode::Automatic);
+
+        workbook.write_calc_pr();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected = r#"<calcPr calcId="124519" fullCalcOnLoad="1"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_calc_pr_manual() {
+        let mut workbook = Workbook::default();
+        workbook.set_calculation_mode(CalculationMode::Manual);
+
+        workbook.write_calc_pr();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected = r#"<calcPr calcId="124519" calcMode="manual" calcOnSave="0"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_calc_pr_auto_except_tables() {
+        let mut workbook = Workbook::default();
+        workbook.set_calculation_mode(CalculationMode::Partial);
+
+        workbook.write_calc_pr();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected = r#"<calcPr calcId="124519" calcMode="autoNoTable" fullCalcOnLoad="1"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_workbook_view_tab_ratio() {
+        let mut workbook = Workbook::default();
+        workbook.set_tab_ratio(50);
+        workbook.first_sheet = 1;
+        workbook.active_tab = 2;
+
+        workbook.write_workbook_view();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected = r#"<workbookView xWindow="240" yWindow="15" windowWidth="16095" windowHeight="9660" tabRatio="500" firstSheet="1" activeTab="2"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_workbook_view_tab_ratio_out_of_range() {
+        let mut workbook = Workbook::default();
+        workbook.set_tab_ratio(101);
+
+        workbook.write_workbook_view();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let expected =
+            r#"<workbookView xWindow="240" yWindow="15" windowWidth="16095" windowHeight="9660"/>"#;
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_sheets_with_escapes() {
+        let mut workbook = Workbook::new();
+        workbook.add_worksheet().set_name("a_x0041_b").unwrap();
+
+        workbook.write_sheets();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let got = xml_to_vec(got);
+
+        let expected = xml_to_vec(
+            r#"
+            <sheets>
+              <sheet name="a_x005f_x0041_b" sheetId="1" r:id="rId1"/>
+            </sheets>
+            "#,
+        );
+
+        assert_eq!(expected, got);
+    }
+
+    #[test]
+    fn test_write_defined_names_with_escapes() {
+        let mut workbook = Workbook::new();
+        workbook.define_name("a_x0041_b", "=Sheet1!$A$1").unwrap();
+        workbook.defined_names = workbook.user_defined_names.clone();
+
+        workbook.write_defined_names();
+
+        let got = xmlwriter::cursor_to_str(&workbook.writer);
+        let got = xml_to_vec(got);
+
+        let expected = xml_to_vec(
+            r#"
+            <definedNames>
+              <definedName name="a_x005f_x0041_b">Sheet1!$A$1</definedName>
+            </definedNames>
+            "#,
+        );
+
+        assert_eq!(expected, got);
+    }
+}

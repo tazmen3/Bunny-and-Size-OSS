@@ -16,7 +16,7 @@ fn state<T>(v: &MetadataValue<T>) -> i64 {
         _ => 2,
     }
 }
-fn value<T>(state: i64, v: Option<T>) -> Result<MetadataValue<T>> {
+pub(super) fn value<T>(state: i64, v: Option<T>) -> Result<MetadataValue<T>> {
     Ok(match state {
         0 => MetadataValue::NotCollected,
         1 | 5 => MetadataValue::Known {
@@ -117,6 +117,18 @@ pub(super) fn write(
     // Allocated values remain in canonical entries, not duplicated in an auxiliary store.
     Ok(())
 }
+/// The owner column: its state byte, then the native identity when known.
+pub(super) fn decode_owner_value(raw: &[u8]) -> Result<MetadataValue<NativeOwnerId>> {
+    let state_id = *raw.first().ok_or(Error::Contract("empty owner"))? as i64;
+    if state_id == 1 || state_id == 5 {
+        Ok(match decode_owner(&raw[1..])? {
+            Some(v) => value(state_id, Some(v))?,
+            None => MetadataValue::Unsupported,
+        })
+    } else {
+        value(state_id, None)
+    }
+}
 /// Shared decoding for point reads and bounded joined sort batches.
 pub(super) fn decode(
     allocation: Option<u64>,
@@ -127,16 +139,9 @@ pub(super) fn decode(
     raw: &[u8],
 ) -> Result<NodeProperties> {
     let accessed = super::queries::time(s, ns);
-    let state_id = *raw.first().ok_or(Error::Contract("empty owner"))? as i64;
-    let own = if state_id == 1 || state_id == 5 {
-        match decode_owner(&raw[1..])? {
-            Some(v) => value(state_id, Some(v))?,
-            None => MetadataValue::Unsupported,
-        }
-    } else {
-        value(state_id, None)?
-    };
+    let own = decode_owner_value(raw)?;
     Ok(NodeProperties {
+        windows: None,
         allocated: value(a, allocation)?,
         accessed: value(t, accessed)?,
         owner: sortsize_core::EntryOwner { id: own },
@@ -233,6 +238,69 @@ PRAGMA user_version=6;")?;
         decode(allocation, a, t, s, ns, &raw)
     }
 
+    /// Distinct known owners recorded in generation `g`, at most `limit`,
+    /// and whether more exist (E08: the owner list of the search panel).
+    /// A store without properties has no known owner.
+    pub fn distinct_owners(
+        &self,
+        g: GenerationId,
+        limit: usize,
+    ) -> Result<(Vec<NativeOwnerId>, bool)> {
+        if self
+            .db
+            .pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))?
+            < 6
+        {
+            return Ok((Vec::new(), false));
+        }
+        let mut statement = self.db.prepare(
+            "SELECT DISTINCT owner FROM entry_properties WHERE generation=?1 AND length(owner)>1 LIMIT ?2",
+        )?;
+        let mut rows = statement.query(params![
+            unsigned(g.0),
+            i64::try_from(limit.saturating_add(1)).unwrap_or(i64::MAX)
+        ])?;
+        let mut owners = Vec::new();
+        let mut more = false;
+        while let Some(row) = rows.next()? {
+            let raw: Vec<u8> = row.get(0)?;
+            if let MetadataValue::Known { value, .. } = decode_owner_value(&raw)? {
+                if owners.len() == limit {
+                    more = true;
+                    break;
+                }
+                if !owners.contains(&value) {
+                    owners.push(value);
+                }
+            }
+        }
+        Ok((owners, more))
+    }
+
+    pub fn entry_created(&self, key: EntryKey) -> Result<MetadataValue<SystemTime>> {
+        if key.inventory != self.inventory {
+            return Err(Error::Contract("foreign metadata key"));
+        }
+        let version = self
+            .db
+            .pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))?;
+        if version < 4 {
+            return Ok(MetadataValue::NotCollected);
+        }
+        let proof: Option<Vec<u8>> = self.db.prepare(
+            "SELECT CASE WHEN length(proof)<=64 THEN proof END FROM entry_evidence WHERE generation=?1 AND id=?2"
+        )?.query_row(params![unsigned(key.generation.0), unsigned(key.entry.0)], |r| r.get(0)).optional()?.flatten();
+        let date = proof
+            .as_deref()
+            .and_then(differential::NativeEvidence::recorded_creation)
+            .and_then(|(seconds, nanos)| super::queries::time(Some(seconds), Some(nanos)));
+        Ok(
+            date.map_or(MetadataValue::NotCollected, |value| MetadataValue::Known {
+                value,
+                accuracy: ValueAccuracy::Exact,
+            }),
+        )
+    }
     pub fn entry_modified(&self, key: EntryKey) -> Result<MetadataValue<SystemTime>> {
         if key.inventory != self.inventory {
             return Err(Error::Contract("foreign metadata key"));

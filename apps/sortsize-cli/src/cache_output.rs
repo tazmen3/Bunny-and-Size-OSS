@@ -80,6 +80,17 @@ enum Operation {
         #[arg(long)]
         directory: Option<PathBuf>,
     },
+    /// Résidus du dossier de travail laissés par un arrêt forcé (R10). Liste
+    /// seule par défaut ; --clean --confirm supprime les dossiers listés.
+    Residues {
+        /// Parent du dossier de travail ; par défaut l'emplacement courant.
+        #[arg(long)]
+        parent: Option<PathBuf>,
+        #[arg(long)]
+        clean: bool,
+        #[arg(long, requires = "clean")]
+        confirm: bool,
+    },
     /// Remise explicite au consommateur historique simulé, copie durable possédée.
     Handoff {
         store: PathBuf,
@@ -503,6 +514,39 @@ pub(crate) fn cache(a: CacheArguments) -> Result<u8> {
             print(
                 &serde_json::json!({"cache_schema":1,"record":"maintenance","forgotten":removed,"source_acquired":false}),
             )?;
+        }
+        Operation::Residues {
+            parent,
+            clean,
+            confirm,
+        } => {
+            use sortsize_store::inventory::placement::{Residues, Workspace};
+            if clean && !confirm {
+                return Err("--clean exige --confirm".into());
+            }
+            let workspace = match parent {
+                Some(parent) => Workspace::explicit(&parent)?,
+                None => Workspace::selected()?,
+            };
+            let found = workspace.residues()?;
+            let busy = matches!(found, Residues::Busy);
+            for r in found.items() {
+                print(
+                    &serde_json::json!({"cache_schema":1,"record":"residue","path":NativePath::from(r.path.as_path()),"logical_bytes":r.bytes.to_string(),"lower_bound":r.partial}),
+                )?;
+            }
+            let (bytes, partial) = found.bytes();
+            let mut summary = serde_json::json!({"cache_schema":1,"record":"residues","working_folder":NativePath::from(workspace.path()),"other_process_active":busy,"count":found.items().len(),"logical_bytes":bytes.to_string(),"lower_bound":partial,"source_acquired":false});
+            if clean && !busy {
+                let cleaned = workspace.clean_residues(found.items())?;
+                summary["removed"] = cleaned.removed.into();
+                summary["kept"] = cleaned.kept.into();
+                summary["removed_bytes"] = cleaned.bytes.to_string().into();
+            }
+            print(&summary)?;
+            if busy {
+                return Ok(2);
+            }
         }
         Operation::Handoff {
             store,

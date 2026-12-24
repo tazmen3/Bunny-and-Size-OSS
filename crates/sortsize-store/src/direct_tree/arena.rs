@@ -231,7 +231,7 @@ macro_rules! fixed_fields {
 fixed_fields!(Node, 28, record: u64, parent: u32, directory: u32, previous: u32,
     next: u32, same_hash: u32);
 impl Fixed for Directory {
-    const SIZE: usize = 128;
+    const SIZE: usize = 168;
     fn encode(self, bytes: &mut [u8]) {
         let words = [
             self.first,
@@ -258,11 +258,24 @@ impl Fixed for Directory {
             slot.copy_from_slice(&value.to_le_bytes());
         }
         bytes[88..104].copy_from_slice(&self.subtotal.logical.to_le_bytes());
+        bytes[160..168].copy_from_slice(&self.subtotal.iso_padding.to_le_bytes());
         bytes[104..120].copy_from_slice(&self.subtotal.allocated.to_le_bytes());
         bytes[120] = u8::from(self.ended);
         bytes[121] = u8::from(self.incomplete);
         bytes[122] = u8::from(self.subtotal.allocation_lower_bound);
-        bytes[123..128].fill(0);
+        bytes[123] = u8::from(self.subtotal.missing_modified);
+        bytes[124] = u8::from(self.subtotal.latest_modified.is_some());
+        bytes[125..160].fill(0);
+        bytes[125] = u8::from(self.subtotal.missing_accessed);
+        bytes[126] = u8::from(self.subtotal.latest_accessed.is_some());
+        if let Some((seconds, nanos)) = self.subtotal.latest_accessed {
+            bytes[144..152].copy_from_slice(&seconds.to_le_bytes());
+            bytes[152..156].copy_from_slice(&nanos.to_le_bytes());
+        }
+        if let Some((seconds, nanos)) = self.subtotal.latest_modified {
+            bytes[128..136].copy_from_slice(&seconds.to_le_bytes());
+            bytes[136..140].copy_from_slice(&nanos.to_le_bytes());
+        }
     }
     fn decode(bytes: &[u8]) -> Self {
         let u32_at = |at| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
@@ -281,6 +294,7 @@ impl Fixed for Directory {
             incomplete: bytes[121] != 0,
             subtotal: Subtotal {
                 logical: u128::from_le_bytes(bytes[88..104].try_into().unwrap()),
+                iso_padding: u64_at(160),
                 allocated: u128::from_le_bytes(bytes[104..120].try_into().unwrap()),
                 files: u64_at(48),
                 directories: u64_at(56),
@@ -288,6 +302,10 @@ impl Fixed for Directory {
                 allocation_unknown: u64_at(72),
                 known_allocations: u64_at(80),
                 allocation_lower_bound: bytes[122] != 0,
+                missing_modified: bytes[123] != 0,
+                missing_accessed: bytes[125] != 0,
+                latest_accessed: (bytes[126] != 0).then(|| (u64_at(144) as i64, u32_at(152))),
+                latest_modified: (bytes[124] != 0).then(|| (u64_at(128) as i64, u32_at(136))),
             },
         }
     }
@@ -296,6 +314,19 @@ impl Fixed for Directory {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn iso_padding_survives_the_directory_spill_record() {
+        let mut dir = Directory::new(NONE);
+        dir.subtotal.logical = 2;
+        dir.subtotal.iso_padding = 4094;
+        let mut bytes = vec![0; Directory::SIZE];
+        dir.encode(&mut bytes);
+        assert_eq!(
+            Directory::decode(&bytes).subtotal.measure().iso_data_bytes,
+            Some(4096)
+        );
+    }
+
     #[test]
     fn rollback_overlay_retains_old_links_even_if_disk_cannot_be_rewritten() {
         let scratch = tempfile::tempdir().unwrap();

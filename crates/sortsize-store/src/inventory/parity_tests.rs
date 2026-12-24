@@ -41,11 +41,147 @@ fn key(id: u64) -> EntryKey {
     }
 }
 #[test]
+fn recursive_access_includes_root_eof_stamp_in_both_stores() {
+    let (scratch, mut store) = setup();
+    let stamp = sortsize_core::acquisition::Stamp {
+        properties: NodeProperties {
+            accessed: exact(UNIX_EPOCH + Duration::from_secs(31)),
+            ..Default::default()
+        },
+        identity: None,
+        created: None,
+        modified: None,
+        length: 0,
+        directory: true,
+        regular: false,
+    };
+    let end = Some(ListingEnd::Exhausted);
+    store
+        .ingest_directory_properties(header(0, end), &[], &[], &[], Some(&stamp))
+        .unwrap();
+    reconcile(&mut store, attempt_id(0, 0, 1));
+    let mut projection = folder_totals::FolderFold::default();
+    while !store
+        .folder_fold_step_at(GenerationId(0), &mut projection, scratch.path())
+        .unwrap()
+    {}
+    let m = store
+        .folder_measure(GenerationId(0), EntryId(0), &projection)
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.latest_accessed, Some((31, 0)));
+    assert!(!m.missing_accessed);
+
+    let mut direct = crate::direct_tree::DirectTree::new(
+        scratch.path().join("offline"),
+        scratch.path(),
+        8 << 20,
+    )
+    .unwrap();
+    direct
+        .accept(crate::scheduler::direct::ObservationBatch {
+            parent: EntryId(0),
+            sequence: 0,
+            end,
+            observations: &[],
+            evidence: &[],
+            properties: &[],
+            directory: Some(&stamp),
+            detached: false,
+            errors: 0,
+            denied: 0,
+        })
+        .unwrap();
+    direct.finish().unwrap();
+    assert_eq!(
+        direct.row(EntryId(0)).unwrap().subtree_accessed,
+        Some((31, 0))
+    );
+}
+
+#[test]
+fn recursive_access_uses_recorded_exact_properties_without_a_live_source() {
+    let (scratch, mut store) = setup();
+    let known = |seconds: i64, accuracy| {
+        let value = UNIX_EPOCH - Duration::from_secs(seconds.unsigned_abs());
+        M::Known { value, accuracy }
+    };
+    let folder_rows = (1..=5)
+        .map(|id| observation(id, Kind::Directory))
+        .collect::<Vec<_>>();
+    let properties = |accessed| NodeProperties {
+        accessed,
+        ..Default::default()
+    };
+    store
+        .ingest_properties(
+            header(0, Some(ListingEnd::Exhausted)),
+            &folder_rows,
+            &[],
+            &vec![properties(known(-20, A::Exact)); folder_rows.len()],
+        )
+        .unwrap();
+    reconcile(&mut store, attempt_id(0, 0, 1));
+    for (id, kind, access) in [
+        (1, Kind::Directory, known(-5, A::Exact)),
+        (2, Kind::File, M::AccessDenied),
+        (3, Kind::File, known(-1, A::LowerBound)),
+        (6, Kind::File, known(-2, A::Exact)),
+    ] {
+        let attempt = attempt_id(0, id, 1);
+        store.begin_attempt(attempt).unwrap();
+        let row = observation(10 + id, kind);
+        let mut props = properties(access);
+        props.allocated = row.allocated.map_or(M::NotCollected, exact);
+        store
+            .ingest_properties(
+                BatchHeader {
+                    attempt,
+                    sequence: 0,
+                    end: Some(ListingEnd::Exhausted),
+                },
+                &[row],
+                &[],
+                &[props],
+            )
+            .unwrap();
+        reconcile(&mut store, attempt);
+    }
+    let empty = attempt_id(0, 4, 1);
+    store.begin_attempt(empty).unwrap();
+    batch(&mut store, empty, 0, Some(ListingEnd::Exhausted), &[]).unwrap();
+    reconcile(&mut store, empty);
+    let partial = attempt_id(0, 5, 1);
+    store.begin_attempt(partial).unwrap();
+    batch(&mut store, partial, 0, Some(ListingEnd::Incomplete), &[]).unwrap();
+    let mut projection = folder_totals::FolderFold::default();
+    while !store
+        .folder_fold_step_at(GenerationId(0), &mut projection, scratch.path())
+        .unwrap()
+    {}
+    for (id, latest, missing) in [
+        (1, -2, false),
+        (2, -20, true),
+        (3, -20, true),
+        (4, -20, false),
+        (5, -20, true),
+    ] {
+        let measure = store
+            .folder_measure(GenerationId(0), EntryId(id), &projection)
+            .unwrap()
+            .unwrap();
+        assert_eq!(measure.latest_accessed, Some((latest, 0)));
+        assert_eq!(measure.missing_accessed, missing);
+    }
+}
+
+#[test]
 fn properties_are_atomic_replay_fenced_immutable_and_preserve_unknowns() {
     let (t, mut s) = setup();
     let mut o = observation(1, Kind::File);
     o.allocated = Some(0);
     let p = NodeProperties {
+        windows: None,
         allocated: exact(0),
         accessed: exact(UNIX_EPOCH - Duration::new(2, 1)),
         owner: sortsize_core::EntryOwner {
@@ -76,6 +212,7 @@ fn properties_are_atomic_replay_fenced_immutable_and_preserve_unknowns() {
         let mut o = observation(seq as u64 + 2, Kind::File);
         o.allocated = None;
         let p = NodeProperties {
+            windows: None,
             allocated: state,
             accessed: M::NotCollected,
             owner: sortsize_core::EntryOwner {
@@ -91,6 +228,15 @@ fn properties_are_atomic_replay_fenced_immutable_and_preserve_unknowns() {
         .unwrap();
         assert_eq!(s.entry_properties(key(seq as u64 + 2)).unwrap(), p);
     }
+    // RC4: the owners offered by the search, without the unknown ones.
+    assert_eq!(
+        s.distinct_owners(GenerationId(0), 64).unwrap(),
+        (vec![NativeOwnerId::UnixUid(0)], false)
+    );
+    assert_eq!(
+        s.distinct_owners(GenerationId(0), 0).unwrap(),
+        (Vec::new(), true)
+    );
     batch(
         &mut s,
         attempt_id(0, 0, 1),
@@ -140,6 +286,7 @@ fn globally_ordered_siblings_keep_all_pages_unknowns_last_and_native_ties() {
                 Some((i as i64 - 220, 3))
             };
             props.push(NodeProperties {
+                windows: None,
                 allocated: o.allocated.map_or(M::Unknown, exact),
                 accessed: if i % 5 == 0 {
                     M::AccessDenied

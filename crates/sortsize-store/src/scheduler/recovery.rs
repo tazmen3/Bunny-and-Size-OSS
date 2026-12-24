@@ -605,7 +605,7 @@ mod tests {
     }
     #[test]
     fn native_resume_reenumerates_completed_branches_and_rejects_another_root() {
-        let _serial = crate::scheduler::tests::TEST_LOCK.lock().unwrap();
+        let _serial = crate::scheduler::capacity_gate::exclusive();
         let t = tempfile::tempdir().unwrap();
         let root = t.path().join("source");
         fs::create_dir(&root).unwrap();
@@ -675,7 +675,7 @@ mod tests {
 
     #[test]
     fn physical_verification_preserves_policy_and_refuses_changed_source() {
-        let _serial = crate::scheduler::tests::TEST_LOCK.lock().unwrap();
+        let _serial = crate::scheduler::capacity_gate::exclusive();
         let t = tempfile::tempdir().unwrap();
         let root = t.path().join("source");
         let other = t.path().join("other");

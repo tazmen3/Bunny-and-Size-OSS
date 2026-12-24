@@ -179,6 +179,21 @@ fn intact_btree_false_logical_mapping_is_refused_before_ready() {
 }
 
 #[test]
+fn bogus_or_missing_population_kind_is_refused_before_ready() {
+    let _serial = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    for sql in [
+        "INSERT INTO generation_a_counts VALUES(3,1,1,1);",
+        "DELETE FROM generation_a_counts WHERE kind=1;",
+    ] {
+        let (_tmp, path, root) = fixture(23);
+        edit(&path, sql);
+        assert_refused_unchanged(&path, &root);
+    }
+}
+
+#[test]
 fn structurally_readable_index_with_wrong_secondary_mapping_is_refused() {
     let _serial = SERIAL
         .lock()

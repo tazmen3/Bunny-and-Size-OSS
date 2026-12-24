@@ -30,6 +30,20 @@ pub enum Sort {
     ModifiedUp,
     AccessedDown,
     AccessedUp,
+    /// Folder share: the same denominator for every sibling, hence logical order.
+    ShareDown,
+    ShareUp,
+    /// Recursive files and folders of a directory; unknown for other kinds.
+    FilesDown,
+    FilesUp,
+    FoldersDown,
+    FoldersUp,
+    /// Kind, then the ASCII case-folded native extension of files.
+    TypeUp,
+    TypeDown,
+    /// Native path order without grouping folders first.
+    PathUp,
+    PathDown,
 }
 impl Sort {
     pub fn from_index(i: i32) -> Option<Self> {
@@ -46,9 +60,55 @@ impl Sort {
             9 => Self::ModifiedUp,
             10 => Self::AccessedDown,
             11 => Self::AccessedUp,
+            12 => Self::ShareDown,
+            13 => Self::ShareUp,
+            14 => Self::FilesDown,
+            15 => Self::FilesUp,
+            16 => Self::FoldersDown,
+            17 => Self::FoldersUp,
+            18 => Self::TypeUp,
+            19 => Self::TypeDown,
+            20 => Self::PathUp,
+            21 => Self::PathDown,
             _ => return None,
         })
     }
+    /// Size-like and path orders mix kinds; the other explicit sorts keep
+    /// the historical grouping of folders before other entries.
+    fn groups_folders(self) -> bool {
+        !matches!(
+            self,
+            Self::SizeDown
+                | Self::SizeUp
+                | Self::ShareDown
+                | Self::ShareUp
+                | Self::PathUp
+                | Self::PathDown
+        )
+    }
+}
+/// Kind rank, then the file extension folded to ASCII lower case. Only the
+/// native extension is used: never a translated or registered type label.
+fn type_order(kind: i64, path: &Path, down: bool) -> Vec<u8> {
+    let class = match kind {
+        2 => 0,
+        1 => 1,
+        3 => 2,
+        4 => 3,
+        _ => 4,
+    };
+    let mut key = vec![class];
+    if kind == 1 {
+        let extension = path
+            .extension()
+            .map(|e| e.as_encoded_bytes().to_ascii_lowercase())
+            .unwrap_or_default();
+        key.extend(sequence(&extension, false));
+    }
+    if down {
+        key.iter_mut().for_each(|b| *b = !*b)
+    }
+    key
 }
 #[derive(Clone)]
 pub struct OwnerLabel {
@@ -145,7 +205,7 @@ impl Store {
         let memory = Governor::global()
             .reserve(Category::Queries, 2 * 1024 * 1024, None)
             .ok_or(Error::Contract("ordered folder memory budget"))?;
-        let space = Workspace::derived(self, scratch, max_bytes)?;
+        let space = Workspace::derived_growing(self, scratch, max_bytes)?;
         let vfs = Vfs::new(space.clone())?;
         let owner = space.path().join("ordered.db");
         let db = Connection::open_with_flags_and_vfs(
@@ -385,9 +445,25 @@ impl OrderedFolder {
                 Sort::AllocatedDown | Sort::AllocatedUp => {
                     numeric(allocated, self.sort == Sort::AllocatedDown)
                 }
-                Sort::NameUp | Sort::NameDown => {
+                Sort::ShareDown | Sort::ShareUp => numeric(logical, self.sort == Sort::ShareDown),
+                Sort::FilesDown | Sort::FilesUp => numeric(
+                    measure.filter(|_| kind == 2).map(|m| m.files),
+                    self.sort == Sort::FilesDown,
+                ),
+                // A live preview has no folder count yet: the column shows
+                // it as unknown, so it is ordered as unknown, never as zero.
+                Sort::FoldersDown | Sort::FoldersUp => numeric(
+                    measure
+                        .filter(|_| kind == 2 && !self.live)
+                        .map(|m| m.directories),
+                    self.sort == Sort::FoldersDown,
+                ),
+                Sort::TypeUp | Sort::TypeDown => {
+                    type_order(kind, &path, self.sort == Sort::TypeDown)
+                }
+                Sort::NameUp | Sort::NameDown | Sort::PathUp | Sort::PathDown => {
                     let mut k = path_order(&path);
-                    if self.sort == Sort::NameDown {
+                    if matches!(self.sort, Sort::NameDown | Sort::PathDown) {
                         k.iter_mut().for_each(|b| *b = !*b)
                     }
                     k
@@ -439,7 +515,7 @@ impl OrderedFolder {
                     key
                 }
             };
-            if !matches!(self.sort, Sort::SizeDown | Sort::SizeUp) {
+            if self.sort.groups_folders() {
                 // Preserve the historical grouping for other explicit sorts.
                 sort.insert(0, u8::from(kind != 2));
             }
@@ -788,6 +864,188 @@ mod tests {
         assert!(!frame.provisional);
     }
 
+    /// RC4 (bilan 10): every column of the folder contents sorts the whole
+    /// sealed folder across pages. Unknown values are never zero: they follow
+    /// the known values in both directions.
+    #[test]
+    fn rc4_columns_order_the_whole_folder_with_unknown_values_last() {
+        let temp = tempfile::tempdir().unwrap();
+        let c = context_id(0);
+        let mut store = Store::create(
+            &temp.path().join("store"),
+            c.inventory,
+            c.source,
+            Durability::Retained,
+        )
+        .unwrap();
+        store.create_generation(c).unwrap();
+        let observation = |name: &str, kind, logical| Observation {
+            name: native_path(Path::new(name)),
+            kind,
+            logical,
+            allocated: None,
+            modified: None,
+            metadata_known: true,
+        };
+        let root = attempt_id(0, 0, 1);
+        store.begin_attempt(root).unwrap();
+        // IDs 1, 2 and 3.
+        batch(
+            &mut store,
+            root,
+            0,
+            None,
+            &[
+                observation("beta", Kind::Directory, None),
+                observation("alpha", Kind::Directory, None),
+                observation("gamma", Kind::Directory, None),
+            ],
+        )
+        .unwrap();
+        let children: [(u64, Vec<Observation>); 3] = [
+            // beta: one subfolder (ID 4) and three files.
+            (
+                1,
+                vec![
+                    observation("inner", Kind::Directory, None),
+                    observation("b1", Kind::File, Some(1)),
+                    observation("b2", Kind::File, Some(1)),
+                    observation("b3", Kind::File, Some(1)),
+                ],
+            ),
+            (2, vec![observation("a1", Kind::File, Some(5000))]),
+            (
+                3,
+                vec![
+                    observation("g1", Kind::File, Some(1)),
+                    observation("g2", Kind::File, Some(1)),
+                ],
+            ),
+        ];
+        for (parent, rows) in &children {
+            let attempt = attempt_id(0, *parent, 1);
+            store.begin_attempt(attempt).unwrap();
+            batch(&mut store, attempt, 0, Some(ListingEnd::Exhausted), rows).unwrap();
+            reconcile(&mut store, attempt);
+        }
+        let inner = attempt_id(0, 4, 1);
+        store.begin_attempt(inner).unwrap();
+        batch(&mut store, inner, 0, Some(ListingEnd::Exhausted), &[]).unwrap();
+        reconcile(&mut store, inner);
+        let extensions = ["TXT", "jpg", "txt", "Zip", ""];
+        let mut files = (0..250)
+            .map(|i| {
+                let extension = extensions[i % extensions.len()];
+                let name = if extension.is_empty() {
+                    format!("file-{i:04}")
+                } else {
+                    format!("file-{i:04}.{extension}")
+                };
+                observation(&name, Kind::File, Some(i as u64 * 3))
+            })
+            .collect::<Vec<_>>();
+        files.push(observation("unknown-size.bin", Kind::File, None));
+        files.push(observation("link", Kind::Symlink, None));
+        batch(&mut store, root, 1, Some(ListingEnd::Exhausted), &files).unwrap();
+        reconcile(&mut store, root);
+        fold(&mut store, 0);
+        store.seal(c).unwrap();
+        let mut folded = FolderFold::default();
+        while !store
+            .folder_fold_step_at(c.generation, &mut folded, temp.path())
+            .unwrap()
+        {}
+        let all = |sort: Sort| {
+            let mut order = store
+                .start_ordered_folder(
+                    c,
+                    EntryId(0),
+                    temp.path(),
+                    sort,
+                    temp.path(),
+                    8 * 1024 * 1024,
+                )
+                .unwrap();
+            while !order.step(&store, &folded).unwrap() {}
+            let mut rows = Vec::new();
+            let mut page = order.page(None).unwrap();
+            assert!(page.more, "the folder spans more than one page");
+            loop {
+                rows.extend(page.rows);
+                if !page.more {
+                    break;
+                }
+                page = order.page(page.next.as_ref()).unwrap();
+            }
+            assert_eq!(rows.len(), 255);
+            rows
+        };
+        let names = |rows: &[queries::Row]| {
+            rows.iter()
+                .map(|r| r.path.file_name().unwrap().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(Sort::from_index(12), Some(Sort::ShareDown));
+        assert_eq!(Sort::from_index(21), Some(Sort::PathDown));
+        assert_eq!(Sort::from_index(22), None);
+        // Folder share follows the logical size; the unknown size stays last.
+        for (share, size) in [
+            (Sort::ShareDown, Sort::SizeDown),
+            (Sort::ShareUp, Sort::SizeUp),
+        ] {
+            let rows = all(share);
+            assert_eq!(names(&rows), names(&all(size)));
+            assert!(rows[rows.len() - 2..].iter().all(|r| r.logical.is_none()));
+        }
+        // Recursive counts: folders by their count, files (no count) after
+        // the folders in both directions, never treated as zero.
+        let down = names(&all(Sort::FilesDown));
+        assert_eq!(&down[..3], ["beta", "gamma", "alpha"]);
+        let up = names(&all(Sort::FilesUp));
+        assert_eq!(&up[..3], ["alpha", "gamma", "beta"]);
+        assert_eq!(down[3..], up[3..]);
+        let down = names(&all(Sort::FoldersDown));
+        assert_eq!(&down[..3], ["beta", "alpha", "gamma"]);
+        let up = names(&all(Sort::FoldersUp));
+        assert_eq!(&up[..3], ["alpha", "gamma", "beta"]);
+        // Type: folders first, then files by case-folded extension (none
+        // first), then other kinds; reversed within the non-folder group.
+        let extension = |name: &str| {
+            Path::new(name)
+                .extension()
+                .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default()
+        };
+        let up = names(&all(Sort::TypeUp));
+        assert_eq!(&up[..3], ["alpha", "beta", "gamma"]);
+        assert_eq!(up.last().unwrap(), "link");
+        let file_extensions = up[3..up.len() - 1]
+            .iter()
+            .map(|n| extension(n))
+            .collect::<Vec<_>>();
+        let mut sorted = file_extensions.clone();
+        sorted.sort();
+        assert_eq!(file_extensions, sorted);
+        assert_eq!(file_extensions[0], "");
+        let down = names(&all(Sort::TypeDown));
+        // Folders share one type; ties keep the native path order.
+        assert_eq!(&down[..3], ["alpha", "beta", "gamma"]);
+        assert_eq!(down[3], "link");
+        let file_extensions = down[4..].iter().map(|n| extension(n)).collect::<Vec<_>>();
+        sorted.reverse();
+        assert_eq!(file_extensions, sorted);
+        // Full path: native order of every row, folders not grouped.
+        let up = names(&all(Sort::PathUp));
+        let mut expected = up.clone();
+        expected.sort();
+        assert_eq!(up, expected);
+        assert_eq!(up[0], "alpha");
+        assert_eq!(up.last().unwrap(), "unknown-size.bin");
+        let mut down = names(&all(Sort::PathDown));
+        down.reverse();
+        assert_eq!(down, up);
+    }
+
     #[test]
     fn small_ordered_budgets_open_and_refuse_work_without_publishing_partial_schema() {
         let temp = tempfile::tempdir().unwrap();
@@ -823,6 +1081,18 @@ mod tests {
         reconcile(&mut store, attempt);
         fold(&mut store, 1);
         store.seal(c).unwrap();
+        let standard_order = store
+            .start_ordered_folder(
+                c,
+                EntryId(0),
+                temp.path(),
+                Sort::NameUp,
+                temp.path(),
+                512 * 1024 * 1024,
+            )
+            .unwrap();
+        crate::inventory::tests::assert_progressive_view_reservation(&standard_order.space);
+        drop(standard_order);
         for quota in [64 * 1024, 128 * 1024] {
             let mut order = store
                 .start_ordered_folder(c, EntryId(0), temp.path(), Sort::NameUp, temp.path(), quota)

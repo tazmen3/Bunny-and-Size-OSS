@@ -53,6 +53,7 @@ fn native_fixture(path: &Path, root: &Path, rows: u64, long_names: bool) -> Stor
                 created: Some((-1, 999999999)),
             }));
             properties.push(NodeProperties {
+                windows: None,
                 allocated: MetadataValue::Known {
                     value: 4096,
                     accuracy: ValueAccuracy::Exact,

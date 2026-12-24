@@ -118,6 +118,13 @@ impl Encoder {
         Ok(())
     }
     fn properties(&mut self, properties: &NodeProperties) -> Result<()> {
+        // A v1 property block starts with an allocation state (0..=5).
+        // This v2 marker also works for the optional directory stamp in a header.
+        if let Some(windows) = properties.windows {
+            self.byte(0x80);
+            self.u32(windows.attributes);
+            self.size(windows.compressed_bytes)?;
+        }
         self.metadata(properties.allocated, |e, value| {
             e.u64(value);
             Ok(())
@@ -307,9 +314,19 @@ impl<'a> Decoder<'a> {
         })
     }
     fn properties(&mut self) -> Result<NodeProperties> {
+        let windows = if self.0.first() == Some(&0x80) {
+            self.byte()?;
+            Some(sortsize_core::acquisition::WindowsFileProperties {
+                attributes: self.u32()?,
+                compressed_bytes: self.option(Self::u64)?,
+            })
+        } else {
+            None
+        };
         Ok(NodeProperties {
             allocated: self.metadata(Self::u64)?,
             accessed: self.metadata(Self::time)?,
+            windows,
             owner: EntryOwner {
                 id: self.metadata(|d| {
                     Ok(match d.byte()? {

@@ -135,6 +135,32 @@ fn virtual_fs(fs: &[u8]) -> bool {
             | b"fuse.portal"
     )
 }
+/// Whether `path` lies on a memory or image filesystem that the source list
+/// hides (tmpfs, ramfs, squashfs). The deepest listed mount containing such a
+/// path belongs to another filesystem, whose capacity must not be shown for
+/// it: `/tmp` or `/run/user/<uid>` would otherwise report the free space of
+/// `/`. `overlay` stays out on purpose: it is the root filesystem of
+/// containers, which the list keeps.
+pub fn on_hidden_filesystem(path: &Path) -> bool {
+    let Ok(path) = CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    let mut value = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: NUL-terminated native bytes, writable statfs storage.
+    if unsafe { libc::statfs(path.as_ptr(), value.as_mut_ptr()) } != 0 {
+        return false;
+    }
+    // SAFETY: success initialized all fields.
+    let kind = unsafe { value.assume_init() }.f_type;
+    // The field width varies by architecture; the magic numbers fit in 32 bits.
+    hidden_magic(kind as u32)
+}
+fn hidden_magic(kind: u32) -> bool {
+    const TMPFS: u32 = 0x0102_1994;
+    const RAMFS: u32 = 0x8584_58f6;
+    const SQUASHFS: u32 = 0x7371_7368;
+    matches!(kind, TMPFS | RAMFS | SQUASHFS)
+}
 fn number<T: std::str::FromStr>(bytes: &[u8]) -> io::Result<T> {
     std::str::from_utf8(bytes)
         .ok()
@@ -267,6 +293,28 @@ mod tests {
         .unwrap();
         assert_eq!(v.len(), 1);
         assert_eq!(v[0].mounts[0].mount_id, Some(2));
+    }
+    #[test]
+    fn hidden_filesystems_are_recognized_by_magic() {
+        // tmpfs, ramfs and squashfs are hidden from the list; ext4, btrfs,
+        // xfs and overlay are not.
+        for kind in [0x0102_1994, 0x8584_58f6, 0x7371_7368] {
+            assert!(hidden_magic(kind), "{kind:#x}");
+        }
+        for kind in [0xef53, 0x9123_683e, 0x5846_5342, 0x794c_7630] {
+            assert!(!hidden_magic(kind), "{kind:#x}");
+        }
+        assert!(!on_hidden_filesystem(Path::new("/nonexistent/bunny")));
+        assert!(!on_hidden_filesystem(Path::new("/bad\0path")));
+        // Real probe where the host mounts tmpfs on /dev/shm, as usual.
+        let mounts = std::fs::read_to_string("/proc/self/mounts").unwrap_or_default();
+        if mounts
+            .lines()
+            .any(|l| l.starts_with("tmpfs /dev/shm tmpfs "))
+        {
+            assert!(on_hidden_filesystem(Path::new("/dev/shm")));
+        }
+        assert!(!on_hidden_filesystem(Path::new("/proc")));
     }
     #[test]
     fn statvfs_checked_units_and_reservations() {

@@ -27,6 +27,29 @@ fn page(job: &EmptySearch) -> EmptyPage {
 }
 
 #[test]
+fn small_search_shares_the_disk_budget_with_a_published_inventory() {
+    let source = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    fs::write(source.path().join("empty"), []).unwrap();
+    let free = native_free_disk(scratch.path()).unwrap();
+    let governor = Governor::global();
+    governor.observe_disk(free, 0);
+    let _reader = governor.reserve_disk_at(scratch.path(), DISK).unwrap();
+    let job = prepare(
+        guard(source.path()),
+        scratch.path(),
+        disk_limit(free),
+        EmptyKind::Files,
+        &CancellationToken::default(),
+        |_| {},
+    )
+    .unwrap();
+    let rows = page(&job).rows;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].path, source.path().join("empty"));
+}
+
+#[test]
 fn distinct_modes_keep_file_occurrences_and_only_directly_empty_directories() {
     let source = tempdir().unwrap();
     let scratch = tempdir().unwrap();
@@ -147,6 +170,25 @@ fn page_filter_sort_aggregation_and_cancellation_apply_to_the_whole_result() {
 fn a_root_modified_after_its_listing_cannot_be_published_as_empty() {
     let source = tempdir().unwrap();
     let scratch = tempdir().unwrap();
+    // The guard compares directory timestamps. Give the empty fixture an older
+    // stamp so creating the entry cannot share its timestamp on a fast volume.
+    let mut directory = fs::OpenOptions::new();
+    directory.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_FLAG_BACKUP_SEMANTICS, FILE_WRITE_ATTRIBUTES,
+        };
+        directory
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    }
+    directory
+        .open(source.path())
+        .unwrap()
+        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_730_000_000))
+        .unwrap();
     let mut written = false;
     let result = prepare(
         guard(source.path()),

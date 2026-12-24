@@ -1,5 +1,21 @@
 use super::*;
 use std::time::Instant;
+
+pub(super) fn assert_progressive_view_reservation(space: &queries::workspace::Workspace) {
+    let prepaid = space.prepaid_bytes();
+    let usage = space.usage();
+    eprintln!(
+        "navigation workspace: charged {}, reserved {prepaid}, ceiling {} bytes",
+        usage.charged, usage.limit
+    );
+    assert!(
+        usage.charged > 0 && usage.charged <= prepaid && prepaid < usage.limit,
+        "charged {}, reserved {prepaid}, ceiling {}",
+        usage.charged,
+        usage.limit
+    );
+}
+
 pub(super) fn context_id(g: u64) -> AcquisitionContext {
     AcquisitionContext {
         inventory: InventoryId(u128::MAX),
@@ -551,6 +567,8 @@ fn disk_full_rolls_back_entries_tasks_ack_and_contributions() {
     assert!(
         matches!(error,Error::Sql(ref e) if e.sqlite_error_code()==Some(rusqlite::ErrorCode::DiskFull))
     );
+    // The GUI turns this into the R01 refusal (Ubuntu 0.6 acceptance, U9).
+    assert!(error.is_disk_full());
     assert_eq!(s.entry_count(GenerationId(0)).unwrap(), 1);
     assert_eq!(s.task_count(GenerationId(0)).unwrap(), 1);
     assert_eq!(s.revision(GenerationId(0)).unwrap(), revision);

@@ -34,6 +34,20 @@ impl NativeEvidence {
             created,
         }
     }
+    /// Optional timestamp following the v1 Unix, Windows or legacy Windows ID.
+    pub(super) fn recorded_creation(proof: &[u8]) -> Option<(i64, u32)> {
+        let prefix = match proof.get(..2)? {
+            [1, 0] => 2 + 8 + 8,
+            [1, 1] => 2 + 8 + 16,
+            [1, 2] => 2 + 4 + 8,
+            _ => return None,
+        };
+        let tail: &[u8; 12] = proof.get(prefix..)?.try_into().ok()?;
+        let seconds = i64::from_be_bytes(tail[..8].try_into().ok()?);
+        let nanos = u32::from_be_bytes(tail[8..].try_into().ok()?);
+        (nanos < 1_000_000_000).then_some((seconds, nanos))
+    }
+
     /// Only a qualified identity + creation proof can correlate generations.
     pub(crate) fn encode(&self) -> Vec<u8> {
         if self.created.is_none_or(|(_, n)| n >= 1_000_000_000) {
@@ -285,7 +299,7 @@ impl<'a> Diff<'a> {
             .checked_mul(2)
             .and_then(|n| n.checked_add(8 * 1024 * 1024))
             .ok_or(Error::Contract("diff disk overflow"))?;
-        let space = Workspace::derived(old.store, &scratch, limit)?;
+        let space = Workspace::derived_growing(old.store, &scratch, limit)?;
         let vfs = Vfs::new(space.clone())?;
         let owner = space.path().join("diff.db");
         let db = Connection::open_with_flags_and_vfs(

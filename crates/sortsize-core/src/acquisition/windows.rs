@@ -6,6 +6,9 @@ use std::{
 };
 use windows_sys::Win32::Storage::FileSystem::*;
 mod directory;
+pub(super) mod live;
+mod mft;
+pub(super) use mft::MftSource;
 mod metadata;
 pub(super) use directory::{Directory, Entry, is_ntfs};
 mod strict;
@@ -157,6 +160,7 @@ fn observe_file(
     let mut properties = NodeProperties::default();
     if detailed {
         use crate::{MetadataValue, ValueAccuracy};
+        properties.windows = Some(windows_properties(file, m.file_attributes(), m.len()));
         if allocation && m.is_file() {
             let mut info = MaybeUninit::<FILE_STANDARD_INFO>::uninit();
             let ok = unsafe {
@@ -200,6 +204,45 @@ fn observe_file(
     })
 }
 
+fn compression_candidate(attributes: u32, length: u64) -> bool {
+    length != 0
+        && attributes & FILE_ATTRIBUTE_COMPRESSED != 0
+        && attributes
+            & (FILE_ATTRIBUTE_SPARSE_FILE
+                | FILE_ATTRIBUTE_DIRECTORY
+                | FILE_ATTRIBUTE_OFFLINE
+                | FILE_ATTRIBUTE_REPARSE_POINT
+                | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+                | FILE_ATTRIBUTE_RECALL_ON_OPEN)
+            == 0
+}
+
+fn windows_properties(file: &fs::File, attributes: u32, length: u64) -> WindowsFileProperties {
+    let compressed_bytes =
+        if compression_candidate(attributes, length) && directory::handle_is_ntfs(file) {
+            let mut info = FILE_COMPRESSION_INFO::default();
+            // SAFETY: this live metadata handle and the fixed-size output structure
+            // match FileCompressionInfo. No file data is read or written.
+            let ok = unsafe {
+                GetFileInformationByHandleEx(
+                    file.as_raw_handle(),
+                    FileCompressionInfo,
+                    (&mut info as *mut FILE_COMPRESSION_INFO).cast(),
+                    size_of::<FILE_COMPRESSION_INFO>() as u32,
+                )
+            };
+            (ok != 0 && info.CompressionFormat == COMPRESSION_FORMAT_LZNT1)
+                .then(|| u64::try_from(info.CompressedFileSize).ok())
+                .flatten()
+        } else {
+            None
+        };
+    WindowsFileProperties {
+        attributes,
+        compressed_bytes,
+    }
+}
+
 fn handle_identity(
     file: &fs::File,
     length: u64,
@@ -235,20 +278,47 @@ fn handle_identity(
             return Err(io::Error::last_os_error());
         }
         // SAFETY: the successful API initialized the complete output.
-        legacy_identity(unsafe { legacy.assume_init() }, length, directory)
+        let legacy = unsafe { legacy.assume_init() };
+        let volume_root = directory
+            && legacy.nFileIndexHigh == 0
+            && legacy.nFileIndexLow == 0
+            && is_local_volume_root(file);
+        legacy_identity(legacy, length, directory, volume_root)
     })
+}
+
+/// The same live handle designates the root directory of a local volume.
+/// Without a volume name, a redirected path keeps its server and share: a
+/// network root never matches. An error or a longer path is never a root.
+fn is_local_volume_root(file: &fs::File) -> bool {
+    let mut path = [0u16; 4];
+    // SAFETY: live metadata handle and a writable buffer of the given length.
+    let length = unsafe {
+        GetFinalPathNameByHandleW(
+            file.as_raw_handle(),
+            path.as_mut_ptr(),
+            path.len() as u32,
+            VOLUME_NAME_NONE,
+        )
+    };
+    length == 1 && path[0] == u16::from(b'\\')
 }
 
 // Keep the legacy identity in a separate domain from FILE_ID_INFO. A server
 // changing which API it exposes cannot silently prove source continuity.
+// FAT volumes number their root 0, a value that means "unavailable" elsewhere.
+// Accept it only for a verified local root on a volume with a serial number.
+// Stores never treat index 0 as durable proof across sessions.
 fn legacy_identity(
     info: BY_HANDLE_FILE_INFORMATION,
     length: u64,
     directory: bool,
+    volume_root: bool,
 ) -> Option<LocalFileId> {
     let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
     let observed_length = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
-    if index == 0
+    let numbered_root = volume_root && directory && info.dwVolumeSerialNumber != 0;
+    if (index == 0 && !numbered_root)
         || info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
         || (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0) != directory
         || observed_length != length
@@ -330,20 +400,83 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            legacy_identity(info, 7, false),
+            legacy_identity(info, 7, false, false),
             Some(LocalFileId::WindowsLegacy {
                 volume: 17,
                 index: 42,
             })
         );
-        assert_eq!(legacy_identity(info, 8, false), None);
-        assert_eq!(legacy_identity(info, 7, true), None);
+        assert_eq!(legacy_identity(info, 8, false, false), None);
+        assert_eq!(legacy_identity(info, 7, true, false), None);
         info.dwFileAttributes = FILE_ATTRIBUTE_REPARSE_POINT;
-        assert_eq!(legacy_identity(info, 7, false), None);
+        assert_eq!(legacy_identity(info, 7, false, false), None);
         info.dwFileAttributes = FILE_ATTRIBUTE_DIRECTORY;
-        assert!(legacy_identity(info, 7, true).is_some());
+        assert!(legacy_identity(info, 7, true, false).is_some());
         info.nFileIndexLow = 0;
-        assert_eq!(legacy_identity(info, 7, true), None);
+        assert_eq!(legacy_identity(info, 7, true, false), None);
+    }
+
+    #[test]
+    fn zero_index_identifies_only_a_numbered_volume_root() {
+        let mut info = BY_HANDLE_FILE_INFORMATION {
+            dwFileAttributes: FILE_ATTRIBUTE_DIRECTORY,
+            dwVolumeSerialNumber: 17,
+            ..Default::default()
+        };
+        assert_eq!(
+            legacy_identity(info, 0, true, true),
+            Some(LocalFileId::WindowsLegacy {
+                volume: 17,
+                index: 0,
+            })
+        );
+        assert_eq!(legacy_identity(info, 0, true, false), None);
+        assert_eq!(legacy_identity(info, 1, true, true), None);
+        info.dwFileAttributes |= FILE_ATTRIBUTE_REPARSE_POINT;
+        assert_eq!(legacy_identity(info, 0, true, true), None);
+        info.dwFileAttributes = 0;
+        assert_eq!(legacy_identity(info, 0, false, true), None);
+        info.dwFileAttributes = FILE_ATTRIBUTE_DIRECTORY;
+        info.dwVolumeSerialNumber = 0;
+        assert_eq!(legacy_identity(info, 0, true, true), None);
+    }
+
+    #[test]
+    fn only_the_drive_root_handle_is_a_local_volume_root() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().ancestors().last().unwrap();
+        let open = |path: &Path| metadata_open(path, FILE_READ_ATTRIBUTES).unwrap();
+        assert!(is_local_volume_root(&open(root)));
+        assert!(!is_local_volume_root(&open(folder.path())));
+        let short = root.join("Users");
+        if short.is_dir() {
+            assert!(!is_local_volume_root(&open(&short)));
+        }
+    }
+
+    /// Read-only, on a FAT32 or exFAT volume already attached to the machine:
+    /// `BUNNY_TEST_FAT_ROOT=I:\ cargo test -- --ignored fat_volume_root`.
+    #[test]
+    #[ignore = "needs a FAT volume named by BUNNY_TEST_FAT_ROOT"]
+    fn fat_volume_root_is_listed_under_the_guard() {
+        let root = PathBuf::from(std::env::var_os("BUNNY_TEST_FAT_ROOT").unwrap());
+        assert!(!is_ntfs(&root));
+        let guard = Guard::open(&root, Policy::default()).unwrap();
+        let identity = guard.evidence().1.identity;
+        assert!(matches!(
+            identity,
+            Some(LocalFileId::WindowsLegacy { volume, .. }) if volume != 0
+        ));
+        assert_eq!(guard.inspect(&root).unwrap().identity, identity);
+        let mut children = 0;
+        for entry in guard.read_dir(&root).unwrap() {
+            let path = entry.unwrap().path();
+            if let Ok(stamp) = guard.inspect(&path) {
+                assert_ne!(stamp.identity, identity);
+                children += 1;
+            }
+        }
+        assert!(children > 0);
     }
 
     #[test]

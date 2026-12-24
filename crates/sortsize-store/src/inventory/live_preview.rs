@@ -8,8 +8,14 @@ use std::time::{Duration, Instant};
 
 const MAX_DEPTH: usize = 32768;
 const QUANTUM_OPERATIONS: usize = 65_536;
-const MAX_CACHED_MEASURES: usize = 256;
 const MEASURE_CACHE_BYTES: u64 = 32 * 1024;
+// Extended folder metrics increase the size of one cached row. Keep both
+// the original 32 KiB reservation and the 256-write limit per savepoint.
+const MAX_CACHED_MEASURES: usize = {
+    let fit = (MEASURE_CACHE_BYTES as usize - std::mem::size_of::<StepMeasures>())
+        / std::mem::size_of::<(EntryId, FolderMeasure)>();
+    if fit < 256 { fit } else { 256 }
+};
 // SQLite 3.54 may prefer the generation/id primary key for LIMIT 1, scanning
 // unrelated siblings until EOF. The canonical parent/id index bounds each
 // lookup to this parent's range, including empty/exhausted directories.
@@ -279,7 +285,9 @@ impl LivePreview {
                 .pragma_update(None, "cache_size", -(kib as i64))?;
             self.store.db.execute_batch("PRAGMA shrink_memory;")?;
             let projection = Projection::open(&self.store, scratch)?;
-            projection.db.execute_batch("CREATE TABLE folder_totals(id BLOB PRIMARY KEY,logical BLOB,unknown_count BLOB,files BLOB,dirs BLOB,allocated BLOB,allocation_unknown BLOB,allocation_lower_bound INTEGER) WITHOUT ROWID;")?;
+            projection
+                .db
+                .execute_batch(folder_totals::FOLDER_TOTALS_SCHEMA)?;
             projection.db.execute_batch("CREATE TABLE preview_seen(id BLOB PRIMARY KEY) WITHOUT ROWID;CREATE TABLE preview_queue(scope BLOB NOT NULL,id BLOB NOT NULL,after BLOB NOT NULL,PRIMARY KEY(scope,id)) WITHOUT ROWID;CREATE TABLE preview_scopes(id BLOB PRIMARY KEY) WITHOUT ROWID;")?;
             self.projection = Some(projection);
         }

@@ -17,6 +17,7 @@ use std::{
 pub mod catalogue;
 pub mod differential;
 pub(crate) mod direct_replay;
+pub mod filtered;
 pub mod folder_totals;
 pub mod folder_tree;
 pub mod generation_a;
@@ -91,6 +92,18 @@ impl fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 impl Error {
+    /// The volume or a working quota (SQLite `max_page_count`) is full. The
+    /// write was refused, not forced; R01 explains it to the user.
+    pub fn is_disk_full(&self) -> bool {
+        match self {
+            Self::Sql(e) => e.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull),
+            Self::Io(e) => matches!(
+                e.kind(),
+                std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded
+            ),
+            _ => false,
+        }
+    }
     pub(crate) fn memory_admission(
         governor: &sortsize_core::resources::Governor,
         category: sortsize_core::resources::Category,
@@ -853,7 +866,10 @@ impl Store {
         }
         // Full O(N) check is deliberate and runs on the service thread.
         // No RW connection/checkpoint is admitted on a corrupt cache.
-        let check: String = inspection.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let check: String = {
+            let _timer = Phase::IntegrityCheck.start();
+            inspection.query_row("PRAGMA integrity_check", [], |r| r.get(0))?
+        };
         if check != "ok" {
             return Err(Error::Contract("corrupt inventory group preserved"));
         }
@@ -932,9 +948,12 @@ impl Store {
                 ));
             }
         }
-        let check: String = store
-            .db
-            .query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let check: String = {
+            let _timer = Phase::IntegrityCheck.start();
+            store
+                .db
+                .query_row("PRAGMA integrity_check", [], |r| r.get(0))?
+        };
         if check != "ok" || cancel.is_cancelled() {
             return Err(Error::Contract(
                 "legacy readonly certification failed or cancelled",
@@ -1490,6 +1509,33 @@ impl Store {
             )?
         };
         tx.execute("UPDATE tasks SET next_sequence=?3,listing=?4,reconciled=?5 WHERE generation=?1 AND directory=?2 AND kind=0",params![g,parent,unsigned(next.next_sequence()),end,reconciled])?;
+        // The root has no parent observation. Its fresh EOF stamp is the only
+        // recorded source of its own access time. A new attempt replaces it.
+        if has_properties && a.task.directory.0 == 0 && header.end.is_some() {
+            if let Some(stamp) = directory.filter(|s| {
+                !matches!(
+                    s.properties.accessed,
+                    sortsize_core::MetadataValue::NotCollected
+                )
+            }) {
+                let root_properties = sortsize_core::acquisition::NodeProperties {
+                    accessed: stamp.properties.accessed,
+                    ..Default::default()
+                };
+                properties::write(
+                    &mut tx.prepare(properties::INSERT)?,
+                    generation_id,
+                    a.task.directory,
+                    Some(&root_properties),
+                    None,
+                )?;
+            } else {
+                tx.execute(
+                    "DELETE FROM entry_properties WHERE generation=?1 AND id=?2",
+                    params![g, parent],
+                )?;
+            }
+        }
         if let Some(stamp) = directory {
             let modified = stamp.modified.and_then(properties::instant);
             tx.execute(

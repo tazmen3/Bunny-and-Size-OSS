@@ -19,6 +19,8 @@ pub struct TemporaryUsage {
     pub peak: u64,
 }
 struct Ledger {
+    // Store location for the shared native-space check and bytes already leased.
+    growing_disk: Option<(PathBuf, u64)>,
     files: BTreeMap<PathBuf, Charge>,
     usage: TemporaryUsage,
 }
@@ -84,6 +86,7 @@ impl Workspace {
             #[cfg(test)]
             transients_created: std::sync::atomic::AtomicU64::new(0),
             ledger: Mutex::new(Ledger {
+                growing_disk: None,
                 files: BTreeMap::new(),
                 usage: TemporaryUsage {
                     limit,
@@ -102,10 +105,23 @@ impl Workspace {
         scratch: &Path,
         limit: u64,
     ) -> Result<Arc<Self>> {
-        Self::private_derived(scratch, limit, Some(store))
+        Self::private_derived(scratch, limit, limit, Some(store))
     }
+    /// Keep the full VFS ceiling, but prepay only the first few pages. The VFS
+    /// admits further extents on the same global lease, before native writes.
+    pub(in crate::inventory) fn derived_growing(
+        store: &Store,
+        scratch: &Path,
+        limit: u64,
+    ) -> Result<Arc<Self>> {
+        let initial = limit.min(256 * 1024);
+        let space = Self::private_derived(scratch, limit, initial, Some(store))?;
+        space.ledger.lock().unwrap().growing_disk = Some((store.directory().into(), initial));
+        Ok(space)
+    }
+
     pub(super) fn current_folder(scratch: &Path, limit: u64) -> Result<Arc<Self>> {
-        Self::private_derived(scratch, limit, None)
+        Self::private_derived(scratch, limit, limit, None)
     }
     pub(super) fn current_folder_adaptive(
         scratch: &Path,
@@ -124,7 +140,12 @@ impl Workspace {
             None,
         ))
     }
-    fn private_derived(scratch: &Path, limit: u64, store: Option<&Store>) -> Result<Arc<Self>> {
+    fn private_derived(
+        scratch: &Path,
+        limit: u64,
+        initial: u64,
+        store: Option<&Store>,
+    ) -> Result<Arc<Self>> {
         let scratch = scratch.canonicalize()?;
         sortsize_core::acquisition::local_state_location(&scratch)?;
         if store.is_some_and(|store| {
@@ -136,7 +157,7 @@ impl Workspace {
         }
         let (unit, mapping_unit) = Self::derived_geometry(&scratch)?;
         let disk = if let Some(store) = store {
-            store.disk_admission_at(limit, &scratch)?
+            store.disk_admission_at(initial, &scratch)?
         } else {
             let free = sortsize_core::resources::native_free_disk(&scratch)
                 .ok_or(Error::Contract("duplicate scratch free space unavailable"))?;
@@ -211,6 +232,7 @@ impl Workspace {
             unit,
             mapping_unit,
             ledger: Mutex::new(Ledger {
+                growing_disk: None,
                 files: BTreeMap::new(),
                 usage: TemporaryUsage {
                     limit,
@@ -250,6 +272,7 @@ impl Workspace {
             unit,
             mapping_unit,
             ledger: Mutex::new(Ledger {
+                growing_disk: None,
                 files: BTreeMap::new(),
                 usage: TemporaryUsage {
                     limit,
@@ -525,6 +548,24 @@ impl Workspace {
         {
             self.reject_growth(DuplicateResourceCause::TemporaryLimit);
             return None;
+        }
+        let ceiling = ledger.usage.limit;
+        if let Some((authority, admitted)) = &mut ledger.growing_disk {
+            // Reserve a proportionate metadata margin too. Grow in at most
+            // 1 MiB increments of spare capacity, amortizing native free-space
+            // checks on large inventories without penalizing a small archive.
+            let minimum = total.checked_add(margin.min(4096 + total / 64))?;
+            if minimum > *admitted {
+                let free = sortsize_core::resources::native_free_disk(self.path())?
+                    .min(sortsize_core::resources::native_free_disk(authority)?);
+                let preferred = minimum.saturating_add(1024 * 1024).min(ceiling);
+                *admitted = self
+                    .disk
+                    .lock()
+                    .unwrap()
+                    .as_mut()?
+                    .grow_to(minimum, preferred, free)?;
+            }
         }
         if let Some(guard) = &self.guard {
             let mut prospective = self.disk.lock().unwrap();

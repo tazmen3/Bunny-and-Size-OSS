@@ -22,10 +22,11 @@ pub mod smb;
 #[cfg(windows)]
 #[path = "smb_disconnect_windows.rs"]
 pub mod smb_disconnect;
+pub mod synology;
 #[cfg(windows)]
 mod windows;
 #[cfg(target_os = "linux")]
-pub use linux::NativeVolumes;
+pub use linux::{NativeVolumes, on_hidden_filesystem};
 #[cfg(windows)]
 pub use windows::{NativeVolumes, NetworkProtocol, namespace_network_protocol, unc_source};
 

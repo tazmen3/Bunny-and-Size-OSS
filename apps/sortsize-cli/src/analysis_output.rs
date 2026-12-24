@@ -38,6 +38,8 @@ pub(super) struct Arguments {
     pub modified_before: Option<u64>,
     #[arg(long)]
     pub case_sensitive: bool,
+    #[command(flatten)]
+    pub template: crate::templates_output::Selection,
     /// Explicitly read candidate content for exact duplicate groups; no deletion.
     #[arg(long)]
     pub duplicates: bool,
@@ -90,7 +92,11 @@ pub(super) fn run(a: Arguments) -> Result<u8, Box<dyn std::error::Error>> {
         })
         .transpose()
     };
+    // Ages of a template count from the start of this measurement.
+    let started = std::time::SystemTime::now();
     let query = SearchQuery {
+        criteria: a.template.criteria()?,
+        reference: Some(started),
         name: a.name,
         path: a.path_contains,
         extension: a.extension,

@@ -468,6 +468,7 @@ fn targeted_tree_certified_generation_remains_readable_and_context_is_fenced() {
         4 * 1024 * 1024,
     )
     .unwrap();
+    crate::inventory::tests::assert_progressive_view_reservation(&order.space);
     while !order.step(&store, |_| Ok(None)).unwrap() {}
     assert_eq!(order.page(None).unwrap().rows[0].key.entry, EntryId(1));
 }

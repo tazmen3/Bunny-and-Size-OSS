@@ -790,6 +790,24 @@ impl DuplicateJob<'_, '_> {
     pub fn folder_groups(&self, after: Option<u64>) -> Result<Vec<FolderGroup>> {
         self.folder_groups_direction(after, false)
     }
+    /// One-based position of a recorded folder group in the order of
+    /// [`Self::folder_groups`]. Identifiers are internal and sparse; the
+    /// position is the number shown to the user. `None` if it is not recorded.
+    pub fn folder_group_number(&self, id: u64) -> Result<Option<u64>> {
+        if !ready(self)? {
+            return Ok(None);
+        }
+        let Ok(stored_id) = i64::try_from(id) else {
+            return Ok(None);
+        };
+        let (exists, position): (bool, i64) = self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM folder_groups WHERE id=?1),
+                    (SELECT count(*) FROM folder_groups WHERE id<=?1)",
+            [stored_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        Ok(u64::try_from(position).ok().filter(|_| exists))
+    }
     pub fn folder_groups_before(&self, before: Option<u64>) -> Result<Vec<FolderGroup>> {
         self.folder_groups_direction(before, true)
     }

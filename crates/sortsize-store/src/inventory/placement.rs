@@ -2,6 +2,9 @@
 //! The normal location is selected once per operation. Existing retained
 //! authorities are checked separately before a writer is reopened.
 use super::{DiskAdmission, Error, lifecycle};
+
+mod residues;
+pub use residues::{Cleaned, Residue, Residues};
 use sortsize_core::acquisition::{Guard, local_state_location};
 use sortsize_core::resources::{Governor, disk_limit, native_free_disk};
 use std::{
@@ -23,21 +26,36 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    /// Selection without a desktop preference: the environment, then the default.
     pub fn selected() -> super::Result<Self> {
-        if let Some(parent) = std::env::var_os("BUNNY_AND_SIZE_STORE_DIR") {
-            return Self::open(Path::new(&parent), true);
+        Self::selected_with(None)
+    }
+
+    /// ADR 0094. `BUNNY_AND_SIZE_STORE_DIR` outranks the preference chosen in
+    /// the GUI, which outranks the default. A chosen parent is explicit, as
+    /// with the variable. The caller passes the value current for this
+    /// operation: the process environment is never changed.
+    pub fn selected_with(preferred: Option<&Path>) -> super::Result<Self> {
+        Self::choose(environment_parent().as_deref(), preferred)
+    }
+
+    fn choose(environment: Option<&Path>, preferred: Option<&Path>) -> super::Result<Self> {
+        if let Some(parent) = environment.or(preferred) {
+            return Self::open(parent, true);
         }
-        let history = lifecycle::default_root()?;
-        let parent = history
-            .parent()
-            .and_then(Path::parent)
-            .ok_or(Error::Contract("local working folder unavailable"))?;
+        let parent = default_parent()?;
         #[cfg(not(windows))]
         {
-            local_state_location(parent)?;
-            std::fs::create_dir_all(parent)?;
+            local_state_location(&parent)?;
+            std::fs::create_dir_all(&parent)?;
         }
-        Self::open(parent, false)
+        Self::open(&parent, false)
+    }
+
+    /// Check a parent before it is saved as the preference. The same checks
+    /// run again at each operation.
+    pub fn explicit(parent: &Path) -> super::Result<Self> {
+        Self::open(parent, true)
     }
 
     fn open(parent: &Path, explicit: bool) -> super::Result<Self> {
@@ -97,8 +115,17 @@ impl Workspace {
         &self.root
     }
 
+    /// The parent that holds the working folder, as resolved when opened.
+    pub fn parent(&self) -> &Path {
+        &self.parent
+    }
+
+    pub fn is_explicit(&self) -> bool {
+        self.explicit
+    }
+
     pub fn catalogue(&self) -> PathBuf {
-        self.root.join("inventories-v1")
+        catalogue_in(&self.parent)
     }
 
     pub fn contains(&self, path: &Path) -> super::Result<bool> {
@@ -151,6 +178,72 @@ impl Workspace {
             }
         }
         Ok(false)
+    }
+}
+
+/// Parent forced by `BUNNY_AND_SIZE_STORE_DIR`, if any. The GUI shows it and
+/// disables its own choice.
+pub fn environment_parent() -> Option<PathBuf> {
+    std::env::var_os("BUNNY_AND_SIZE_STORE_DIR").map(PathBuf::from)
+}
+
+/// Catalogue that a workspace opened under `parent` uses. Nothing is opened:
+/// earlier working folders are listed read-only (ADR 0094).
+pub fn catalogue_in(parent: &Path) -> PathBuf {
+    parent.join(WORKSPACE).join("inventories-v1")
+}
+
+/// Default parent, beside the local history. Nothing is created here.
+pub fn default_parent() -> super::Result<PathBuf> {
+    lifecycle::default_root()?
+        .parent()
+        .and_then(Path::parent)
+        .map(Path::to_owned)
+        .ok_or(Error::Contract("local working folder unavailable"))
+}
+
+/// What a candidate volume allows, before any operation (ADR 0094).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkVerdict {
+    /// The full startup budget fits under the limit.
+    Full,
+    /// Only the reduced floor fits (R01).
+    Reduced,
+    /// Not even the reduced floor fits: operations are refused.
+    Insufficient,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WorkCapacity {
+    pub free: u64,
+    /// `disk_limit(free)`: what Bunny and Size allows itself on this volume.
+    pub limit: u64,
+    pub verdict: WorkVerdict,
+}
+
+impl WorkCapacity {
+    pub fn for_free(free: u64, full_budget: u64) -> Self {
+        let limit = disk_limit(free);
+        let verdict = if limit >= full_budget {
+            WorkVerdict::Full
+        } else if limit >= REDUCED_WORK_FLOOR {
+            WorkVerdict::Reduced
+        } else {
+            WorkVerdict::Insufficient
+        };
+        Self {
+            free,
+            limit,
+            verdict,
+        }
+    }
+
+    /// Measure a candidate parent. Work already charged by open views is not
+    /// counted: the verdict guides the choice, admission still decides.
+    pub fn measure(parent: &Path, full_budget: u64) -> super::Result<Self> {
+        let free = native_free_disk(parent)
+            .ok_or(Error::Contract("working volume free space unavailable"))?;
+        Ok(Self::for_free(free, full_budget))
     }
 }
 
@@ -255,13 +348,59 @@ pub struct DiskBudget {
     pub minimum_limit: u64,
 }
 
-/// Check the location's quota and the simultaneous startup footprint without
-/// dropping charges. Actual operations still reserve and account their writes.
-pub fn check_disk_admission_at(
+/// Smallest working budget accepted when the full startup footprint does not
+/// fit (R01). Views and canonical batches reserve progressively, so a small
+/// budget completes smaller sources and stops honestly on exhaustion.
+pub const REDUCED_WORK_FLOOR: u64 = 64 * 1024 * 1024;
+
+/// Outcome of a working-location admission.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Admission {
+    /// The full startup footprint fits under the location's limit.
+    Full,
+    /// Only the reduced floor fits. `limit` is the shared working limit
+    /// derived from the free space; writes beyond it are refused, never forced.
+    Reduced { limit: u64 },
+}
+
+/// Admit an operation on a nearly full volume instead of refusing it outright.
+/// The full budget is tried first. Otherwise the same check runs with the
+/// reduced floor, without lowering the governor limit that protects the
+/// remaining free space. A refusal reports the reduced request.
+pub fn admit_work_at(store: &Path, scratch: &Path, budget: DiskBudget) -> super::Result<Admission> {
+    let (store_free, scratch_free) = measure_free(store, scratch)?;
+    admit_work_in(
+        &Governor::global(),
+        store,
+        scratch,
+        budget,
+        store_free,
+        scratch_free,
+    )
+}
+
+fn admit_work_in(
+    governor: &Governor,
     store: &Path,
     scratch: &Path,
     budget: DiskBudget,
-) -> super::Result<()> {
+    store_free: u64,
+    scratch_free: u64,
+) -> super::Result<Admission> {
+    if check_disk_admission_in(governor, store, scratch, budget, store_free, scratch_free).is_ok() {
+        return Ok(Admission::Full);
+    }
+    let reduced = DiskBudget {
+        now: budget.now.min(REDUCED_WORK_FLOOR),
+        minimum_limit: budget.minimum_limit.min(REDUCED_WORK_FLOOR),
+    };
+    check_disk_admission_in(governor, store, scratch, reduced, store_free, scratch_free)?;
+    Ok(Admission::Reduced {
+        limit: disk_limit(store_free.min(scratch_free)),
+    })
+}
+
+fn measure_free(store: &Path, scratch: &Path) -> super::Result<(u64, u64)> {
     let measure = |path: &Path| {
         native_free_disk(path).ok_or(Error::Contract("working volume free space unavailable"))
     };
@@ -271,6 +410,17 @@ pub fn check_disk_admission_at(
     } else {
         measure(scratch)?
     };
+    Ok((store_free, scratch_free))
+}
+
+/// Check the location's quota and the simultaneous startup footprint without
+/// dropping charges. Actual operations still reserve and account their writes.
+pub fn check_disk_admission_at(
+    store: &Path,
+    scratch: &Path,
+    budget: DiskBudget,
+) -> super::Result<()> {
+    let (store_free, scratch_free) = measure_free(store, scratch)?;
     check_disk_admission_in(
         &Governor::global(),
         store,
@@ -475,6 +625,63 @@ mod tests {
         assert!(Workspace::open(fixture.path(), true).is_err());
     }
 
+    /// ADR 0094: priority, refusals and immunity of an operation in progress.
+    #[test]
+    fn chosen_working_folder_follows_priority_and_spares_running_work() {
+        let fixture = tempfile::tempdir().unwrap();
+        let forced = fixture.path().join("forced");
+        let chosen = fixture.path().join("chosen");
+        let other = fixture.path().join("other");
+        for parent in [&forced, &chosen, &other] {
+            std::fs::create_dir(parent).unwrap();
+        }
+        let canonical = |path: &Path| std::fs::canonicalize(path).unwrap();
+        let work = Workspace::choose(Some(&forced), Some(&chosen)).unwrap();
+        assert_eq!(work.parent(), canonical(&forced));
+        assert!(work.is_explicit());
+        assert!(!chosen.join(WORKSPACE).exists());
+        let running = Workspace::choose(None, Some(&chosen)).unwrap();
+        assert_eq!(running.parent(), canonical(&chosen));
+        assert!(running.is_explicit());
+        assert_eq!(running.catalogue(), catalogue_in(&canonical(&chosen)));
+        assert_eq!(running.catalogue(), running.path().join("inventories-v1"));
+        let scratch = running.temporary("running-").unwrap();
+        // The preference changes: the next operation uses the new folder,
+        // the running one keeps its own and can still create files there.
+        let next = Workspace::choose(None, Some(&other)).unwrap();
+        assert_eq!(next.parent(), canonical(&other));
+        assert!(scratch.path().starts_with(canonical(&chosen)));
+        assert!(running.temporary("running-").is_ok());
+        assert!(running.permits_writer(scratch.path()).unwrap());
+        assert!(!next.permits_writer(scratch.path()).unwrap());
+        // Refusals: absent folder, plain file, foreign folder at our name.
+        assert!(Workspace::explicit(&fixture.path().join("missing")).is_err());
+        let file = fixture.path().join("file");
+        std::fs::write(&file, b"x").unwrap();
+        assert!(Workspace::explicit(&file).is_err());
+        let foreign = fixture.path().join("foreign");
+        std::fs::create_dir_all(foreign.join(WORKSPACE)).unwrap();
+        assert!(Workspace::explicit(&foreign).is_err());
+        assert!(Workspace::choose(None, Some(&foreign)).is_err());
+    }
+
+    #[test]
+    fn candidate_capacity_names_full_reduced_or_insufficient_budget() {
+        const MIB: u64 = 1024 * 1024;
+        let full = 1032 * MIB;
+        let roomy = WorkCapacity::for_free(64 * 1024 * MIB, full);
+        assert_eq!(roomy.verdict, WorkVerdict::Full);
+        assert_eq!(roomy.limit, disk_limit(64 * 1024 * MIB));
+        let observed = WorkCapacity::for_free(2_046_717_952, full);
+        assert_eq!(observed.verdict, WorkVerdict::Reduced);
+        assert!(observed.limit >= REDUCED_WORK_FLOOR && observed.limit < full);
+        let tight = WorkCapacity::for_free(500 * MIB, full);
+        assert_eq!((tight.limit, tight.verdict), (0, WorkVerdict::Insufficient));
+        let fixture = tempfile::tempdir().unwrap();
+        let measured = WorkCapacity::measure(fixture.path(), full).unwrap();
+        assert_eq!(measured.limit, disk_limit(measured.free));
+    }
+
     #[test]
     fn quota_placement_skips_accessible_but_inadmissible_location() {
         const LOW_FREE: u64 = 4_195_905_536;
@@ -543,6 +750,49 @@ mod tests {
         assert_eq!(final_usage.disk_limit, initial.disk_limit);
         drop(lease);
         assert_eq!(governor.usage().disk_reserved, 0);
+    }
+
+    /// R01: no file is created; only the admission arithmetic is exercised.
+    #[test]
+    fn nearly_full_volume_is_admitted_with_a_reduced_budget_or_refused_plainly() {
+        const MIB: u64 = 1024 * 1024;
+        // Free bytes observed on C: when a drive-root scan was refused.
+        const OBSERVED_FREE: u64 = 2_046_717_952;
+        let path = Path::new("work");
+        let full = DiskBudget {
+            now: 1032 * MIB,
+            minimum_limit: 1032 * MIB,
+        };
+        let governor = Governor::new(MemoryMode::Auto, None, OBSERVED_FREE);
+        assert!(
+            check_disk_admission_in(&governor, path, path, full, OBSERVED_FREE, OBSERVED_FREE)
+                .is_err()
+        );
+        assert_eq!(
+            admit_work_in(&governor, path, path, full, OBSERVED_FREE, OBSERVED_FREE).unwrap(),
+            Admission::Reduced {
+                limit: disk_limit(OBSERVED_FREE)
+            }
+        );
+        let roomy = 64 * 1024 * MIB;
+        assert_eq!(
+            admit_work_in(&governor, path, path, full, roomy, roomy).unwrap(),
+            Admission::Full
+        );
+        // Below 576 MiB free the governor keeps everything for the user.
+        let tight = 500 * MIB;
+        let Err(Error::DiskAdmission(refused)) =
+            admit_work_in(&governor, path, path, full, tight, tight)
+        else {
+            panic!("a volume without a reduced budget must be refused");
+        };
+        assert_eq!(refused.requested, REDUCED_WORK_FLOOR);
+        assert_eq!(refused.minimum_limit, REDUCED_WORK_FLOOR);
+        assert_eq!(refused.limit, 0);
+        // Work already charged by other views counts against the reduced floor.
+        let busy = governor.reserve_disk(480 * MIB).unwrap();
+        assert!(admit_work_in(&governor, path, path, full, OBSERVED_FREE, OBSERVED_FREE).is_err());
+        drop(busy);
     }
 
     #[test]

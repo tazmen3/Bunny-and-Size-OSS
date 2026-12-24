@@ -103,7 +103,18 @@ fn ro_folder_projection_is_external_charged_until_close_and_preserves_authority(
         .path()
         .to_owned();
     assert!(!derived.starts_with(cap.directory()));
-    assert_eq!(governor.usage().disk_reserved, reserved + 512 * 1024 * 1024);
+    let leased = || {
+        cap.as_store()
+            .folder_projection
+            .borrow()
+            .as_ref()
+            .unwrap()
+            .space
+            .prepaid_bytes()
+    };
+    let initial = leased();
+    assert!((256 * 1024..PROJECTION_DISK_BYTES).contains(&initial));
+    assert_eq!(governor.usage().disk_reserved, reserved + initial);
     while !cap
         .as_store()
         .folder_fold_step_at(GenerationId(1), &mut first, temp.path())
@@ -142,7 +153,10 @@ fn ro_folder_projection_is_external_charged_until_close_and_preserves_authority(
     first = FolderFold::default();
     assert_eq!(first.owner, 0);
     assert!(derived.exists());
-    assert_eq!(governor.usage().disk_reserved, reserved + 512 * 1024 * 1024);
+    let final_lease = leased();
+    assert!(final_lease >= initial && final_lease >= usage.peak);
+    assert!(final_lease < PROJECTION_DISK_BYTES);
+    assert_eq!(governor.usage().disk_reserved, reserved + final_lease);
     drop(cap);
     assert!(!derived.exists());
     assert_eq!(governor.usage().disk_reserved, reserved);
@@ -437,7 +451,7 @@ fn consecutive_parent_aggregation_preserves_nested_interleaving_overflow_and_unk
         kind,
         logical,
         allocated,
-        modified: None,
+        modified: (n != 999).then_some((n, 19)),
         metadata_known: true,
     };
     let root = attempt_id(1, 0, 1);
@@ -516,8 +530,13 @@ fn consecutive_parent_aggregation_preserves_nested_interleaving_overflow_and_unk
     assert_eq!(
         root,
         FolderMeasure {
+            latest_modified: Some((1000, 19)),
+            missing_modified: true,
+            latest_accessed: None,
+            missing_accessed: true,
             logical: None,
             unknown: 1,
+            iso_data_bytes: None,
             allocated: None,
             allocation_unknown: 0,
             allocation_lower_bound: false,
@@ -529,6 +548,8 @@ fn consecutive_parent_aggregation_preserves_nested_interleaving_overflow_and_unk
         .folder_measure(c.generation, EntryId(1), &fold)
         .unwrap()
         .unwrap();
+    assert_eq!(a.latest_modified, Some((1000, 19)));
+    assert!(!a.missing_modified);
     assert_eq!(
         (a.logical, a.unknown, a.allocated, a.files, a.directories),
         (None, 0, None, 301, 1)
@@ -549,4 +570,72 @@ fn consecutive_parent_aggregation_preserves_nested_interleaving_overflow_and_unk
         (nested.logical, nested.allocated, nested.files),
         (Some(u64::MAX), Some(u64::MAX), 1)
     );
+}
+
+#[test]
+fn iso_data_fold_pads_each_file_and_refuses_unlisted_descendants() {
+    let temp = tempfile::tempdir().unwrap();
+    let c = context_id(1);
+    let mut store = Store::create(
+        &temp.path().join("iso"),
+        c.inventory,
+        c.source,
+        Durability::Retained,
+    )
+    .unwrap();
+    store.create_generation(c).unwrap();
+    let row = |name, kind, logical| Observation {
+        name: queries::native_path(Path::new(name)),
+        kind,
+        logical,
+        allocated: None,
+        modified: None,
+        metadata_known: true,
+    };
+    let root = attempt_id(1, 0, 1);
+    store.begin_attempt(root).unwrap();
+    batch(
+        &mut store,
+        root,
+        0,
+        Some(ListingEnd::Exhausted),
+        &[
+            row("child", Kind::Directory, None),
+            row("one", Kind::File, Some(1)),
+            row("zero", Kind::File, Some(0)),
+            row("link", Kind::Symlink, None),
+        ],
+    )
+    .unwrap();
+    reconcile(&mut store, root);
+    let read = |store: &Store, id| {
+        let mut fold = FolderFold::default();
+        while !store
+            .folder_fold_step_at(c.generation, &mut fold, temp.path())
+            .unwrap()
+        {}
+        store
+            .folder_measure(c.generation, EntryId(id), &fold)
+            .unwrap()
+            .unwrap()
+            .iso_data_bytes
+    };
+    // The child's own attempt has no identity yet.
+    assert_eq!(read(&store, 0), None);
+    let child = attempt_id(1, 1, 1);
+    store.begin_attempt(child).unwrap();
+    batch(
+        &mut store,
+        child,
+        0,
+        None,
+        &[row("two", Kind::File, Some(1))],
+    )
+    .unwrap();
+    assert_eq!(read(&store, 1), None);
+    assert_eq!(read(&store, 0), None);
+    batch(&mut store, child, 1, Some(ListingEnd::Exhausted), &[]).unwrap();
+    reconcile(&mut store, child);
+    assert_eq!(read(&store, 1), Some(2048));
+    assert_eq!(read(&store, 0), Some(4096));
 }

@@ -2,6 +2,12 @@
 use super::*;
 use std::time::{Duration, Instant};
 pub const PROJECTION_DISK_BYTES: u64 = 512 * 1024 * 1024;
+pub(super) const FOLDER_TOTALS_SCHEMA: &str = "CREATE TABLE folder_totals(
+    id BLOB PRIMARY KEY,logical BLOB,unknown_count BLOB,files BLOB,dirs BLOB,allocated BLOB,
+    allocation_unknown BLOB,allocation_lower_bound INTEGER,latest_s INTEGER,latest_ns INTEGER,
+    missing_modified INTEGER,latest_access_s INTEGER,latest_access_ns INTEGER,missing_accessed INTEGER,
+    iso_data_bytes BLOB
+) WITHOUT ROWID;";
 #[derive(Default)]
 pub struct FolderFold {
     revision: Option<(GenerationId, Revision)>,
@@ -12,12 +18,34 @@ pub struct FolderFold {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FolderMeasure {
     pub logical: Option<u64>,
+    /// Sum of independently padded regular files. Requires complete coverage.
+    pub iso_data_bytes: Option<u64>,
     pub unknown: u64,
     pub allocated: Option<u64>,
     pub allocation_unknown: u64,
     pub allocation_lower_bound: bool,
     pub files: u64,
     pub directories: u64,
+    pub latest_modified: Option<(i64, u32)>,
+    pub missing_modified: bool,
+    pub latest_accessed: Option<(i64, u32)>,
+    pub missing_accessed: bool,
+}
+impl FolderMeasure {
+    fn empty() -> Self {
+        Self {
+            logical: Some(0),
+            allocated: Some(0),
+            iso_data_bytes: Some(0),
+            ..Default::default()
+        }
+    }
+
+    fn incomplete_listing(&mut self) {
+        self.iso_data_bytes = None;
+        self.missing_accessed = true;
+        self.missing_modified = true;
+    }
 }
 // db must close before its registered VFS and workspace are dropped.
 pub(super) struct Projection {
@@ -32,7 +60,7 @@ impl Projection {
         Self::open_limit(store, scratch, PROJECTION_DISK_BYTES)
     }
     fn open_limit(store: &Store, scratch: &Path, limit: u64) -> Result<Self> {
-        let space = queries::workspace::Workspace::derived(store, scratch, limit)?;
+        let space = queries::workspace::Workspace::derived_growing(store, scratch, limit)?;
         let vfs = queries::workspace::vfs::Vfs::new(space.clone())?;
         let db = crate::open_with_vfs(
             &space.path().join("folders.db"),
@@ -126,7 +154,8 @@ impl Store {
         if !owns || fold.revision != Some((generation, revision)) {
             projection.complete = false;
             projection.owner = Projection::next_owner()?;
-            projection.db.execute_batch("DROP TABLE IF EXISTS folder_totals; DROP TABLE IF EXISTS folder_stamp; CREATE TABLE folder_stamp(generation BLOB,revision BLOB); CREATE TABLE folder_totals(id BLOB PRIMARY KEY,logical BLOB,unknown_count BLOB,files BLOB,dirs BLOB,allocated BLOB,allocation_unknown BLOB,allocation_lower_bound INTEGER) WITHOUT ROWID;")?;
+            projection.db.execute_batch("DROP TABLE IF EXISTS folder_totals; DROP TABLE IF EXISTS folder_stamp; CREATE TABLE folder_stamp(generation BLOB,revision BLOB);")?;
+            projection.db.execute_batch(FOLDER_TOTALS_SCHEMA)?;
             projection.db.execute(
                 "INSERT INTO folder_stamp VALUES(?1,?2)",
                 params![unsigned(generation.0), unsigned(revision.0)],
@@ -148,24 +177,39 @@ impl Store {
                 .db
                 .pragma_query_value(None, "user_version", |r| r.get(0))?;
             let sql = if schema >= 6 {
-                "SELECT id,parent,kind,logical,allocated,COALESCE((SELECT allocated_state=5 FROM entry_properties p WHERE p.generation=entries.generation AND p.id=entries.id),0) FROM entries WHERE generation=?1 AND (?2 IS NULL OR id<?2) ORDER BY id DESC LIMIT 256"
+                "SELECT e.id,e.parent,e.kind,e.logical,e.allocated,COALESCE(p.allocated_state=5,0),e.modified_s,e.modified_ns,
+                    CASE WHEN p.accessed_state=1 THEN p.accessed_s END, CASE WHEN p.accessed_state=1 THEN p.accessed_ns END
+                 FROM entries e LEFT JOIN entry_properties p ON p.generation=e.generation AND p.id=e.id
+                 WHERE e.generation=?1 AND e.id<=?2 ORDER BY e.id DESC LIMIT 256"
             } else {
-                "SELECT id,parent,kind,logical,allocated,0 FROM entries WHERE generation=?1 AND (?2 IS NULL OR id<?2) ORDER BY id DESC LIMIT 256"
+                "SELECT e.id,e.parent,e.kind,e.logical,e.allocated,0,e.modified_s,e.modified_ns,NULL,NULL
+                 FROM entries e WHERE e.generation=?1 AND e.id<=?2 ORDER BY e.id DESC LIMIT 256"
             };
             // A nullable OR prevents an id-range seek and re-scans the prefix
             // on every quantum. Include MAX on the first step; strict thereafter.
-            let predicate = if fold.before.is_some() {
-                "id<?2"
+            let sql = if fold.before.is_some() {
+                sql.replace("e.id<=?2", "e.id<?2")
             } else {
-                "id<=?2"
+                sql.to_owned()
             };
-            let sql = sql.replace("(?2 IS NULL OR id<?2)", predicate);
             let mut q = self.db.prepare(&sql)?;
             let mut rows = q.query(params![
                 unsigned(generation.0),
                 unsigned(fold.before.map_or(u64::MAX, |v| v.0))
             ])?;
             let mut branch = CurrentBranch::new(&self.db, generation)?;
+            // CurrentBranch has already validated this task's identity, epoch
+            // and parent attempt. Check EOF and reconciliation before certifying
+            // a directory and passing its subtotal to the parent.
+            let mut closed = self.db.prepare(
+                "SELECT EXISTS(SELECT 1 FROM tasks WHERE generation=?1 AND directory=?2
+                 AND kind=0 AND listing=1 AND reconciled=1)",
+            )?;
+            let mut observed_child = self.db.prepare(
+                "SELECT EXISTS(SELECT 1 FROM entries e JOIN tasks p ON p.generation=e.generation
+                 AND p.directory=e.parent AND p.kind=0 AND p.attempt=e.attempt
+                 WHERE e.generation=?1 AND e.id=?2 AND e.present=1)",
+            )?;
             let mut pending: Option<(EntryId, FolderMeasure)> = None;
             let mut n = 0;
             while n == 0 || started.elapsed() < Duration::from_millis(20) {
@@ -177,11 +221,23 @@ impl Store {
                 let id = EntryId(number(row, 0)?);
                 after = Some(id);
                 n += 1;
-                if !branch.check(id, false)? {
-                    continue;
-                }
                 let parent = opt_number(row, 1)?.map(EntryId);
                 let kind: i64 = row.get(2)?;
+                let current = branch.check(id, false)?;
+                // A directory already seen by its parent can be waiting for
+                // its very first listing. Its skipped contents make the
+                // parent's exact derived measures unknown, including at the
+                // acquisition boundary where this task has no epoch key yet.
+                if !current
+                    && (kind != 2
+                        || parent.is_none()
+                        || !observed_child
+                            .query_row(params![unsigned(generation.0), unsigned(id.0)], |r| {
+                                r.get::<_, bool>(0)
+                            })?)
+                {
+                    continue;
+                }
                 // Only one parent's consecutive contributions are retained. Flush
                 // before reading a directory subtotal: it may itself be that
                 // parent. This keeps reverse-ID postorder and rollback semantics.
@@ -192,24 +248,32 @@ impl Store {
                 {
                     Self::write_folder_measure(&tx, parent, measure)?;
                 }
-                let measure = match kind {
+                if !current {
+                    if let Some(parent) = parent {
+                        let mut subtotal = Self::folder_measure_raw(&tx, parent)?
+                            .unwrap_or_else(FolderMeasure::empty);
+                        subtotal.incomplete_listing();
+                        pending = Some((parent, subtotal));
+                    }
+                    continue;
+                }
+                let mut measure = match kind {
                     1 => {
                         let logical = opt_number(row, 3)?;
                         FolderMeasure {
                             logical,
+                            iso_data_bytes: logical
+                                .and_then(sortsize_core::optical::iso_file_data_bytes),
                             allocated: opt_number(row, 4)?,
                             allocation_unknown: u64::from(opt_number(row, 4)?.is_none()),
                             allocation_lower_bound: row.get(5)?,
                             unknown: u64::from(logical.is_none()),
                             files: 1,
                             directories: 0,
+                            ..Default::default()
                         }
                     }
-                    2 => Self::folder_measure_raw(&tx, id)?.unwrap_or(FolderMeasure {
-                        logical: Some(0),
-                        allocated: Some(0),
-                        ..Default::default()
-                    }),
+                    2 => Self::folder_measure_raw(&tx, id)?.unwrap_or_else(FolderMeasure::empty),
                     0 => FolderMeasure {
                         logical: None,
                         allocated: None,
@@ -217,27 +281,45 @@ impl Store {
                         allocation_unknown: 1,
                         ..Default::default()
                     },
-                    _ => FolderMeasure {
-                        logical: Some(0),
-                        allocated: Some(0),
-                        ..Default::default()
-                    },
+                    _ => FolderMeasure::empty(),
                 };
+                if matches!(kind, 1 | 2) {
+                    let modified = row
+                        .get::<_, Option<i64>>(6)?
+                        .zip(row.get::<_, Option<u32>>(7)?);
+                    measure.latest_modified = measure.latest_modified.max(modified);
+                    measure.missing_modified |= modified.is_none();
+                    let accessed = row
+                        .get::<_, Option<i64>>(8)?
+                        .zip(row.get::<_, Option<u32>>(9)?);
+                    measure.latest_accessed = measure.latest_accessed.max(accessed);
+                    measure.missing_accessed |= accessed.is_none();
+                }
                 if kind == 2 {
+                    if !closed.query_row(params![unsigned(generation.0), unsigned(id.0)], |r| {
+                        r.get::<_, bool>(0)
+                    })? {
+                        measure.incomplete_listing();
+                    }
                     Self::write_folder_measure(&tx, id, measure)?;
                 }
                 if let Some(parent) = parent {
                     let old = match pending.take() {
                         Some((_, old)) => old,
-                        None => Self::folder_measure_raw(&tx, parent)?.unwrap_or(FolderMeasure {
-                            logical: Some(0),
-                            allocated: Some(0),
-                            ..Default::default()
-                        }),
+                        None => Self::folder_measure_raw(&tx, parent)?
+                            .unwrap_or_else(FolderMeasure::empty),
                     };
                     pending = Some((
                         parent,
                         FolderMeasure {
+                            iso_data_bytes: old
+                                .iso_data_bytes
+                                .zip(measure.iso_data_bytes)
+                                .and_then(|(a, b)| a.checked_add(b)),
+                            latest_modified: old.latest_modified.max(measure.latest_modified),
+                            missing_modified: old.missing_modified || measure.missing_modified,
+                            latest_accessed: old.latest_accessed.max(measure.latest_accessed),
+                            missing_accessed: old.missing_accessed || measure.missing_accessed,
                             logical: old
                                 .logical
                                 .zip(measure.logical)
@@ -276,7 +358,7 @@ impl Store {
         id: EntryId,
         measure: FolderMeasure,
     ) -> Result<()> {
-        db.prepare("INSERT OR REPLACE INTO folder_totals VALUES(?1,?2,?3,?4,?5,?6,?7,?8)")?
+        db.prepare("INSERT OR REPLACE INTO folder_totals VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)")?
             .execute(params![
                 unsigned(id.0),
                 measure.logical.map(unsigned),
@@ -285,7 +367,14 @@ impl Store {
                 unsigned(measure.directories),
                 measure.allocated.map(unsigned),
                 unsigned(measure.allocation_unknown),
-                measure.allocation_lower_bound
+                measure.allocation_lower_bound,
+                measure.latest_modified.map(|v| v.0),
+                measure.latest_modified.map(|v| v.1),
+                measure.missing_modified,
+                measure.latest_accessed.map(|v| v.0),
+                measure.latest_accessed.map(|v| v.1),
+                measure.missing_accessed,
+                measure.iso_data_bytes.map(unsigned),
             ])?;
         Ok(())
     }
@@ -294,7 +383,7 @@ impl Store {
         id: EntryId,
     ) -> Result<Option<FolderMeasure>> {
         Ok(db
-            .prepare("SELECT logical,unknown_count,files,dirs,allocated,allocation_unknown,allocation_lower_bound FROM folder_totals WHERE id=?1")?.query_row(
+            .prepare("SELECT logical,unknown_count,files,dirs,allocated,allocation_unknown,allocation_lower_bound,latest_s,latest_ns,missing_modified,latest_access_s,latest_access_ns,missing_accessed,iso_data_bytes FROM folder_totals WHERE id=?1")?.query_row(
                 [unsigned(id.0)],
                 |r| {
                     Ok(FolderMeasure {
@@ -303,6 +392,11 @@ impl Store {
                         files: number(r, 2)?,
                         directories: number(r, 3)?,
                         allocated:opt_number(r,4)?,allocation_unknown:number(r,5)?,allocation_lower_bound:r.get(6)?,
+                        latest_modified: r.get::<_, Option<i64>>(7)?.zip(r.get::<_, Option<u32>>(8)?),
+                        missing_modified: r.get(9)?,
+                        latest_accessed: r.get::<_, Option<i64>>(10)?.zip(r.get::<_, Option<u32>>(11)?),
+                        missing_accessed: r.get(12)?,
+                        iso_data_bytes: opt_number(r, 13)?,
                     })
                 },
             )

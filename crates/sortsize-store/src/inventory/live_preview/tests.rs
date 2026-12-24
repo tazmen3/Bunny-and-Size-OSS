@@ -473,7 +473,8 @@ fn large_operation_budget_still_flushes_at_most_256_cached_measures() {
     const OPERATIONS: usize = 4096;
     let governor = Governor::new(MemoryMode::Auto, None, 0);
     let mut db = Connection::open_in_memory().unwrap();
-    db.execute_batch("CREATE TABLE folder_totals(id BLOB PRIMARY KEY,logical BLOB,unknown_count BLOB,files BLOB,dirs BLOB,allocated BLOB,allocation_unknown BLOB,allocation_lower_bound INTEGER) WITHOUT ROWID;").unwrap();
+    db.execute_batch(folder_totals::FOLDER_TOTALS_SCHEMA)
+        .unwrap();
     let tx = db.transaction().unwrap();
     let mut measures = StepMeasures::new(&governor);
     let value = FolderMeasure {

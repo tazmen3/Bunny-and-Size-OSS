@@ -2,7 +2,11 @@
 //! large campaign, benchmark, mode override or resource-limit adjustment.
 use sha2::{Digest, Sha256};
 use sortsize_core::{
-    CancellationToken, analysis::SearchQuery, inventory_contract::*, resources::Governor,
+    CancellationToken,
+    analysis::SearchQuery,
+    inventory_contract::*,
+    resources::Governor,
+    view_filter::{Syntax, ViewFilter},
 };
 use sortsize_store::{
     Durability,
@@ -11,6 +15,7 @@ use sortsize_store::{
         Error, Kind, Observation, Store,
         differential::Diff,
         folder_totals::FolderFold,
+        folder_tree::TreeBranchOrder,
         generation_a::{self, CertifiedGeneration},
         ordered::Sort,
         queries::TemporaryUsage,
@@ -49,7 +54,7 @@ fn native(text: String) -> NativeName {
         NativeName::Posix(text.into_bytes())
     }
 }
-fn fill(store: &mut Store, g: u64, root: &Path) {
+fn fill(store: &mut Store, g: u64, root: &Path, entries: u64) {
     let c = context(g);
     store.create_generation(c).unwrap();
     store.record_acquisition(c, root, 100 * g as i64).unwrap();
@@ -64,8 +69,8 @@ fn fill(store: &mut Store, g: u64, root: &Path) {
         branch: BranchRevision(1),
     };
     store.begin_attempt(attempt).unwrap();
-    for (sequence, start) in (0..N).step_by(128).enumerate() {
-        let end = (start + 128).min(N);
+    for (sequence, start) in (0..entries).step_by(128).enumerate() {
+        let end = (start + 128).min(entries);
         let observations = (start..end)
             .map(|i| Observation {
                 name: native(format!(
@@ -84,7 +89,7 @@ fn fill(store: &mut Store, g: u64, root: &Path) {
                 BatchHeader {
                     attempt,
                     sequence: sequence as u64,
-                    end: (end == N).then_some(ListingEnd::Exhausted),
+                    end: (end == entries).then_some(ListingEnd::Exhausted),
                 },
                 &observations,
             )
@@ -106,7 +111,7 @@ struct Fixture {
     root: PathBuf,
     temp: tempfile::TempDir,
 }
-fn fixture(second: bool) -> Fixture {
+fn fixture(second: bool, entries: u64) -> Fixture {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("never-acquired-source");
     let c = context(1);
@@ -118,7 +123,7 @@ fn fixture(second: bool) -> Fixture {
     )
     .unwrap();
     source.enable_properties().unwrap();
-    fill(&mut source, 1, &root);
+    fill(&mut source, 1, &root, entries);
     generation_a::publish(
         &source,
         &temp.path().join("g1"),
@@ -130,7 +135,7 @@ fn fixture(second: bool) -> Fixture {
     .unwrap();
     if second {
         let new_root = temp.path().join("never-acquired-new-source");
-        fill(&mut source, 2, &new_root);
+        fill(&mut source, 2, &new_root, entries);
         generation_a::publish(
             &source,
             &temp.path().join("g2"),
@@ -223,12 +228,81 @@ fn full(error: &Error) {
 }
 
 #[test]
+fn small_certified_archive_can_filter_expand_and_sort_under_disk_pressure() {
+    let _serial = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let f = fixture(false, 3);
+    let c = context(1);
+    let view = ViewContext {
+        inventory: c.inventory,
+        generation: c.generation,
+        source: c.source,
+        scan: c.scan,
+        validation: c.validation,
+        view: ViewId(1),
+        epoch: ViewEpoch(1),
+        query: None,
+        presentation: PresentationEpoch(1),
+    };
+    let root = EntryKey {
+        inventory: c.inventory,
+        generation: c.generation,
+        entry: EntryId(0),
+    };
+    let path = scratch(&f, "navigation");
+    let archive_path = f.first.directory().to_owned();
+    drop(f.first);
+    let governor = Governor::global();
+    let original = governor.usage();
+    let available = original.disk_limit - original.disk_reserved - original.disk_used;
+    let pressure = governor
+        .reserve_disk_at(&path, available.checked_sub(8 * MIB).unwrap())
+        .unwrap();
+    let constrained = governor.usage();
+    assert_eq!(
+        constrained.disk_limit - constrained.disk_reserved - constrained.disk_used,
+        8 * MIB
+    );
+    assert!(governor.reserve_disk_at(&path, 512 * MIB).is_none());
+    let filter = ViewFilter::compile(["*member-00002.*", "", "", ""], Syntax::Glob, false)
+        .unwrap()
+        .unwrap();
+    let archive =
+        CertifiedGeneration::open(&archive_path, c.generation, &f.root, &Default::default())
+            .unwrap();
+    let filtered = archive
+        .as_store()
+        .filtered_navigation(c, &f.root, &path, &filter, || false)
+        .unwrap();
+    let store = filtered.store();
+    let mut tree = TreeBranchOrder::start(store, c, view, root, &f.root, &path, 4 * MIB).unwrap();
+    while !tree.step(store, |_| Ok(None)).unwrap() {}
+    assert!(tree.page(None).unwrap().rows.is_empty());
+    let mut totals = FolderFold::default();
+    while !store
+        .folder_fold_step_at(c.generation, &mut totals, &path)
+        .unwrap()
+    {}
+    let mut order = store
+        .start_ordered_folder(c, root.entry, &f.root, Sort::NameUp, &path, 512 * MIB)
+        .unwrap();
+    while !order.step(store, &totals).unwrap() {}
+    let page = order.page(None).unwrap();
+    assert_eq!(page.rows.len(), 1);
+    assert_eq!(page.rows[0].logical, Some(2));
+    drop((order, totals, tree, filtered, archive, pressure));
+    assert_eq!(bytes(&path), 0);
+    assert_eq!(governor.usage().disk_reserved, original.disk_reserved);
+}
+
+#[test]
 fn statistics_and_duplicate_preparation_refuse_small_budgets_without_false_complete_or_source_mutation()
  {
     let _serial = SERIAL
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let f = fixture(false);
+    let f = fixture(false, N);
     let original = snapshot(f.first.directory());
     let query_path = scratch(&f, "query");
     let query = f
@@ -300,7 +374,7 @@ fn ordered_folder_keeps_failed_work_charged_and_never_publishes_a_partial_order(
     let _serial = SERIAL
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let f = fixture(false);
+    let f = fixture(false, N);
     let original = snapshot(f.first.directory());
     let mut fold = FolderFold::default();
     while !f
@@ -369,7 +443,9 @@ fn ordered_folder_keeps_failed_work_charged_and_never_publishes_a_partial_order(
     assert!(job.page(None).is_err());
     bounded(&path, job.temporary_usage(), 8 * MIB);
     assert!(job.temporary_usage().charged > 0);
-    assert!(Governor::global().usage().disk_reserved >= reserved + 8 * MIB);
+    let leased = Governor::global().usage().disk_reserved - reserved;
+    assert!(leased >= job.temporary_usage().charged);
+    assert!(leased <= 8 * MIB);
     drop(job);
     assert_eq!(bytes(&path), 0);
     assert_eq!(Governor::global().usage().disk_reserved, reserved);
@@ -382,7 +458,7 @@ fn differential_respects_its_existing_envelope_and_blocks_new_authority_scratch(
     let _serial = SERIAL
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let f = fixture(true);
+    let f = fixture(true, N);
     let second = f.second.as_ref().unwrap();
     let old = snapshot(f.first.directory());
     let new = snapshot(second.directory());
@@ -408,7 +484,9 @@ fn differential_respects_its_existing_envelope_and_blocks_new_authority_scratch(
     assert_eq!(job.summary().counts.iter().sum::<u64>(), 2 * N);
     bounded(&path, job.temporary_usage(), envelope);
     assert!(job.temporary_usage().charged > 0);
-    assert!(Governor::global().usage().disk_reserved >= reserved + envelope);
+    let leased = Governor::global().usage().disk_reserved - reserved;
+    assert!(leased >= job.temporary_usage().charged);
+    assert!(leased <= envelope);
     drop(job);
     assert_eq!(bytes(&path), 0);
     assert_eq!(Governor::global().usage().disk_reserved, reserved);

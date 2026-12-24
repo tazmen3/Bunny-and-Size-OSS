@@ -57,12 +57,11 @@ fn destination_directory_and_symlink_are_preserved() {
     }
     let target = temp.path().join("untouched.json");
     std::fs::write(&target, b"untouched").unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&target, path.join("link.json")).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(&target, path.join("link.json")).unwrap();
-    #[cfg(any(unix, windows))]
-    {
+    if crate::test_file_symlink(
+        &target,
+        &path.join("link.json"),
+        "write_json symlink destination",
+    ) {
         for replace in [false, true] {
             assert!(write_json(&path, "link.json", &"data", replace).is_err());
         }

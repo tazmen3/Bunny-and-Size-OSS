@@ -1,20 +1,26 @@
 //! Read-only scanning engine. OS acquisition is isolated in the local adapter.
 
 pub mod acquisition;
+pub use acquisition::live_properties;
 mod allocation;
 mod allocation_totals;
 pub mod analysis;
 mod content;
+pub mod criteria;
 mod dates;
 mod directory_scope;
+pub mod distribution;
 pub mod duplicates;
 pub mod entries;
+pub mod file_type_label;
 mod inventory;
 pub mod inventory_contract;
+pub mod view_filter;
 pub use directory_scope::validate_directory_scope;
 mod local;
 mod metadata;
 mod model;
+pub mod optical;
 mod owner;
 #[cfg(all(windows, feature = "owner-profiling"))]
 #[doc(hidden)]
@@ -52,8 +58,11 @@ pub use model::{
 };
 pub use scan::{ScanFailure, scan};
 
+#[cfg(any(target_os = "linux", windows))]
+pub mod storage_connectors;
 /// Desktop volume discovery; never substitutes POSIX mounts for Android SAF.
 #[cfg(any(target_os = "linux", windows))]
 pub mod volumes;
 
 pub mod resources;
+pub mod search_templates;

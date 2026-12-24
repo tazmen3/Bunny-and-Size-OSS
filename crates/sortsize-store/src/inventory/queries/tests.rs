@@ -1072,3 +1072,288 @@ fn conversion_refusal_is_before_growth_and_retains_all_sqlite_matches() {
     while !q.advance(&Default::default()).unwrap() {}
     assert!(q.complete());
 }
+
+/// ADR 0096, tranche 3b: the row scan joins access dates and the creation
+/// recorded in the native proof; whatever is missing is a gap, never zero.
+#[test]
+fn creation_and_access_ages_join_recorded_dates_and_count_gaps() {
+    use sortsize_core::criteria::{DateTest, Expr};
+    const DAY: i64 = 86_400;
+    let (tmp, mut s) = unsealed_fixture_with(4, 1, |i| Observation {
+        name: native_path(Path::new(&format!("file-{i}"))),
+        kind: Kind::File,
+        logical: Some(i),
+        allocated: None,
+        modified: Some((0, 0)),
+        metadata_known: true,
+    });
+    s.enable_properties().unwrap();
+    let ids: Vec<Vec<u8>> = {
+        let mut statement =
+            s.db.prepare("SELECT id FROM entries WHERE generation=?1 AND kind=1 ORDER BY id")
+                .unwrap();
+        statement
+            .query_map([unsigned(1)], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect()
+    };
+    assert_eq!(ids.len(), 4);
+    // Access: one day old, ninety days old, no row, unsupported.
+    for (id, state, seconds) in [(&ids[0], 1, Some(99 * DAY)), (&ids[1], 1, Some(10 * DAY))]
+        .into_iter()
+        .chain([(&ids[3], 3, None)])
+    {
+        s.db.execute(
+            "INSERT INTO entry_properties VALUES(?1,?2,0,?3,?4,?5,X'00')",
+            params![unsigned(1), id, state, seconds, seconds.map(|_| 0)],
+        )
+        .unwrap();
+    }
+    // Creation fifty days old for the first file only: v1 Unix identity.
+    let mut proof = vec![1, 0];
+    proof.extend(7_u64.to_be_bytes());
+    proof.extend(42_u64.to_be_bytes());
+    proof.extend((50 * DAY).to_be_bytes());
+    proof.extend(0_u32.to_be_bytes());
+    s.db.execute(
+        "INSERT INTO entry_evidence VALUES(?1,?2,?3)",
+        params![unsigned(1), &ids[0], proof],
+    )
+    .unwrap();
+    s.seal(context()).unwrap();
+    let reference = SystemTime::UNIX_EPOCH + Duration::from_secs(100 * DAY as u64);
+    let run = |criteria| {
+        let q = s
+            .query(
+                GenerationId(1),
+                &tmp.path().join("never-created"),
+                &SearchQuery {
+                    kind: Some(InventoryKind::File),
+                    criteria: Some(criteria),
+                    reference: Some(reference),
+                    ..Default::default()
+                },
+                tmp.path(),
+                64 * 1024 * 1024,
+                &CancellationToken::default(),
+            )
+            .unwrap();
+        (q.counts.matches, q.counts.unknown_dates, q.complete())
+    };
+    let accessed = Expr::Accessed(DateTest {
+        max_age_s: Some(2 * DAY as u64),
+        ..Default::default()
+    });
+    assert_eq!(run(accessed), (1, 2, false));
+    let created = Expr::Created(DateTest {
+        min_age_s: Some(30 * DAY as u64),
+        ..Default::default()
+    });
+    assert_eq!(run(created), (1, 3, false));
+}
+
+/// E08: the row scan joins the owner collected on request; an entry without
+/// it is a gap, never another owner.
+#[test]
+fn owner_criterion_joins_collected_owners_and_counts_gaps() {
+    use sortsize_core::criteria::{Expr, Owner};
+    let (tmp, mut s) = unsealed_fixture_with(4, 1, |i| Observation {
+        name: native_path(Path::new(&format!("file-{i}"))),
+        kind: Kind::File,
+        logical: Some(i),
+        allocated: None,
+        modified: Some((0, 0)),
+        metadata_known: true,
+    });
+    s.enable_properties().unwrap();
+    let ids: Vec<Vec<u8>> = {
+        let mut statement =
+            s.db.prepare("SELECT id FROM entries WHERE generation=?1 AND kind=1 ORDER BY id")
+                .unwrap();
+        statement
+            .query_map([unsigned(1)], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect()
+    };
+    // UID 1000, UID 0, not collected (state 0), and no properties row.
+    let uid = |state: u8, uid: Option<u32>| {
+        let mut raw = vec![state];
+        if let Some(uid) = uid {
+            raw.push(0);
+            raw.extend(uid.to_be_bytes());
+        }
+        raw
+    };
+    for (id, raw) in [
+        (&ids[0], uid(1, Some(1000))),
+        (&ids[1], uid(1, Some(0))),
+        (&ids[2], uid(0, None)),
+    ] {
+        s.db.execute(
+            "INSERT INTO entry_properties VALUES(?1,?2,0,0,NULL,NULL,?3)",
+            params![unsigned(1), id, raw],
+        )
+        .unwrap();
+    }
+    s.seal(context()).unwrap();
+    let run = |criteria| {
+        let q = s
+            .query(
+                GenerationId(1),
+                &tmp.path().join("never-created"),
+                &SearchQuery {
+                    kind: Some(InventoryKind::File),
+                    criteria: Some(criteria),
+                    ..Default::default()
+                },
+                tmp.path(),
+                64 * 1024 * 1024,
+                &CancellationToken::default(),
+            )
+            .unwrap();
+        (q.counts.matches, q.counts.unknown_owners, q.complete())
+    };
+    assert_eq!(run(Expr::Owner(Owner::Uid(1000))), (1, 2, false));
+    assert_eq!(
+        run(Expr::Not(Box::new(Expr::Owner(Owner::Uid(1000))))),
+        (1, 2, false)
+    );
+    // A false size beats an unknown owner: no gap is counted then.
+    let none = Expr::All(vec![
+        Expr::Owner(Owner::Uid(1000)),
+        Expr::LogicalSize(sortsize_core::criteria::SizeRange {
+            min: Some(100),
+            max: None,
+        }),
+    ]);
+    assert_eq!(run(none), (0, 0, true));
+}
+
+#[test]
+fn distribution_within_reads_present_files_of_the_folder_subtree() {
+    use sortsize_core::distribution::{Age, Category};
+    // Entry id = index + 1: 1 and 2 folders, 3 to 5 photos, 6 notes.
+    let (_tmp, mut store) = unsealed_fixture_with(6, 1, |id| Observation {
+        name: native_path(Path::new(&if id < 2 {
+            format!("folder-{id}")
+        } else if id == 5 {
+            format!("notes-{id}.txt")
+        } else {
+            format!("photo-{id}.JPG")
+        })),
+        kind: if id < 2 { Kind::Directory } else { Kind::File },
+        logical: (id >= 2).then_some(id * 10),
+        allocated: None,
+        modified: (id != 4).then_some((0, 0)),
+        metadata_known: true,
+    });
+    let c = context();
+    // 3, 4 and 5 in folder 1; 3 absent; 5 undated; 6 elsewhere.
+    store
+        .db
+        .execute(
+            "UPDATE entries SET parent=?1 WHERE id IN (?2,?3,?4)",
+            params![unsigned(1), unsigned(3), unsigned(4), unsigned(5)],
+        )
+        .unwrap();
+    store
+        .db
+        .execute("UPDATE entries SET present=0 WHERE id=?1", [unsigned(3)])
+        .unwrap();
+    store.seal(c).unwrap();
+    let reference = SystemTime::UNIX_EPOCH + Duration::from_secs(10 * 86_400);
+    let cancel = CancellationToken::default();
+    let d = store
+        .distribution_within(c.generation, EntryId(1), reference, &cancel)
+        .unwrap();
+    assert_eq!(d.totals.files, 2, "absent and outside files excluded");
+    assert_eq!(d.totals.known_bytes, 70);
+    let images = d
+        .categories
+        .iter()
+        .find(|g| g.key == Category::Images)
+        .unwrap();
+    assert_eq!(images.counts.files, 2);
+    assert_eq!(d.extensions[0].key, "jpg");
+    let recent = d.ages.iter().find(|g| g.key == Age::UnderOneMonth).unwrap();
+    assert_eq!(recent.counts.files, 1);
+    let unknown = d.ages.iter().find(|g| g.key == Age::Unknown).unwrap();
+    assert_eq!(unknown.counts.files, 1);
+    let collected: u64 = d.owners.iter().map(|g| g.counts.files).sum::<u64>()
+        + d.owner_gaps.iter().map(|g| g.counts.files).sum::<u64>();
+    assert_eq!(collected, 2, "every file has an owner or an explicit gap");
+}
+
+/// E08: the allocated size comes from `entries.allocated` and its state in
+/// `entry_properties`; SQLite keeps no Windows attributes, which stay gaps.
+#[test]
+fn allocated_size_criterion_reads_recorded_allocation_and_attributes_are_gaps() {
+    use sortsize_core::criteria::{AttributeMask, Expr, SizeRange};
+    let (tmp, mut s) = unsealed_fixture_with(3, 1, |i| Observation {
+        name: native_path(Path::new(&format!("file-{i}"))),
+        kind: Kind::File,
+        logical: Some(1),
+        allocated: Some(4096 * i),
+        modified: Some((0, 0)),
+        metadata_known: true,
+    });
+    s.enable_properties().unwrap();
+    let ids: Vec<Vec<u8>> = {
+        let mut statement =
+            s.db.prepare("SELECT id FROM entries WHERE generation=?1 AND kind=1 ORDER BY id")
+                .unwrap();
+        statement
+            .query_map([unsigned(1)], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect()
+    };
+    // Exact allocation for the first two files; the third has no row.
+    for id in &ids[..2] {
+        s.db.execute(
+            "INSERT INTO entry_properties VALUES(?1,?2,1,0,NULL,NULL,?3)",
+            params![unsigned(1), id, vec![0u8]],
+        )
+        .unwrap();
+    }
+    s.seal(context()).unwrap();
+    let run = |criteria| {
+        let q = s
+            .query(
+                GenerationId(1),
+                &tmp.path().join("never-created"),
+                &SearchQuery {
+                    kind: Some(InventoryKind::File),
+                    criteria: Some(criteria),
+                    ..Default::default()
+                },
+                tmp.path(),
+                64 * 1024 * 1024,
+                &CancellationToken::default(),
+            )
+            .unwrap();
+        (
+            q.counts.matches,
+            q.counts.unknown_sizes,
+            q.counts.unknown_attributes,
+            q.complete(),
+        )
+    };
+    let at_least = |min| {
+        Expr::AllocatedSize(SizeRange {
+            min: Some(min),
+            max: None,
+        })
+    };
+    assert_eq!(run(at_least(4096)), (1, 1, 0, false));
+    assert_eq!(run(at_least(0)), (2, 1, 0, false));
+    assert_eq!(
+        run(Expr::WindowsAttributes(AttributeMask {
+            set: 0x2,
+            clear: 0
+        })),
+        (0, 0, 3, false)
+    );
+}

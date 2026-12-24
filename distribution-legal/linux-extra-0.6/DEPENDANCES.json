@@ -1,0 +1,358 @@
+{
+  "methode": "cargo tree --offline --locked --target x86_64-unknown-linux-gnu -e normal,build ; GUI par défaut, CLI avec --features inventory-report ; crates de macros comprises, comme dans l'inventaire Ubuntu 0.5.0. Union des deux graphes à cf69c1cf, moins celle de la 0.5.0.",
+  "lockfiles_sha256": {
+    "Cargo.lock": "b2e33bdd368245105277b7350a7c30f4588b8ddf124aa6f07b21331fe4154ce0",
+    "apps/sortsize-gui/Cargo.lock": "62da0ca6d91c207af3e325460b464c167f89e3e27359c5eac3d11d9d3b1f136c"
+  },
+  "lockfiles_revision": "cf69c1cfcb670d7063825f892a33daea55f98c60",
+  "ajouts": [
+    {
+      "name": "bumpalo",
+      "version": "3.20.3",
+      "sha256_cargo": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/bumpalo-3.20.3/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/bumpalo-3.20.3/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/bumpalo-3.20.3.crate"
+    },
+    {
+      "name": "bytes",
+      "version": "1.12.1",
+      "sha256_cargo": "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04",
+      "licence_declaree": "MIT",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/bytes-1.12.1/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/bytes-1.12.1.crate"
+    },
+    {
+      "name": "bytes",
+      "version": "1.12.2",
+      "sha256_cargo": "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c",
+      "licence_declaree": "MIT",
+      "graphes": [
+        "cli"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/bytes-1.12.2/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/bytes-1.12.2.crate"
+    },
+    {
+      "name": "constant_time_eq",
+      "version": "0.6.1",
+      "sha256_cargo": "9eb6feb175df65d0a3ccd3e73484e940d0ac664e8034f0519fd49a93db3071d9",
+      "licence_declaree": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/constant_time_eq-0.6.1/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/constant_time_eq-0.6.1/LICENSE-CC0",
+        "distribution-legal/linux-extra-0.6/constant_time_eq-0.6.1/LICENSE-MIT0"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/constant_time_eq-0.6.1.crate"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.2.17",
+      "sha256_cargo": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/getrandom-0.2.17/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/getrandom-0.2.17/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/getrandom-0.2.17.crate"
+    },
+    {
+      "name": "http",
+      "version": "1.5.0",
+      "sha256_cargo": "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/http-1.5.0/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/http-1.5.0/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/http-1.5.0.crate"
+    },
+    {
+      "name": "httparse",
+      "version": "1.10.1",
+      "sha256_cargo": "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/httparse-1.10.1/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/httparse-1.10.1/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/httparse-1.10.1.crate"
+    },
+    {
+      "name": "ring",
+      "version": "0.17.14",
+      "sha256_cargo": "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
+      "licence_declaree": "Apache-2.0 AND ISC",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/LICENSE",
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/LICENSE-BoringSSL",
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/LICENSE-other-bits",
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/src/polyfill/once_cell/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/src/polyfill/once_cell/LICENSE-MIT",
+        "distribution-legal/linux-extra-0.6/ring-0.17.14/third_party/fiat/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/ring-0.17.14.crate"
+    },
+    {
+      "name": "rust_xlsxwriter",
+      "version": "0.106.0",
+      "sha256_cargo": "aaa3476bc9f6fa85789163b4f7ee65b25c984aa1d5f5db19a48371c8fa72174f",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/rust_xlsxwriter-0.106.0/LICENSE_Apache2.0",
+        "distribution-legal/linux-extra-0.6/rust_xlsxwriter-0.106.0/LICENSE_MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/rust_xlsxwriter-0.106.0.crate"
+    },
+    {
+      "name": "rustls",
+      "version": "0.23.46",
+      "sha256_cargo": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
+      "licence_declaree": "Apache-2.0 OR ISC OR MIT",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/rustls-0.23.46/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/rustls-0.23.46/LICENSE-ISC",
+        "distribution-legal/linux-extra-0.6/rustls-0.23.46/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/rustls-0.23.46.crate"
+    },
+    {
+      "name": "rustls-pki-types",
+      "version": "1.16.0",
+      "sha256_cargo": "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/rustls-pki-types-1.16.0/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/rustls-pki-types-1.16.0/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/rustls-pki-types-1.16.0.crate"
+    },
+    {
+      "name": "rustls-webpki",
+      "version": "0.103.17",
+      "sha256_cargo": "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5",
+      "licence_declaree": "ISC",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/rustls-webpki-0.103.17/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/rustls-webpki-0.103.17.crate"
+    },
+    {
+      "name": "subtle",
+      "version": "2.6.1",
+      "sha256_cargo": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+      "licence_declaree": "BSD-3-Clause",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/subtle-2.6.1/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/subtle-2.6.1.crate"
+    },
+    {
+      "name": "typed-path",
+      "version": "0.13.0",
+      "sha256_cargo": "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/typed-path-0.13.0/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/typed-path-0.13.0/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/typed-path-0.13.0.crate"
+    },
+    {
+      "name": "untrusted",
+      "version": "0.9.0",
+      "sha256_cargo": "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1",
+      "licence_declaree": "ISC",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/untrusted-0.9.0/LICENSE.txt"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/untrusted-0.9.0.crate"
+    },
+    {
+      "name": "ureq",
+      "version": "3.5.2",
+      "sha256_cargo": "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/ureq-3.5.2/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/ureq-3.5.2/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/ureq-3.5.2.crate"
+    },
+    {
+      "name": "ureq-proto",
+      "version": "0.7.1",
+      "sha256_cargo": "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/ureq-proto-0.7.1/LICENSE-APACHE.txt",
+        "distribution-legal/linux-extra-0.6/ureq-proto-0.7.1/LICENSE-MIT.txt"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/ureq-proto-0.7.1.crate"
+    },
+    {
+      "name": "utf8-zero",
+      "version": "0.8.1",
+      "sha256_cargo": "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e",
+      "licence_declaree": "MIT OR Apache-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/utf8-zero-0.8.1/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/utf8-zero-0.8.1/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/utf8-zero-0.8.1.crate"
+    },
+    {
+      "name": "webpki-roots",
+      "version": "1.0.12",
+      "sha256_cargo": "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297",
+      "licence_declaree": "CDLA-Permissive-2.0",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/webpki-roots-1.0.12/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/webpki-roots-1.0.12.crate"
+    },
+    {
+      "name": "zeroize",
+      "version": "1.9.2",
+      "sha256_cargo": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa",
+      "licence_declaree": "Apache-2.0 OR MIT",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/zeroize-1.9.2/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/zeroize-1.9.2/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/zeroize-1.9.2.crate"
+    },
+    {
+      "name": "zeroize_derive",
+      "version": "1.5.0",
+      "sha256_cargo": "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328",
+      "licence_declaree": "Apache-2.0 OR MIT",
+      "graphes": [
+        "cli",
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/zeroize_derive-1.5.0/LICENSE-APACHE",
+        "distribution-legal/linux-extra-0.6/zeroize_derive-1.5.0/LICENSE-MIT"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/zeroize_derive-1.5.0.crate"
+    },
+    {
+      "name": "zip",
+      "version": "9.8.2",
+      "sha256_cargo": "2d8dbe089cf6b0448b78f5fc50139ab5aaa40d08ac07cdc1baf2c13add35fcce",
+      "licence_declaree": "MIT",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/zip-9.8.2/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/zip-9.8.2.crate"
+    },
+    {
+      "name": "zlib-rs",
+      "version": "0.6.8",
+      "sha256_cargo": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+      "licence_declaree": "Zlib",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/zlib-rs-0.6.8/LICENSE"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/zlib-rs-0.6.8.crate"
+    },
+    {
+      "name": "zopfli",
+      "version": "0.8.4",
+      "sha256_cargo": "aaf7fc5d30c28483d93805c4a5e12b05bbb52407fa67c5f8bd552374cd01fb11",
+      "licence_declaree": "Apache-2.0",
+      "graphes": [
+        "gui"
+      ],
+      "avis": [
+        "distribution-legal/linux-extra-0.6/zopfli-0.8.4/COPYING"
+      ],
+      "sources": "distribution-legal/linux-extra-0.6/sources/zopfli-0.8.4.crate"
+    }
+  ]
+}

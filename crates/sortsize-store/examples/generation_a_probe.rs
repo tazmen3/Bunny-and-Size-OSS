@@ -304,7 +304,7 @@ fn counts_json(counts: QueryCounts) -> Value {
     json!({"evaluated":counts.evaluated,"matches":counts.matches,
         "unknown_sizes":counts.unknown_sizes,"unknown_dates":counts.unknown_dates,
         "native_text":counts.native_text,"oversized_paths":counts.oversized_paths,
-        "unknown_kinds":counts.unknown_kinds,"cancelled":counts.cancelled})
+        "unknown_kinds":counts.unknown_kinds,"unknown_owners":counts.unknown_owners,"cancelled":counts.cancelled})
 }
 
 fn expected_complete(fixture: &Fixture, counts: QueryCounts) -> bool {
@@ -317,6 +317,8 @@ fn expected_complete(fixture: &Fixture, counts: QueryCounts) -> bool {
         && counts.native_text == 0
         && counts.oversized_paths == 0
         && counts.unknown_kinds == 0
+        && counts.unknown_owners == 0
+        && counts.unknown_attributes == 0
 }
 
 struct Oracle<'a> {
@@ -385,6 +387,8 @@ impl<'a> Oracle<'a> {
                 Evaluation::UnknownSize => self.counts.unknown_sizes += 1,
                 Evaluation::UnknownDate => self.counts.unknown_dates += 1,
                 Evaluation::NativeText => self.counts.native_text += 1,
+                Evaluation::UnknownOwner => self.counts.unknown_owners += 1,
+                Evaluation::UnknownAttributes => self.counts.unknown_attributes += 1,
             }
         }
         None

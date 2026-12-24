@@ -209,3 +209,101 @@ fn cancellation_before_empty_file_verification_does_not_publish_a_group() {
     assert!(report.groups.is_empty());
     assert_eq!(report.bytes_read, 0);
 }
+
+/// Changes one file once every file was hashed, before the final comparison.
+fn find_after_hashing(change: impl FnOnce(&Path)) -> DuplicateReport {
+    let f = tempfile::tempdir().unwrap();
+    for name in ["a", "b", "c"] {
+        fs::write(f.path().join(name), [7; 4096]).unwrap();
+    }
+    let s = snapshot(f.path());
+    let sel = search(
+        &s,
+        &SearchQuery::default(),
+        50_000,
+        &CancellationToken::default(),
+    )
+    .unwrap();
+    let mut change = Some(change);
+    find(
+        &s,
+        &sel,
+        Default::default(),
+        &CancellationToken::default(),
+        |p| {
+            if p.files_hashed == 3
+                && let Some(change) = change.take()
+            {
+                change(f.path());
+            }
+        },
+    )
+    .unwrap()
+}
+
+fn member_names(r: &DuplicateReport) -> Vec<String> {
+    let mut names: Vec<String> = r.groups[0]
+        .members
+        .iter()
+        .flat_map(|m| m.paths.iter())
+        .map(|p| {
+            Path::new(&p.display)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn one_changed_member_is_left_out_and_the_rest_still_forms_the_group() {
+    let r = find_after_hashing(|root| {
+        let mut file = fs::OpenOptions::new()
+            .append(true)
+            .open(root.join("b"))
+            .unwrap();
+        std::io::Write::write_all(&mut file, b"grown").unwrap();
+    });
+    assert_eq!(r.groups.len(), 1, "{r:?}");
+    assert_eq!(member_names(&r), ["a", "c"]);
+    assert_eq!(r.errors_count, 1);
+    assert!(!r.complete);
+}
+
+#[test]
+fn removed_anchor_is_left_out_and_the_rest_is_compared_again() {
+    let r = find_after_hashing(|root| fs::remove_file(root.join("a")).unwrap());
+    assert_eq!(r.groups.len(), 1, "{r:?}");
+    assert_eq!(member_names(&r), ["b", "c"]);
+    assert_eq!(r.errors_count, 1);
+    assert!(!r.complete);
+}
+
+#[test]
+fn large_files_are_told_apart_by_a_sample_before_a_full_read() {
+    const LARGE: usize = 2 * 1024 * 1024;
+    const SAMPLE_READ: u128 = 2 * 16 * 1024;
+    let f = tempfile::tempdir().unwrap();
+    let mut bytes = vec![1; LARGE];
+    fs::write(f.path().join("a"), &bytes).unwrap();
+    fs::write(f.path().join("b"), &bytes).unwrap();
+    bytes[0] = 2;
+    fs::write(f.path().join("start"), &bytes).unwrap();
+    bytes[0] = 1;
+    bytes[LARGE / 2] = 2;
+    fs::write(f.path().join("middle"), &bytes).unwrap();
+    let s = snapshot(f.path());
+    let r = run(&s, Default::default(), &CancellationToken::default());
+    assert!(r.complete, "{r:?}");
+    assert_eq!(r.groups.len(), 1);
+    assert_eq!(member_names(&r), ["a", "b"]);
+    // "start" stops at its sample; "middle" shares it and is hashed.
+    assert_eq!(r.files_hashed, 3);
+    assert_eq!(
+        r.bytes_read,
+        4 * SAMPLE_READ + 3 * LARGE as u128 + 2 * LARGE as u128
+    );
+}

@@ -12,6 +12,8 @@ use std::{
 struct Context {
     parent: *mut ffi::sqlite3_vfs,
     space: Arc<Workspace>,
+    adaptive_database: &'static str,
+    adaptive_journal: String,
 }
 pub(in crate::inventory) struct Vfs {
     raw: Box<ffi::sqlite3_vfs>,
@@ -25,6 +27,13 @@ pub(in crate::inventory) struct Vfs {
 unsafe impl Send for Vfs {}
 impl Vfs {
     pub fn new(space: Arc<Workspace>) -> Result<Self> {
+        Self::for_database(space, "duplicates.db")
+    }
+
+    pub(in crate::inventory::queries) fn for_database(
+        space: Arc<Workspace>,
+        database: &'static str,
+    ) -> Result<Self> {
         // SAFETY: SQLite is initialized before accessing its static default VFS.
         unsafe {
             if ffi::sqlite3_initialize() != ffi::SQLITE_OK {
@@ -38,7 +47,12 @@ impl Vfs {
             if parent.is_null() || !valid_vfs(&*parent) {
                 return Err(Error::Contract("SQLite OS VFS unavailable"));
             }
-            let mut context = Box::new(Context { parent, space });
+            let mut context = Box::new(Context {
+                parent,
+                space,
+                adaptive_database: database,
+                adaptive_journal: format!("{database}-journal"),
+            });
             let name = CString::new(format!("bunny-query-{:p}", context.as_ref())).unwrap();
             let mut raw: Box<ffi::sqlite3_vfs> = Box::new(std::mem::zeroed());
             raw.iVersion = 1;
@@ -335,11 +349,13 @@ unsafe extern "C" fn open(
         if adaptive {
             let supported = transient
                 || (flags & ffi::SQLITE_OPEN_MAIN_DB != 0
-                    && path.file_name().is_some_and(|name| name == "duplicates.db"))
+                    && path
+                        .file_name()
+                        .is_some_and(|name| name == c.adaptive_database))
                 || (flags & ffi::SQLITE_OPEN_MAIN_JOURNAL != 0
                     && path
                         .file_name()
-                        .is_some_and(|name| name == "duplicates.db-journal"));
+                        .is_some_and(|name| name == c.adaptive_journal.as_str()));
             if !supported {
                 return ffi::SQLITE_CANTOPEN;
             }

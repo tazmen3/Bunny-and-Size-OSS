@@ -200,7 +200,7 @@ impl DirectTree {
         if self.name_index.publication.get().is_some() {
             return Ok(true);
         }
-        let Ok(_preparing) = self.name_index.preparing.try_lock() else {
+        let Some(_preparing) = crate::try_lock_unit(&self.name_index.preparing) else {
             return Ok(false);
         };
         if self.name_index.publication.get().is_some() {

@@ -1,6 +1,7 @@
 //! V0.5 source boundary. Never canonicalizes, resolves owners or probes capacity.
 //! Path-based checks are best effort, not an atomic filesystem snapshot.
 use crate::LocalFileId;
+pub mod live_properties;
 #[doc(hidden)]
 pub mod profile;
 use std::{
@@ -29,13 +30,23 @@ pub struct NodeProperties {
     pub allocated: crate::MetadataValue<u64>,
     pub accessed: crate::MetadataValue<SystemTime>,
     pub owner: crate::EntryOwner,
+    pub windows: Option<WindowsFileProperties>,
 }
+/// The compressed stream size is present only for a verified, non-sparse
+/// NTFS compressed regular file. It is independent of allocated size.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WindowsFileProperties {
+    pub attributes: u32,
+    pub compressed_bytes: Option<u64>,
+}
+
 impl Default for NodeProperties {
     fn default() -> Self {
         Self {
             allocated: crate::MetadataValue::NotCollected,
             accessed: crate::MetadataValue::NotCollected,
             owner: crate::EntryOwner::not_collected(),
+            windows: None,
         }
     }
 }
@@ -104,6 +115,8 @@ pub struct Guard {
     scan_observation: ScanObservation,
     #[cfg(windows)]
     ntfs_directory: bool,
+    #[cfg(windows)]
+    mft: native::MftSource,
 }
 /// Metadata acquisition method for live consultation only. Strict observations
 /// remain mandatory for content access, verification and future operations.
@@ -116,6 +129,9 @@ pub enum ScanObservation {
     /// Listing rights do not imply permission to open or read a child file.
     /// Unsupported sources and requested owners retain strict observation.
     DirectoryListing,
+    /// Attempt exact-reference NTFS MFT batches for authorized occurrences.
+    /// Unavailable capabilities fall back to handle-based metadata.
+    NtfsMft,
 }
 fn denied() -> io::Error {
     io::Error::new(
@@ -307,6 +323,8 @@ impl Guard {
             scan_observation: ScanObservation::Strict,
             #[cfg(windows)]
             ntfs_directory,
+            #[cfg(windows)]
+            mft: Default::default(),
         })
     }
     /// Opt a scan into a declared observation method. This does not change
@@ -318,6 +336,14 @@ impl Guard {
 
     pub fn scan_observation(&self) -> ScanObservation {
         self.scan_observation
+    }
+
+    /// Count observations actually served from MFT, excluding strict fallback.
+    pub fn mft_observations(&self) -> u64 {
+        #[cfg(windows)]
+        return self.mft.observations();
+        #[cfg(not(windows))]
+        0
     }
     /// Attach an application-owned directory whose ownership was established
     /// by the caller. Bind the exclusion to its native attachment and to its
@@ -503,7 +529,7 @@ impl Guard {
     pub fn inspect_scan_directory(&self, path: &Path) -> io::Result<Stamp> {
         #[cfg(windows)]
         if self.ntfs_directory
-            && self.scan_observation == ScanObservation::DirectoryListing
+            && self.scan_observation != ScanObservation::Strict
             && let Some(result) = native::prepare_directory_scope(self, path)
         {
             return result.map(|(stamp, _admission)| stamp);
@@ -631,7 +657,7 @@ impl Guard {
     ) -> io::Result<(Stamp, ScanDirectory)> {
         #[cfg(windows)]
         if self.ntfs_directory
-            && self.scan_observation == ScanObservation::DirectoryListing
+            && self.scan_observation != ScanObservation::Strict
             && let Some(result) = native::prepare_directory_scope(self, path)
         {
             let (stamp, admission) = result?;
@@ -790,9 +816,31 @@ impl ScanDirectory {
         allocation: bool,
         owners: bool,
     ) -> io::Result<Stamp> {
+        self.observe_cancellable(guard, entry, allocation, owners, || false)
+    }
+
+    pub fn observe_cancellable(
+        &mut self,
+        guard: &Guard,
+        entry: &ScanEntry,
+        allocation: bool,
+        owners: bool,
+        cancelled: impl Fn() -> bool,
+    ) -> io::Result<Stamp> {
+        if cancelled() {
+            return Err(io::ErrorKind::Interrupted.into());
+        }
         #[cfg(target_os = "linux")]
         if let DirectoryReader::Linux(reader) = &self.0 {
             return reader.observe(guard, entry, allocation, owners);
+        }
+        #[cfg(windows)]
+        if let DirectoryReader::Ntfs(reader) = &mut self.0
+            && guard.scan_observation() == ScanObservation::NtfsMft
+            && reader.observation() == ScanObservation::NtfsMft
+            && let Some(native) = &entry.native
+        {
+            return reader.observe_mft(guard, entry, native, allocation, owners, &cancelled);
         }
         #[cfg(windows)]
         if let DirectoryReader::Ntfs(reader) = &mut self.0

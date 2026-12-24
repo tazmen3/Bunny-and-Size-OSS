@@ -6,7 +6,7 @@ En v0.3, l’exécutable GUI est `bunny-and-size` (`bunny-and-size.exe` sous
 Windows), la CLI `bunny-and-size-cli`, avec l’alias `sortsize`. Les sections
 datées V0.1/V0.2 ci-dessous conservent les noms des candidats historiques.
 
-Le prototype `spikes/slint` utilise maintenant le même scanner que la CLI. Il reste dans son workspace expérimental : aucun composant graphique n'est ajouté à la CLI. Exigences concernées : `SCAN-001`, `SCAN-014`, `SCAN-004`, `SCAN-009`, `SCAN-010`, `SCAN-015`, `SCAN-011`, `VIEW-001`, `VIEW-008`, `VIEW-009`.
+Le prototype `apps/sortsize-gui` utilise maintenant le même scanner que la CLI. Il reste dans son workspace expérimental : aucun composant graphique n'est ajouté à la CLI. Exigences concernées : `SCAN-001`, `SCAN-014`, `SCAN-004`, `SCAN-009`, `SCAN-010`, `SCAN-015`, `SCAN-011`, `VIEW-001`, `VIEW-008`, `VIEW-009`.
 
 ## V0.2 — colonnes, unités et préférences (#18)
 
@@ -45,7 +45,7 @@ tranches ci-dessous décrivent leurs jalons historiques.
 
 ## Sources et compilation de la vue Slint
 
-Le markup est dans `spikes/slint/ui/main.slint`. Le `build.rs` du prototype
+Le markup est dans `apps/sortsize-gui/ui/main.slint`. Le `build.rs` du prototype
 compile cette vue avec `slint-build =1.18.1`, après la génération existante des
 ressources de version Windows. `src/lib.rs` importe les types et composants
 exportés avec `slint::include_modules!()` ; les contrôleurs restent en Rust.
@@ -53,13 +53,13 @@ La CLI et ses contrats d’export restent dans le workspace racine indépendant.
 
 ```bash
 cargo build --workspace --release --locked
-cargo build --manifest-path spikes/slint/Cargo.toml --release --locked
+cargo build --manifest-path apps/sortsize-gui/Cargo.toml --release --locked
 ```
 
 Pour vérifier l’extraction des `@tr` existants avec `slint-tr-extractor` 1.18.1 :
 
 ```bash
-slint-tr-extractor spikes/slint/ui/main.slint -o /tmp/sortsize-ui.pot
+slint-tr-extractor apps/sortsize-gui/ui/main.slint -o /tmp/sortsize-ui.pot
 ```
 
 Cette extraction ne fournit aucun catalogue traduit ni changement de langue.
@@ -67,7 +67,7 @@ Cette extraction ne fournit aucun catalogue traduit ni changement de langue.
 ## Lancer et utiliser
 
 ```bash
-cargo run --locked --manifest-path spikes/slint/Cargo.toml
+cargo run --locked --manifest-path apps/sortsize-gui/Cargo.toml
 ```
 
 Sous Ubuntu, la compilation requiert les fichiers de développement Fontconfig (`libfontconfig-dev`), pkg-config et un linker C. Le lanceur `scripts/run-slint-ubuntu.sh` exécute la même commande Cargo avec le lockfile.
@@ -170,10 +170,10 @@ recette native Windows MSVC du 16 octobre [référence interne].
 ## Vérifications
 
 ```bash
-cargo fmt --manifest-path spikes/slint/Cargo.toml --check
-cargo clippy --locked --manifest-path spikes/slint/Cargo.toml --all-targets -- -D warnings
-cargo test --locked --manifest-path spikes/slint/Cargo.toml
-cargo build --locked --manifest-path spikes/slint/Cargo.toml
+cargo fmt --manifest-path apps/sortsize-gui/Cargo.toml --check
+cargo clippy --locked --manifest-path apps/sortsize-gui/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path apps/sortsize-gui/Cargo.toml
+cargo build --locked --manifest-path apps/sortsize-gui/Cargo.toml
 ```
 
 Les tests utilisent un adaptateur logiciel Slint public, sans session graphique ni dépendance de test additionnelle à Slint. Ils vérifient les callbacks GUI, le scan réel d'une fixture, les tailles, la sélection entre panneaux, le retour au parent, les tris, les proportions, le dépliage/repliage, l'annulation demandée, la relance après une erreur et la pagination d'un dossier large. La CI les exécute nativement sur Linux et Windows.

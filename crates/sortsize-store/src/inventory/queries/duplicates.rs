@@ -13,13 +13,17 @@ pub use selection::{ReviewReason, ReviewState, ReviewSummary, ReviewTarget};
 use sortsize_core::{
     acquisition::{Attachment, Guard, contains_path},
     duplicates::{
-        ContentLimit, DuplicateOptions, DuplicateProgress,
+        ContentLimit, DuplicateOptions, DuplicateProgress, SAMPLE_MIN_FILE_BYTES,
         stream::{Proof, Verifier},
     },
     resources::{Category, Governor, Reservation},
 };
 use std::{io, sync::Mutex};
 static CONTENT_JOB: Mutex<()> = Mutex::new(());
+/// Tests of both duplicate modules take this one lock: `CONTENT_JOB` admits a
+/// single verifier per process, so per-module locks let them collide.
+#[cfg(test)]
+static CONTENT_TESTS: Mutex<()> = Mutex::new(());
 type CandidateRecord = (
     u64,
     Vec<u8>,
@@ -564,7 +568,7 @@ fn open_results_with(
         (max_db_bytes / 4096).min(u64::from(u32::MAX) - 1) as u32,
     )?;
     db.execute_batch("BEGIN;
-      CREATE TABLE candidates(id BLOB PRIMARY KEY,scope INTEGER NOT NULL,guard INTEGER NOT NULL,side INTEGER NOT NULL,source BLOB NOT NULL,inventory BLOB NOT NULL,generation BLOB NOT NULL,entry BLOB NOT NULL,path BLOB NOT NULL,size BLOB NOT NULL,modified_s INTEGER,modified_ns INTEGER,identity BLOB,proof BLOB,hash BLOB,representative BLOB,group_id BLOB,acquired BLOB) WITHOUT ROWID;
+      CREATE TABLE candidates(id BLOB PRIMARY KEY,scope INTEGER NOT NULL,guard INTEGER NOT NULL,side INTEGER NOT NULL,source BLOB NOT NULL,inventory BLOB NOT NULL,generation BLOB NOT NULL,entry BLOB NOT NULL,path BLOB NOT NULL,size BLOB NOT NULL,modified_s INTEGER,modified_ns INTEGER,identity BLOB,proof BLOB,hash BLOB,representative BLOB,group_id BLOB,acquired BLOB,sample BLOB) WITHOUT ROWID;
       CREATE UNIQUE INDEX by_entry ON candidates(source,inventory,generation,entry);
       CREATE UNIQUE INDEX by_path ON candidates(path);
       CREATE INDEX by_size ON candidates(size,id);
@@ -743,9 +747,8 @@ impl DuplicateJob<'_, '_> {
         if self.guard_roots.len() != 1 || guard.root() != self.guard_roots[0] {
             return Err(Error::Contract("duplicate source root mismatch"));
         }
-        let _permit = CONTENT_JOB
-            .try_lock()
-            .map_err(|_| Error::Contract("content verifier already active"))?;
+        let _permit = crate::try_lock_unit(&CONTENT_JOB)
+            .ok_or(Error::Contract("content verifier already active"))?;
         self.max_errors = options.max_errors;
         let mut native = NativeVerification {
             verifier: Verifier::new(options, cancel),
@@ -1037,9 +1040,8 @@ impl DuplicateJob<'_, '_> {
         mut progress: impl FnMut(&Summary),
     ) -> Result<()> {
         self.require_guards(guards)?;
-        let _permit = CONTENT_JOB
-            .try_lock()
-            .map_err(|_| Error::Contract("content verifier already active"))?;
+        let _permit = crate::try_lock_unit(&CONTENT_JOB)
+            .ok_or(Error::Contract("content verifier already active"))?;
         self.max_errors = options.max_errors;
         let mut native = NativeVerification {
             verifier: Verifier::new(options, cancel),
@@ -1152,15 +1154,21 @@ impl DuplicateJob<'_, '_> {
         let count: i64 = self.db.query_row(
             "SELECT
                 (SELECT count(*) FROM candidates c WHERE c.hash IS NULL AND EXISTS(
-                    SELECT 1 FROM candidates b WHERE b.size=c.size AND b.id!=c.id))
+                    SELECT 1 FROM candidates b WHERE b.size=c.size AND b.id!=c.id AND NOT (
+                      ifnull(length(c.sample),0)=32 AND ifnull(length(b.sample),0)=32
+                      AND b.sample!=c.sample)))
                 +
-                (SELECT coalesce(sum(n),0) FROM (
-                    SELECT count(*) AS n FROM candidates c INDEXED BY by_hash
+                (SELECT coalesce(sum(h.n),0) FROM (
+                    SELECT count(*) AS n,c.size AS size,sum(c.id=c.representative) AS reps,
+                      max(g.id) AS published,count(c.sample) AS sampled,
+                      min(c.sample) AS lo,max(c.sample) AS hi
+                    FROM candidates c INDEXED BY by_hash
                     LEFT JOIN groups g ON g.id=c.group_id WHERE c.hash IS NOT NULL
-                    GROUP BY c.size,c.hash
-                    HAVING max(g.id) IS NULL AND (
-                      sum(c.id=c.representative)>1 OR EXISTS(
-                        SELECT 1 FROM candidates b WHERE b.size=c.size AND b.hash IS NULL))))",
+                    GROUP BY c.size,c.hash) h
+                  WHERE h.published IS NULL AND (h.reps>1 OR EXISTS(
+                    SELECT 1 FROM candidates b WHERE b.size=h.size AND b.hash IS NULL AND NOT (
+                      h.sampled=h.n AND h.lo=h.hi AND ifnull(length(h.lo),0)=32
+                      AND ifnull(length(b.sample),0)=32 AND b.sample!=h.lo))))",
             [],
             |r| r.get(0),
         )?;
@@ -1180,6 +1188,119 @@ impl DuplicateJob<'_, '_> {
         cancel: &CancellationToken,
     ) -> Result<()> {
         self.verify_with_progress(verifier, DuplicateOptions::default(), cancel, &mut |_| {})
+    }
+    /// Same-size candidates of at least `SAMPLE_MIN_FILE_BYTES` are first told
+    /// apart by a sample of their start and end. A file whose sample no other
+    /// candidate shares is classified without being read whole. A failed
+    /// sample is recorded once (empty marker) and the file is not read again.
+    /// Returns false when a limit or a cancellation stopped the work.
+    fn sample_large_candidates(
+        &mut self,
+        verifier: &mut impl Verification,
+        options: DuplicateOptions,
+        cancel: &CancellationToken,
+        progress: &mut impl FnMut(&Summary),
+        last_resources: &mut Instant,
+    ) -> Result<bool> {
+        if !verifier.samples() {
+            return Ok(true);
+        }
+        let batch_updates = self.summary.resources.is_some();
+        let acquisition_errors = self.current.as_ref().map(|current| current.errors);
+        let mut next = self.db.prepare(if self.mode.is_cross_source() {
+            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND c.size>=?2 AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.side!=c.side) ORDER BY c.id LIMIT 1"
+        } else {
+            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND c.size>=?2 AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.id!=c.id) ORDER BY c.id LIMIT 1"
+        })?;
+        let mut save = self
+            .db
+            .prepare("UPDATE candidates SET sample=?2 WHERE id=?1")?;
+        let minimum = unsigned(SAMPLE_MIN_FILE_BYTES);
+        let mut batch = 0;
+        let mut after = None;
+        let mut finished = true;
+        loop {
+            if cancel.is_cancelled() {
+                self.summary.cancelled = true;
+                finished = false;
+                break;
+            }
+            let row: Option<CandidateRecord> = next
+                .query_row(params![unsigned(after.unwrap_or(0)), minimum], |r| {
+                    Ok((
+                        number(r, 0)?,
+                        r.get(1)?,
+                        number(r, 2)?,
+                        r.get::<_, i64>(3)? as usize,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                    ))
+                })
+                .optional()?;
+            let Some((id, raw, size, guard, modified_s, modified_ns, acquired)) = row else {
+                break;
+            };
+            after = Some(id);
+            let scope = self.guard_scope(guard)?;
+            // Skipped files keep no sample: the hashing pass treats them as before.
+            if self.root_issues.iter().any(|(index, _)| *index == scope)
+                || options.file_size_limit(size).is_some()
+            {
+                continue;
+            }
+            let p = path(raw)?;
+            let observed = time(modified_s, modified_ns);
+            if batch_updates && batch == 0 {
+                self.db.execute_batch("BEGIN")?;
+            }
+            let result = (|| -> Result<[u8; 32]> {
+                let proof = if let Some(acquired) = acquired {
+                    verifier.observe_current(guard, &p, size, observed, &acquired)?
+                } else {
+                    verifier.observe(guard, &p, size, observed)?
+                };
+                Ok(verifier.sample(guard, &p, &proof, &mut |_| {})?)
+            })();
+            let sample = match result {
+                Ok(sample) => sample.to_vec(),
+                Err(Error::Io(e)) => {
+                    if Self::record_issue(
+                        &self.db,
+                        &mut self.summary,
+                        acquisition_errors,
+                        self.max_errors,
+                        id,
+                        e,
+                        cancel,
+                    )? {
+                        finished = false;
+                        break;
+                    }
+                    Vec::new()
+                }
+                Err(e) => return Err(e),
+            };
+            save.execute(params![unsigned(id), sample])?;
+            if batch_updates {
+                batch += 1;
+                if batch == 128 {
+                    self.db.execute_batch("COMMIT")?;
+                    batch = 0;
+                }
+            }
+            self.summary.update_content(verifier.progress());
+            Self::refresh_resources_if_due(
+                &mut self.summary.resources,
+                &self.space,
+                last_resources,
+            );
+            progress(&self.summary);
+        }
+        if batch_updates && !self.db.is_autocommit() {
+            self.db.execute_batch("COMMIT")?;
+        }
+        Ok(finished)
     }
     fn verify_with_progress(
         &mut self,
@@ -1202,6 +1323,13 @@ impl DuplicateJob<'_, '_> {
         let mut last_resources = Instant::now();
         let mut last_block = None;
         self.summary.verification_phase = Some(VerificationPhase::Hashing);
+        let stopped = !self.sample_large_candidates(
+            verifier,
+            options,
+            cancel,
+            progress,
+            &mut last_resources,
+        )?;
         let acquisition_errors = self.current.as_ref().map(|current| current.errors);
         let issue = |summary: &mut Summary, id, error| {
             Self::record_issue(
@@ -1217,9 +1345,9 @@ impl DuplicateJob<'_, '_> {
         // Keyset traversal: at most one path/proof in RAM. Size counts use the
         // on-disk index, including arbitrarily large equal-size/empty buckets.
         let candidate_sql = if self.mode.is_cross_source() {
-            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.side!=c.side) ORDER BY c.id LIMIT 1"
+            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND (c.sample IS NULL OR length(c.sample)=32) AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.side!=c.side AND (b.sample IS NULL OR c.sample IS NULL OR b.sample=c.sample)) ORDER BY c.id LIMIT 1"
         } else {
-            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.id!=c.id) ORDER BY c.id LIMIT 1"
+            "SELECT c.id,c.path,c.size,c.guard,c.modified_s,c.modified_ns,c.acquired FROM candidates c WHERE c.id>?1 AND (c.sample IS NULL OR length(c.sample)=32) AND EXISTS(SELECT 1 FROM candidates b WHERE b.size=c.size AND b.id!=c.id AND (b.sample IS NULL OR c.sample IS NULL OR b.sample=c.sample)) ORDER BY c.id LIMIT 1"
         };
         let mut candidate = self.db.prepare(candidate_sql)?;
         let mut hashed_identity = self.db.prepare(
@@ -1235,6 +1363,9 @@ impl DuplicateJob<'_, '_> {
         )?;
         let mut after = None;
         loop {
+            if stopped {
+                break;
+            }
             if cancel.is_cancelled() {
                 self.summary.cancelled = true;
                 break;
@@ -1354,8 +1485,12 @@ impl DuplicateJob<'_, '_> {
             self.summary.aliases += batch_aliases;
         }
         // Compare a hash bucket without ever loading its members. A bucket is
-        // published only when every member and alias was revalidated. Failed
-        // buckets stay unclassified, never silently 'unique'.
+        // published only with members and aliases that were revalidated. A
+        // file that became unreadable or changed is recorded and left out
+        // (unclassified, never silently 'unique') while the others still form
+        // the group; a failed anchor is left out and the bucket compared again.
+        // An error neither file explains, a limit or a cancellation still
+        // drops the bucket.
         let mut next: Option<(Vec<u8>, Vec<u8>)> = None;
         if !self.summary.cancelled
             && self.summary.total_read_limit.is_none()
@@ -1383,6 +1518,11 @@ impl DuplicateJob<'_, '_> {
             let mut assign_group = self
                 .db
                 .prepare("UPDATE candidates SET group_id=?2 WHERE id=?1")?;
+            // Representatives are their own representative: excluding one also
+            // excludes its aliases, excluding an alias leaves its peers.
+            let mut exclude = self
+                .db
+                .prepare("UPDATE candidates SET hash=NULL WHERE id=?1 OR representative=?1")?;
             let mut publish_group = self.db.prepare(if self.rank_by_gain {
                 "INSERT INTO groups VALUES(?1,?2,?3,?4,?5)"
             } else {
@@ -1403,7 +1543,7 @@ impl DuplicateJob<'_, '_> {
                     })
                     .optional()?;
                 let Some((size, hash)) = bucket else { break };
-                next = Some((size.clone(), hash.clone()));
+                let previous = next.replace((size.clone(), hash.clone()));
                 let expected_hash = hash
                     .as_slice()
                     .try_into()
@@ -1424,6 +1564,7 @@ impl DuplicateJob<'_, '_> {
                 let mut members = 0;
                 let mut paths = 0;
                 let mut sides = [false; 3];
+                let mut retry = false;
                 loop {
                     let r: Option<VerificationRecord> = bucket_member
                         .query_row(params![size, hash, unsigned(last.unwrap_or(0))], |r| {
@@ -1474,9 +1615,40 @@ impl DuplicateJob<'_, '_> {
                             break;
                         }
                         Err(e) => {
-                            issue(&mut self.summary, id, e)?;
-                            valid = false;
-                            break;
+                            let stops = |e: &io::Error| {
+                                e.kind() == io::ErrorKind::Interrupted
+                                    || ContentLimit::from_io(e).is_some()
+                            };
+                            // A validation names its file. A comparison error does
+                            // not say which side failed: both proofs are checked
+                            // again, and an error neither explains drops the bucket.
+                            let compared = rep == id && rep != first;
+                            let (culprit, error) = if stops(&e) || !compared {
+                                (Some(id), e)
+                            } else if let Err(anchor_error) =
+                                verifier.validate(anchor_guard, &anchor, &anchor_proof)
+                            {
+                                (Some(first), anchor_error)
+                            } else if verifier.validate(guard, &p, &proof).is_err() {
+                                (Some(id), e)
+                            } else {
+                                (None, e)
+                            };
+                            let excluded = culprit.filter(|_| !stops(&error));
+                            if issue(&mut self.summary, culprit.unwrap_or(id), error)? {
+                                valid = false;
+                                break;
+                            }
+                            let Some(culprit) = excluded else {
+                                valid = false;
+                                break;
+                            };
+                            exclude.execute([unsigned(culprit)])?;
+                            if culprit == first {
+                                retry = true;
+                                break;
+                            }
+                            continue;
                         }
                     }
                     self.summary.update_content(verifier.progress());
@@ -1491,6 +1663,10 @@ impl DuplicateJob<'_, '_> {
                         sides[side] = true;
                         members += 1;
                     }
+                }
+                if retry {
+                    next = previous;
+                    continue;
                 }
                 if valid
                     && members > 1
@@ -1692,6 +1868,20 @@ trait Verification {
         proof: &Proof,
         progress: &mut dyn FnMut(DuplicateProgress),
     ) -> io::Result<[u8; 32]>;
+    /// Whether `sample` tells files apart. Injected test verifiers keep the
+    /// historical full-hash path.
+    fn samples(&self) -> bool {
+        false
+    }
+    fn sample(
+        &mut self,
+        _guard: usize,
+        _path: &Path,
+        _proof: &Proof,
+        _progress: &mut dyn FnMut(DuplicateProgress),
+    ) -> io::Result<[u8; 32]> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
     fn validate(&self, guard: usize, path: &Path, proof: &Proof) -> io::Result<()>;
     fn equal(
         &mut self,
@@ -1741,6 +1931,25 @@ impl Verification for NativeVerification<'_, '_> {
                         .encode_occurrence()
                         == evidence
             })
+    }
+    fn sample(
+        &mut self,
+        guard: usize,
+        path: &Path,
+        proof: &Proof,
+        progress: &mut dyn FnMut(DuplicateProgress),
+    ) -> io::Result<[u8; 32]> {
+        let guards = self.guards;
+        let guard = guards
+            .get(guard)
+            .copied()
+            .flatten()
+            .ok_or_else(|| io::Error::other("Chosen source is unavailable"))?;
+        self.verifier
+            .sample_with_progress(guard, path, proof, progress)
+    }
+    fn samples(&self) -> bool {
+        true
     }
     fn hash(
         &mut self,

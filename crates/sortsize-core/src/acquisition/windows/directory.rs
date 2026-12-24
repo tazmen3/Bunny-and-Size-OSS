@@ -47,6 +47,9 @@ pub(in crate::acquisition) struct Directory {
     serial: u64,
     stats: NtfsListingStats,
     observation: ScanObservation,
+    mft_rows: Vec<super::mft::Occurrence>,
+    mft_through: usize,
+    mft_volume: Option<std::sync::Arc<std::sync::Mutex<fs::File>>>,
 }
 
 pub(in crate::acquisition) struct Entry {
@@ -63,6 +66,10 @@ pub(in crate::acquisition) fn is_ntfs(root: &Path) -> bool {
     let Ok(handle) = metadata_open(root, FILE_READ_ATTRIBUTES) else {
         return false;
     };
+    handle_is_ntfs(&handle)
+}
+
+pub(super) fn handle_is_ntfs(handle: &fs::File) -> bool {
     let mut name = [0u16; 16];
     // SAFETY: live handle and writable filesystem-name buffer.
     let ok = unsafe {
@@ -95,7 +102,9 @@ impl Directory {
             return Err(io::ErrorKind::Unsupported.into());
         };
         let (handle, on_handle) = profile::measure(profile::Stage::Cursor, || {
-            let handle = if let Some(admission) = &admission {
+            let handle = if guard.scan_observation() == ScanObservation::NtfsMft {
+                super::mft::open_directory(guard, path)?
+            } else if let Some(admission) = &admission {
                 admission.open_listing()?
             } else {
                 metadata_open(path, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY)?
@@ -118,6 +127,9 @@ impl Directory {
             serial: volume_serial,
             stats: NtfsListingStats::default(),
             observation: guard.scan_observation(),
+            mft_rows: Vec::new(),
+            mft_through: 0,
+            mft_volume: None,
         };
         // Probe the information class before any result escapes, so unsupported
         // drivers, permissions or filters can fall back to the ordinary cursor.
@@ -143,6 +155,8 @@ impl Directory {
     }
 
     fn load(&mut self) -> io::Result<()> {
+        self.mft_rows.clear();
+        self.mft_through = 0;
         self.buffer.0.fill(0);
         self.stats.batch_calls += 1;
         // SAFETY: correct class, a live directory handle, and a writable
@@ -219,7 +233,27 @@ impl Directory {
             && guard.scan_observation() == ScanObservation::DirectoryListing
             && !owners
         {
-            return entry.listed_stamp(self.serial, allocation);
+            let mut stamp = entry.listed_stamp(self.serial, allocation)?;
+            if super::compression_candidate(entry.attrs, stamp.length) {
+                // A directory row cannot distinguish physical compression from
+                // allocation. Query only the matching child, using its pinned parent.
+                self.stats.relative_opens += 1;
+                if let Ok(handle) = open_relative_options(
+                    &self.handle,
+                    &name,
+                    FILE_READ_ATTRIBUTES,
+                    windows_sys::Wdk::Storage::FileSystem::FILE_OPEN_NO_RECALL,
+                ) && let Ok(fresh) = observe_file(&handle, true, false, false, None)
+                    && stamp.attachment(&fresh) == Attachment::Compatible
+                    && stamp.length == fresh.length
+                    && stamp.modified == fresh.modified
+                    && let Some(measured) = fresh.properties.windows
+                    && measured.attributes == entry.attrs
+                {
+                    stamp.properties.windows = Some(measured);
+                }
+            }
+            return Some(stamp);
         }
         let stamp = observe_with(true, allocation, owners, |rights| {
             self.stats.relative_opens += 1;
@@ -247,6 +281,115 @@ impl Directory {
             self.stats.stale_rows += 1;
         }
         Some(stamp)
+    }
+
+    pub(in crate::acquisition) fn observe_mft(
+        &mut self,
+        guard: &Guard,
+        row_entry: &ScanEntry,
+        native: &Entry,
+        allocation: bool,
+        owners: bool,
+        cancelled: &dyn Fn() -> bool,
+    ) -> io::Result<Stamp> {
+        if self.root_boundary != guard.boundary
+            || self.root_stamp.attachment(&guard.root_stamp) != Attachment::Compatible
+            || !self.path.starts_with(guard.root())
+            || row_entry.path().parent() != Some(self.path.as_path())
+            || guard.skip_internal_entry(row_entry.path())?
+        {
+            return Err(denied());
+        }
+        let name = row_entry.file_name();
+        if !owners {
+            self.prefetch_mft(guard, name, native, cancelled)?;
+            if let Some(i) = self
+                .mft_rows
+                .iter()
+                .position(|r| r.matches(name, native.id))
+            {
+                let mut stamp = self.mft_rows.swap_remove(i).stamp;
+                if !allocation {
+                    stamp.properties.allocated = crate::MetadataValue::NotCollected;
+                }
+                guard.mft.record();
+                return Ok(stamp);
+            }
+        }
+        // The metadata fallback also uses an ordinary access-checked child
+        // handle. A denied child never inherits its parent's listing rights.
+        self.validate(&guard.check_directory(&self.path)?)?;
+        let name: Vec<_> = name.encode_wide().collect();
+        let stamp = observe_with(true, allocation, owners, |rights| {
+            if cancelled() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            self.stats.relative_opens += 1;
+            open_relative_options(
+                &self.handle,
+                &name,
+                rights,
+                windows_sys::Wdk::Storage::FileSystem::FILE_OPEN_NO_RECALL,
+            )
+        })?;
+        if stamp.identity
+            != Some(LocalFileId::Windows {
+                volume_serial: self.serial,
+                file_id: native.id,
+            })
+            || stamp.directory != (native.attrs & FILE_ATTRIBUTE_DIRECTORY != 0)
+        {
+            self.stats.stale_rows += 1;
+            return Err(denied());
+        }
+        Ok(stamp)
+    }
+
+    fn prefetch_mft(
+        &mut self,
+        guard: &Guard,
+        name: &std::ffi::OsStr,
+        native: &Entry,
+        cancelled: &dyn Fn() -> bool,
+    ) -> io::Result<()> {
+        if self.offset.unwrap_or(BUFFER_SIZE) <= self.mft_through || guard.mft.unavailable() {
+            return Ok(());
+        }
+        // Recheck the directory and protected workspace before opening even the
+        // volume metadata handle. Keep the handle only for this cursor's life.
+        self.validate(&guard.check_directory(&self.path)?)?;
+        if self.mft_volume.is_none() {
+            self.mft_volume = guard.mft.volume(guard, self.serial);
+        }
+        let Some(volume) = &self.mft_volume else {
+            return Ok(());
+        };
+        let mut candidates = vec![(name.to_owned(), native.id, native.attrs)];
+        let mut offset = self.offset;
+        while candidates.len() < super::mft::BATCH_SIZE {
+            let Some(pos) = offset else { break };
+            let Some((name, entry, next)) = row(&self.buffer.0[pos..]) else {
+                break;
+            };
+            candidates.push((name, entry.id, entry.attrs));
+            offset = next.map(|delta| pos + delta);
+        }
+        self.mft_rows = guard.mft.batch(
+            volume,
+            &self.handle,
+            self.serial,
+            candidates,
+            |name| {
+                if cancelled() {
+                    return Err(io::ErrorKind::Interrupted.into());
+                }
+                Ok(!guard.skip_internal_entry(&self.path.join(name))?)
+            },
+            cancelled,
+        )?;
+        self.mft_through = offset.unwrap_or(BUFFER_SIZE);
+        self.validate(&guard.check_directory(&self.path)?)?;
+        Ok(())
     }
 }
 
@@ -282,6 +425,10 @@ impl Entry {
                     accuracy: ValueAccuracy::Exact,
                 }),
                 owner: crate::EntryOwner::not_collected(),
+                windows: Some(WindowsFileProperties {
+                    attributes: self.attrs,
+                    compressed_bytes: None,
+                }),
             },
             identity: Some(LocalFileId::Windows {
                 volume_serial: serial,
@@ -353,6 +500,40 @@ fn row(bytes: &[u8]) -> Option<(OsString, Entry, Option<usize>)> {
 }
 
 pub(super) fn open_relative(parent: &fs::File, name: &[u16], rights: u32) -> io::Result<fs::File> {
+    open_relative_options(parent, name, rights, FILE_OPEN_FOR_BACKUP_INTENT)
+}
+
+pub(super) fn open_relative_options(
+    parent: &fs::File,
+    name: &[u16],
+    rights: u32,
+    options: u32,
+) -> io::Result<fs::File> {
+    nt_open(parent.as_raw_handle(), name, rights, options)
+}
+
+pub(super) fn nt_open(
+    parent: windows_sys::Win32::Foundation::HANDLE,
+    name: &[u16],
+    rights: u32,
+    options: u32,
+) -> io::Result<fs::File> {
+    nt_open_with_share(
+        parent,
+        name,
+        rights,
+        options,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    )
+}
+
+pub(super) fn nt_open_with_share(
+    parent: windows_sys::Win32::Foundation::HANDLE,
+    name: &[u16],
+    rights: u32,
+    options: u32,
+    share: u32,
+) -> io::Result<fs::File> {
     let bytes = u16::try_from(size_of_val(name))
         .map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
     let name = UNICODE_STRING {
@@ -362,7 +543,7 @@ pub(super) fn open_relative(parent: &fs::File, name: &[u16], rights: u32) -> io:
     };
     let object = OBJECT_ATTRIBUTES {
         Length: size_of::<OBJECT_ATTRIBUTES>() as u32,
-        RootDirectory: parent.as_raw_handle(),
+        RootDirectory: parent,
         ObjectName: &name,
         Attributes: OBJ_DONT_REPARSE,
         SecurityDescriptor: null(),
@@ -379,8 +560,8 @@ pub(super) fn open_relative(parent: &fs::File, name: &[u16], rights: u32) -> io:
             rights | SYNCHRONIZE,
             &object,
             &mut status,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-            FILE_OPEN_REPARSE_POINT | FILE_OPEN_FOR_BACKUP_INTENT | FILE_SYNCHRONOUS_IO_NONALERT,
+            share,
+            FILE_OPEN_REPARSE_POINT | options | FILE_SYNCHRONOUS_IO_NONALERT,
         )
     };
     if result < 0 {

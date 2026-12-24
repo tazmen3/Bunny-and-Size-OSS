@@ -188,6 +188,16 @@ fn shared_query_preserves_all_consumers_and_unknown_precedence() {
             max_bytes: Some(u64::MAX),
             ..Default::default()
         },
+        // ADR 0096: a criteria expression alone must not take the SQL
+        // shortcut, which would ignore it. Names of six units or more match.
+        SearchQuery {
+            criteria: Some(sortsize_core::criteria::Expr::PathLength(
+                sortsize_core::criteria::LengthBound {
+                    min: certified.root.as_os_str().len() as u64 + 7,
+                },
+            )),
+            ..Default::default()
+        },
     ];
     for (index, search) in searches.into_iter().enumerate() {
         let expected = source

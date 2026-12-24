@@ -42,6 +42,7 @@ pub(super) fn observe_file(
     let identity = handle_identity(file, length, directory)?;
     let mut properties = NodeProperties::default();
     if detailed {
+        properties.windows = Some(windows_properties(file, info.FileAttributes, length));
         if allocation && !directory {
             properties.allocated = allocation_value(
                 FILE_STANDARD_INFO {

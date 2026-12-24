@@ -3,7 +3,7 @@ use crate::scheduler::{Session, State};
 use sortsize_core::acquisition::Policy;
 use std::{collections::HashSet, fs};
 
-static TEST: Mutex<()> = Mutex::new(());
+use super::CONTENT_TESTS as TEST;
 const DISK: u64 = 32 * 1024 * 1024;
 
 fn acquire(root: &Path, scratch: &Path, id: u128) -> Session {
@@ -1530,6 +1530,10 @@ fn residual_file_location_references_the_covered_folder_without_recounting_it() 
     assert_eq!(job.summary().folder_groups, 1, "{:?}", job.summary());
     let folder = job.folder_groups(None).unwrap().remove(0);
     assert_eq!(folder.files, 1);
+    // RC4: the shown number is the position, not the internal identifier.
+    assert_eq!(job.folder_group_number(folder.id).unwrap(), Some(1));
+    assert_eq!(job.folder_group_number(folder.id + 1).unwrap(), None);
+    assert_eq!(job.folder_group_number(u64::MAX).unwrap(), None);
     assert_eq!(job.summary().folder_files, 1);
     let files = job.file_page(None, false).unwrap();
     assert_eq!(files.rows.len(), 1);
@@ -1760,4 +1764,271 @@ fn abc_explicit_mode_is_required_and_content_budget_remains_global() {
     assert!(ab_job.summary().complete);
     assert_eq!(ab_job.summary().files_hashed, 2);
     assert_eq!(ab_job.groups(None).unwrap()[0].paths, 2);
+}
+
+/// Fault injected at the first content comparison, after every file was hashed.
+#[derive(Clone, Copy, PartialEq)]
+enum CompareFault {
+    /// Remove a source-A member: only that file is left out.
+    RemoveMember,
+    /// Remove the anchor: the bucket is compared again without it.
+    RemoveAnchor,
+    /// Fail with both files intact: no file can be blamed, the bucket drops.
+    Unattributed,
+}
+
+fn verify_with_compare_fault(fault: CompareFault, id: u128) -> (Summary, Vec<u64>) {
+    struct Faulty<'a, 'b> {
+        native: NativeVerification<'a, 'b>,
+        fault: Option<CompareFault>,
+    }
+    impl Verification for Faulty<'_, '_> {
+        fn observe(
+            &self,
+            guard: usize,
+            path: &Path,
+            length: u64,
+            modified: Option<SystemTime>,
+        ) -> io::Result<Proof> {
+            self.native.observe(guard, path, length, modified)
+        }
+        fn hash(
+            &mut self,
+            guard: usize,
+            path: &Path,
+            proof: &Proof,
+            progress: &mut dyn FnMut(DuplicateProgress),
+        ) -> io::Result<[u8; 32]> {
+            self.native.hash(guard, path, proof, progress)
+        }
+        fn validate(&self, guard: usize, path: &Path, proof: &Proof) -> io::Result<()> {
+            self.native.validate(guard, path, proof)
+        }
+        fn equal(
+            &mut self,
+            a: (usize, &Path, &Proof),
+            b: (usize, &Path, &Proof),
+            expected_hash: &[u8; 32],
+            progress: &mut dyn FnMut(DuplicateProgress),
+        ) -> io::Result<bool> {
+            match self.fault {
+                Some(CompareFault::RemoveMember) if b.0 == 0 => fs::remove_file(b.1).unwrap(),
+                Some(CompareFault::RemoveAnchor) => fs::remove_file(a.1).unwrap(),
+                Some(CompareFault::Unattributed) => {
+                    self.fault = None;
+                    return Err(io::Error::other("injected unattributed read failure"));
+                }
+                _ => return self.native.equal(a, b, expected_hash, progress),
+            }
+            self.fault = None;
+            self.native.equal(a, b, expected_hash, progress)
+        }
+        fn progress(&self) -> sortsize_core::duplicates::DuplicateProgress {
+            self.native.progress()
+        }
+    }
+    let t = tempfile::tempdir().unwrap();
+    let (a, b) = roots(t.path());
+    for path in [a.join("first"), a.join("second"), b.join("copy")] {
+        fs::write(path, b"same content").unwrap();
+    }
+    let sa = acquire(&a, t.path(), id);
+    let sb = acquire(&b, t.path(), id + 1);
+    let qa = query(&sa, &a, t.path());
+    let qb = query(&sb, &b, t.path());
+    let mut job = ab(&qa, &qb, t.path());
+    let cancel = CancellationToken::default();
+    let scoped_guards = guards(&job);
+    let mut verifier = Faulty {
+        native: NativeVerification {
+            verifier: Verifier::new(Default::default(), &cancel),
+            guards: &scoped_guards.iter().map(Some).collect::<Vec<_>>(),
+        },
+        fault: Some(fault),
+    };
+    job.verify_with(&mut verifier, &cancel).unwrap();
+    let errors = job.scope_errors().unwrap();
+    (job.summary().clone(), errors)
+}
+
+#[test]
+fn one_failed_member_is_left_out_and_the_rest_still_forms_the_group() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, errors) = verify_with_compare_fault(CompareFault::RemoveMember, 461);
+    assert_eq!(summary.groups, 1, "{summary:?}");
+    assert_eq!(summary.independent_members, 2);
+    assert_eq!(summary.errors, 1);
+    assert_eq!(errors, vec![1, 0]);
+    assert!(
+        !summary.complete,
+        "a left-out file keeps the result partial"
+    );
+}
+
+#[test]
+fn failed_anchor_is_left_out_and_the_bucket_is_compared_again() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, errors) = verify_with_compare_fault(CompareFault::RemoveAnchor, 463);
+    assert_eq!(summary.groups, 1, "{summary:?}");
+    assert_eq!(summary.independent_members, 2);
+    assert_eq!(summary.errors, 1);
+    assert_eq!(errors.iter().sum::<u64>(), 1);
+    assert!(!summary.complete);
+}
+
+#[test]
+fn comparison_failure_without_a_culprit_still_drops_the_bucket() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, _) = verify_with_compare_fault(CompareFault::Unattributed, 465);
+    assert_eq!(summary.groups, 0, "{summary:?}");
+    assert_eq!(summary.errors, 1);
+    assert!(!summary.complete);
+}
+
+const LARGE: usize = 2 * 1024 * 1024;
+const SAMPLE_READ: u128 = 2 * 16 * 1024;
+
+fn large(first: u8, middle: u8) -> Vec<u8> {
+    let mut bytes = vec![1; LARGE];
+    bytes[0] = first;
+    bytes[LARGE / 2] = middle;
+    bytes
+}
+
+/// Source A holds `first`; source B holds the other files. The sample of a
+/// file named `fail` is refused, every other operation is native.
+fn verify_large(
+    first: Vec<u8>,
+    others: &[(&str, Vec<u8>)],
+    fail: &str,
+    id: u128,
+) -> (Summary, u64) {
+    struct FailSample<'a, 'b, 'c> {
+        native: NativeVerification<'a, 'b>,
+        fail: &'c str,
+    }
+    impl Verification for FailSample<'_, '_, '_> {
+        fn observe(
+            &self,
+            guard: usize,
+            path: &Path,
+            length: u64,
+            modified: Option<SystemTime>,
+        ) -> io::Result<Proof> {
+            self.native.observe(guard, path, length, modified)
+        }
+        fn samples(&self) -> bool {
+            true
+        }
+        fn sample(
+            &mut self,
+            guard: usize,
+            path: &Path,
+            proof: &Proof,
+            progress: &mut dyn FnMut(DuplicateProgress),
+        ) -> io::Result<[u8; 32]> {
+            if path.file_name().is_some_and(|name| name == self.fail) {
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "injected"));
+            }
+            self.native.sample(guard, path, proof, progress)
+        }
+        fn hash(
+            &mut self,
+            guard: usize,
+            path: &Path,
+            proof: &Proof,
+            progress: &mut dyn FnMut(DuplicateProgress),
+        ) -> io::Result<[u8; 32]> {
+            self.native.hash(guard, path, proof, progress)
+        }
+        fn validate(&self, guard: usize, path: &Path, proof: &Proof) -> io::Result<()> {
+            self.native.validate(guard, path, proof)
+        }
+        fn equal(
+            &mut self,
+            a: (usize, &Path, &Proof),
+            b: (usize, &Path, &Proof),
+            expected_hash: &[u8; 32],
+            progress: &mut dyn FnMut(DuplicateProgress),
+        ) -> io::Result<bool> {
+            self.native.equal(a, b, expected_hash, progress)
+        }
+        fn progress(&self) -> sortsize_core::duplicates::DuplicateProgress {
+            self.native.progress()
+        }
+    }
+    let t = tempfile::tempdir().unwrap();
+    let (a, b) = roots(t.path());
+    fs::write(a.join("first"), first).unwrap();
+    for (name, bytes) in others {
+        fs::write(b.join(name), bytes).unwrap();
+    }
+    let sa = acquire(&a, t.path(), id);
+    let sb = acquire(&b, t.path(), id + 1);
+    let qa = query(&sa, &a, t.path());
+    let qb = query(&sb, &b, t.path());
+    let mut job = ab(&qa, &qb, t.path());
+    let cancel = CancellationToken::default();
+    let scoped_guards = guards(&job);
+    let mut verifier = FailSample {
+        native: NativeVerification {
+            verifier: Verifier::new(Default::default(), &cancel),
+            guards: &scoped_guards.iter().map(Some).collect::<Vec<_>>(),
+        },
+        fail,
+    };
+    job.verify_with(&mut verifier, &cancel).unwrap();
+    let unverified = job.count_unverified_files().unwrap();
+    (job.summary().clone(), unverified)
+}
+
+#[test]
+fn large_files_with_distinct_samples_are_never_read_whole() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, unverified) = verify_large(large(1, 1), &[("other", large(2, 1))], "", 471);
+    assert_eq!(summary.groups, 0);
+    assert_eq!(summary.files_hashed, 0, "{summary:?}");
+    assert_eq!(summary.bytes_read, 2 * SAMPLE_READ);
+    assert_eq!(summary.errors, 0);
+    assert!(summary.complete);
+    assert_eq!(unverified, 0, "a distinct sample classifies the file");
+}
+
+#[test]
+fn equal_samples_still_need_the_full_hash_and_comparison() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, unverified) = verify_large(
+        large(1, 1),
+        &[("middle", large(1, 2)), ("copy", large(1, 1))],
+        "",
+        473,
+    );
+    assert_eq!(summary.groups, 1, "{summary:?}");
+    assert_eq!(summary.independent_members, 2);
+    assert_eq!(summary.files_hashed, 3);
+    assert_eq!(
+        summary.bytes_read,
+        3 * SAMPLE_READ + 3 * LARGE as u128 + 2 * LARGE as u128
+    );
+    assert!(summary.complete);
+    assert_eq!(unverified, 0);
+}
+
+#[test]
+fn failed_sample_is_recorded_once_and_keeps_its_bucket_unverified() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let (summary, unverified) = verify_large(
+        large(1, 1),
+        &[("refused", large(1, 1)), ("copy", large(1, 1))],
+        "refused",
+        475,
+    );
+    assert_eq!(summary.groups, 1, "{summary:?}");
+    assert_eq!(summary.errors, 1);
+    assert_eq!(
+        summary.files_hashed, 2,
+        "the refused file is not read again"
+    );
+    assert!(!summary.complete);
+    assert_eq!(unverified, 1);
 }

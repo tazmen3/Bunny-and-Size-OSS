@@ -72,13 +72,11 @@ fn substituted_anchor_or_owner_and_anchor_symlinks_are_preserved() {
     assert!(acquire(&p, true, false).is_err());
     assert!(validate_anchor(&anchor).is_err());
     std::fs::remove_file(&anchor).unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(p.join("owner.lock"), &anchor).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(p.join("owner.lock"), &anchor).unwrap();
-    assert!(acquire(&p, false, false).is_err());
-    assert!(std::fs::symlink_metadata(&anchor).unwrap().is_symlink());
-    std::fs::remove_file(&anchor).unwrap();
+    if crate::test_file_symlink(&p.join("owner.lock"), &anchor, "owner anchor symlink") {
+        assert!(acquire(&p, false, false).is_err());
+        assert!(std::fs::symlink_metadata(&anchor).unwrap().is_symlink());
+        std::fs::remove_file(&anchor).unwrap();
+    }
     let initial = acquire(&p, false, false).unwrap();
     install(&p, &initial).unwrap();
     drop(initial);

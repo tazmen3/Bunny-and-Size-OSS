@@ -1,0 +1,870 @@
+import { AboutSlint, ComboBox, LineEdit, ListView, Palette, ScrollView } from "std-widgets.slint";
+
+export struct TabletRow {
+    key: string,
+    title: string,
+    subtitle: string,
+    value: string,
+    kind: string,
+}
+
+// ADR 0096, tranche 4b: one condition of the folder search. Fields: name
+// contains, extensions, minimum and maximum bytes, modified at least and at
+// most so many days before the measurement.
+export struct TabletCondition {
+    field: int,
+    value: string,
+    except: bool,
+}
+
+export struct TabletTile {
+    key: string,
+    title: string,
+    value: string,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// The tablet has its own layout, but shares Bunny and Size's artwork and Slint
+// controls. Color is supplementary to the labels and selected tab state.
+global TabletTheme {
+    in property <bool> dark;
+    out property <color> canvas: dark ? #131d19 : #f1f5ef;
+    out property <color> surface: dark ? #1c2924 : #ffffff;
+    out property <color> alternate: dark ? #25352e : #e9f0e9;
+    out property <color> ink: dark ? #edf5ef : #172d25;
+    out property <color> quiet: dark ? #b7c9bd : #496456;
+    out property <color> rule: dark ? #42584b : #d1dfd4;
+    out property <color> accent: dark ? #c3e9b5 : #205747;
+    out property <color> on-accent: dark ? #1c3220 : #ffffff;
+    out property <color> active: dark ? #354d3d : #d9e8d8;
+    out property <color> hero: dark ? #203d32 : #153e33;
+    out property <color> hero-ink: #f0f8ef;
+    out property <color> hero-quiet: #c4decb;
+    out property <color> focus: dark ? #e4d897 : #2b6555;
+}
+
+component TabletAction inherits Rectangle {
+    in property <string> label;
+    in property <string> speak: root.label;
+    in property <bool> available: true;
+    in property <bool> selected;
+    in property <bool> emphasized;
+    in property <bool> inverse;
+    callback activated();
+    min-height: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    border-width: keys.has-focus ? 2px : 1px;
+    border-color: keys.has-focus ? (root.inverse ? TabletTheme.hero-ink : TabletTheme.focus)
+                                  : root.inverse ? #729985 : TabletTheme.rule;
+    background: !root.available ? (root.inverse ? #294e40 : TabletTheme.alternate)
+        : root.emphasized ? (root.inverse ? #d6efca : TabletTheme.accent)
+        : root.selected || touch.pressed ? TabletTheme.active
+        : root.inverse ? #275546 : TabletTheme.surface;
+    opacity: root.available ? 1 : 0.72;
+    accessible-role: button;
+    accessible-enabled: root.available;
+    accessible-label: root.speak;
+    accessible-action-default => { if root.available { root.activated(); } }
+    forward-focus: keys;
+    Text {
+        x: 8px; width: root.width - 16px; height: parent.height;
+        text: root.label;
+        color: root.emphasized && root.available ? (root.inverse ? #183527 : TabletTheme.on-accent)
+            : root.inverse ? TabletTheme.hero-ink : TabletTheme.ink;
+        font-size: 15px; font-weight: root.selected || root.emphasized ? 700 : 550;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        accessible-role: none;
+    }
+    keys := FocusScope {
+        width: 100%; height: 100%; enabled: root.available;
+        key-pressed(event) => {
+            if root.available && (event.text == Key.Return || event.text == Key.Space) {
+                root.activated(); return accept;
+            }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.available;
+        clicked => { keys.focus(); root.activated(); }
+    }
+}
+
+export struct TabletVolume {
+    id: string,
+    title: string,
+    detail: string,
+    capacity: string,
+    free: string,
+    selected: bool,
+}
+
+component TabletVolumeShortcut inherits TabletAction {
+    in property <TabletVolume> volume;
+    in property <bool> compact;
+    label: "";
+    speak: root.volume.title + " · " + root.volume.detail
+        + (root.volume.capacity == "" ? "" : " · " + root.volume.capacity + " · " + root.volume.free);
+    selected: root.volume.selected;
+    height: root.compact || root.volume.capacity == "" ? 54px : 90px;
+    VerticalLayout {
+        padding-left: 10px; padding-right: 10px; spacing: 2px;
+        alignment: center;
+        Text {
+            text: root.volume.title; color: TabletTheme.ink;
+            font-size: 15px; font-weight: 650; overflow: elide;
+            accessible-role: none;
+        }
+        Text {
+            text: root.volume.detail; color: TabletTheme.quiet;
+            font-size: 12px; overflow: elide; accessible-role: none;
+        }
+        if !root.compact && root.volume.capacity != "": Text {
+            text: root.volume.capacity; color: TabletTheme.quiet;
+            font-size: 12px; overflow: elide; accessible-role: none;
+        }
+        if !root.compact && root.volume.free != "": Text {
+            text: root.volume.free; color: TabletTheme.quiet;
+            font-size: 12px; overflow: elide; accessible-role: none;
+        }
+    }
+}
+
+component TabletListRow inherits Rectangle {
+    in property <TabletRow> entry-data;
+    in property <bool> french;
+    callback activated(string);
+    height: 64px;
+    width: 100%;
+    private property <bool> directory: root.entry-data.kind == "folder" || root.entry-data.kind == "directory";
+    private property <bool> saved: root.entry-data.kind == "history" || root.entry-data.kind == "snapshot";
+    private property <bool> actionable: root.entry-data.key != "";
+    background: touch.pressed ? TabletTheme.active : TabletTheme.surface;
+    accessible-role: button;
+    accessible-enabled: root.actionable;
+    accessible-label: (root.directory ? (root.french ? "Ouvrir le dossier " : "Open folder ") : "")
+        + root.entry-data.title + (root.entry-data.subtitle != "" ? ", " + root.entry-data.subtitle : "")
+        + (root.entry-data.value != "" ? ", " + root.entry-data.value : "");
+    accessible-action-default => { if root.actionable { root.activated(root.entry-data.key); } }
+    forward-focus: keys;
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Rectangle {
+                width: 38px; height: 38px; border-radius: 10px;
+                background: root.directory ? TabletTheme.active : TabletTheme.alternate;
+                // The folder shape is assembled from rectangles so no symbol
+                // depends on a device font or looks like an editable checkbox.
+                if root.directory: Rectangle {
+                    x: 8px; y: 12px; width: 11px; height: 6px;
+                    border-radius: 2px; background: TabletTheme.accent;
+                }
+                if root.directory: Rectangle {
+                    x: 8px; y: 16px; width: 22px; height: 12px;
+                    border-radius: 2px; background: TabletTheme.accent;
+                }
+                if !root.directory: Rectangle {
+                    x: root.saved ? 9px : 12px; y: 10px;
+                    width: root.saved ? 21px : 15px; height: 19px;
+                    border-radius: 2px; border-width: 1.5px; border-color: TabletTheme.quiet;
+                    Rectangle { x: 3px; y: 5px; width: parent.width - 6px; height: 1px; background: TabletTheme.quiet; }
+                    Rectangle { x: 3px; y: 9px; width: parent.width - 6px; height: 1px; background: TabletTheme.quiet; }
+                }
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            alignment: center; spacing: 2px; horizontal-stretch: 1; min-width: 0px;
+            Text {
+                text: root.entry-data.title; color: TabletTheme.ink;
+                font-size: 16px; font-weight: 650; overflow: elide;
+                accessible-role: none;
+            }
+            if root.entry-data.subtitle != "": Text {
+                text: root.entry-data.subtitle; color: TabletTheme.quiet;
+                font-size: 13px; overflow: elide; accessible-role: none;
+            }
+        }
+        if root.entry-data.value != "": Text {
+            text: root.entry-data.value; color: TabletTheme.ink;
+            width: min(174px, root.width * 0.3); font-size: 15px; font-weight: 600;
+            horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+            accessible-role: none;
+        }
+        if root.directory || root.saved: Text {
+            text: "›"; color: TabletTheme.quiet; width: 10px;
+            font-size: 23px; vertical-alignment: center; accessible-role: none;
+        }
+    }
+    Rectangle {
+        y: parent.height - self.height;
+        x: 12px; width: parent.width - 24px; height: keys.has-focus ? 2px : 1px;
+        background: keys.has-focus ? TabletTheme.focus : TabletTheme.rule;
+    }
+    keys := FocusScope {
+        width: 100%; height: 100%; enabled: root.actionable;
+        key-pressed(event) => {
+            if root.actionable && (event.text == Key.Return || event.text == Key.Space) {
+                root.activated(root.entry-data.key); return accept;
+            }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.actionable;
+        clicked => { keys.focus(); root.activated(root.entry-data.key); }
+    }
+}
+
+component TabletMapTile inherits Rectangle {
+    in property <TabletTile> tile;
+    in property <color> fill;
+    callback activated(string);
+    clip: true;
+    border-radius: 7px;
+    border-width: keys.has-focus ? 2px : 0px;
+    border-color: #ffffaa;
+    background: root.fill;
+    accessible-role: button;
+    accessible-enabled: root.tile.key != "";
+    accessible-label: root.tile.title + ", " + root.tile.value;
+    accessible-action-default => { if root.tile.key != "" { root.activated(root.tile.key); } }
+    forward-focus: keys;
+    if root.width >= 56px && root.height >= 34px: Text {
+        x: 8px; y: 6px; width: root.width - 16px; height: 22px;
+        text: root.tile.title; color: white; font-size: 15px; font-weight: 700;
+        overflow: elide; accessible-role: none;
+    }
+    if root.width >= 64px && root.height >= 58px: Text {
+        x: 8px; y: 30px; width: root.width - 16px; height: 20px;
+        text: root.tile.value; color: #eef4ed; font-size: 13px;
+        overflow: elide; accessible-role: none;
+    }
+    keys := FocusScope {
+        width: 100%; height: 100%; enabled: root.tile.key != "";
+        key-pressed(event) => {
+            if root.tile.key != "" && (event.text == Key.Return || event.text == Key.Space) {
+                root.activated(root.tile.key); return accept;
+            }
+            return reject;
+        }
+    }
+    TouchArea {
+        enabled: root.tile.key != "" && root.width >= 48px && root.height >= 48px;
+        clicked => { keys.focus(); root.activated(root.tile.key); }
+    }
+}
+
+export component TabletWindow inherits Window {
+    title: "Bunny and Size";
+    icon: @image-url("../../../assets/branding/icons/bunny-and-size-256.png");
+    preferred-width: 1060px;
+    preferred-height: 760px;
+    min-width: 310px;
+    min-height: 290px;
+    background: root.dark-mode ? #131d19 : #f1f5ef;
+    default-font-size: 16px;
+
+    in-out property <bool> dark-mode;
+    in-out property <bool> french;
+    in-out property <int> active-view;
+    in property <length> safe-left: 0px;
+    in property <length> safe-top: 0px;
+    in property <length> safe-right: 0px;
+    in property <length> safe-bottom: 0px;
+    in-out property <string> source-title;
+    in-out property <string> location-title;
+    in-out property <string> summary;
+    in-out property <string> status-text;
+    in-out property <string> progress-text;
+    in-out property <[TabletRow]> rows;
+    in-out property <[TabletTile]> tiles;
+    in property <[TabletVolume]> volumes;
+    in-out property <bool> busy;
+    in-out property <bool> has-source;
+    in-out property <bool> has-inventory;
+    in-out property <bool> can-go-up;
+    in-out property <bool> can-page-back;
+    in-out property <bool> can-page-forward;
+    in-out property <string> page-label;
+    in-out property <string> filter-text;
+    in-out property <[TabletCondition]> conditions;
+    in-out property <int> conditions-combine;
+    in-out property <bool> conditions-open;
+    in property <bool> conditions-active;
+    in-out property <string> reference-title;
+    in-out property <string> product-version;
+    in-out property <string> license-notice;
+    in-out property <string> license-text;
+
+    callback choose-source();
+    callback scan-volume(string);
+    callback start-scan();
+    callback cancel-scan();
+    callback select-view(int);
+    callback open-row(string);
+    callback go-up();
+    callback change-page(bool);
+    callback filter-changed(string);
+    callback add-condition();
+    callback remove-condition(int);
+    callback toggle-except(int);
+    callback apply-conditions();
+    callback clear-conditions();
+    callback start-duplicates();
+    callback save-inventory();
+    callback export-inventory();
+    callback compare-inventory();
+    callback preferences-changed(bool, bool);
+
+    private property <length> content-width: max(0px, root.width - root.safe-left - root.safe-right);
+    private property <length> content-height: max(0px, root.height - root.safe-top - root.safe-bottom);
+    private property <bool> wide: root.content-width >= 780px || (root.content-width >= 560px && root.content-width > root.content-height * 1.25);
+    private property <bool> compressed: root.content-height < 500px;
+    private property <bool> show-about;
+    private property <bool> show-full-license;
+    private property <length> gutter: root.wide ? 24px : 12px;
+    private property <[string]> titles: root.french
+        ? ["Dossiers", "Plus gros", "Types", "Doublons", "Historique", "Comparer", "Carte"]
+        : ["Folders", "Largest", "Types", "Duplicates", "History", "Compare", "Map"];
+
+    private property <[color]> tile-palette: [#295747, #2e5672, #594671, #754540, #6e512f, #395c58];
+
+    function sync-theme() {
+        TabletTheme.dark = root.dark-mode;
+        Palette.color-scheme = root.dark-mode ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { root.sync-theme(); }
+    changed dark-mode => { root.sync-theme(); }
+
+    function navigate(view: int) {
+        if root.active-view != view { root.active-view = view; root.select-view(view); }
+    }
+
+    function view-heading() -> string {
+        if root.active-view == 1 { return root.french ? "Fichiers les plus volumineux" : "Largest files"; }
+        if root.active-view == 2 { return root.french ? "Occupation par type" : "Usage by file type"; }
+        if root.active-view == 3 { return root.french ? "Doublons vérifiés" : "Verified duplicates"; }
+        if root.active-view == 4 { return root.french ? "Inventaires enregistrés" : "Saved inventories"; }
+        if root.active-view == 5 { return root.french ? "Comparaison d’inventaires" : "Inventory comparison"; }
+        if root.active-view == 6 {
+            if !root.has-inventory { return root.french ? "Carte du dossier analysé" : "Scanned folder map"; }
+            return (root.french ? "Carte du dossier · " : "Folder map · ")
+                + (root.location-title != "" ? root.location-title : root.source-title);
+        }
+        return root.location-title != "" ? root.location-title : root.titles[0];
+    }
+
+    function empty-message() -> string {
+        if root.busy { return root.french ? "Traitement en cours…" : "Working…"; }
+        if root.active-view == 4 { return root.french ? "Aucun inventaire enregistré." : "No saved inventories."; }
+        if root.active-view == 5 {
+            return root.french ? "Ouvrez deux inventaires de la même source, ou réanalysez le dossier."
+                : "Open two inventories from the same source, or scan the folder again.";
+        }
+        if !root.has-inventory {
+            return root.has-source
+                ? (root.french ? "Lancez l’analyse du dossier affiché." : "Scan the folder shown above.")
+                : (root.french ? "Autorisez un dossier pour lancer sa première analyse." : "Grant access to a folder to run its first scan.");
+        }
+        if root.active-view == 6 { return root.french ? "Aucune taille connue à cartographier." : "There are no known sizes to map."; }
+        if root.active-view == 3 && root.filter-text == "" {
+            return root.french ? "Vérifiez les fichiers de mêmes tailles pour rechercher les doublons." : "Verify same-sized files to check for duplicates.";
+        }
+        return root.french ? "Aucun résultat à afficher." : "No results to display.";
+    }
+
+    Rectangle { width: 100%; height: 100%; background: TabletTheme.canvas; }
+
+    // Keep only one native Window. About, selection and navigation work on an
+    // Android surface that may be resized or recreated during rotation.
+    if !root.show-about: VerticalLayout {
+        x: root.safe-left; y: root.safe-top;
+        width: root.content-width; height: root.content-height;
+        padding-left: root.gutter; padding-right: root.gutter;
+        padding-top: root.compressed ? 6px : 16px; padding-bottom: 10px;
+        spacing: root.compressed ? 6px : 12px;
+
+        HorizontalLayout {
+            min-height: 48px; vertical-stretch: 0; spacing: 8px;
+            Image {
+                source: @image-url("../../../assets/branding/icons/bunny-and-size-256.png");
+                width: root.wide ? 46px : 38px; height: self.width;
+                image-fit: contain; accessible-role: none;
+            }
+            Text {
+                text: "Bunny and Size"; color: TabletTheme.ink;
+                font-size: root.wide ? 29px : root.content-width < 430px ? 17px : 21px;
+                font-weight: 750;
+                horizontal-stretch: 1; min-width: 0px;
+                vertical-alignment: center; overflow: elide;
+            }
+            TabletAction {
+                width: root.wide ? 110px : 48px;
+                label: root.wide ? (root.french ? "À propos" : "About") : "ⓘ";
+                speak: root.french ? "À propos de Bunny and Size" : "About Bunny and Size";
+                activated => { root.show-about = true; }
+            }
+            TabletAction {
+                width: root.wide ? 96px : 48px;
+                label: root.wide ? (root.dark-mode ? (root.french ? "Clair" : "Light") : (root.french ? "Sombre" : "Dark")) : "";
+                speak: root.dark-mode ? (root.french ? "Activer le thème clair" : "Use the light theme")
+                    : (root.french ? "Activer le thème sombre" : "Use the dark theme");
+                activated => { root.dark-mode = !root.dark-mode; root.preferences-changed(root.dark-mode, root.french); }
+                // Drawn, not typed: the Android fonts lack the crescent
+                // moon, which showed as an empty box.
+                if !root.wide: Path {
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                    width: 22px; height: 22px; viewbox-width: 24; viewbox-height: 24;
+                    accessible-role: none;
+                    fill: TabletTheme.ink; stroke: TabletTheme.ink; stroke-width: 2px;
+                    commands: root.dark-mode
+                        ? "M 16 12 A 4 4 0 1 1 8 12 A 4 4 0 1 1 16 12 Z M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12 M 4.9 4.9 L 7 7 M 17 17 L 19.1 19.1 M 4.9 19.1 L 7 17 M 17 7 L 19.1 4.9"
+                        : "M 20 14.5 A 8.5 8.5 0 1 1 9.5 4 A 8 8 0 0 0 20 14.5 Z";
+                }
+            }
+            TabletAction {
+                width: 48px; label: root.french ? "EN" : "FR";
+                speak: root.french ? "Switch to English" : "Passer en français";
+                activated => { root.french = !root.french; root.preferences-changed(root.dark-mode, root.french); }
+            }
+        }
+
+        if !root.wide && !root.compressed: VerticalLayout {
+            spacing: 5px; vertical-stretch: 0;
+            HorizontalLayout {
+                spacing: 5px;
+                for i in [0, 6, 1, 2]: TabletAction {
+                    horizontal-stretch: 1;
+                    label: root.titles[i]; selected: root.active-view == i;
+                    activated => { root.navigate(i); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 5px;
+                for i in [3, 4, 5]: TabletAction {
+                    horizontal-stretch: 1;
+                    label: root.titles[i]; selected: root.active-view == i;
+                    activated => { root.navigate(i); }
+                }
+            }
+        }
+
+        if !root.wide && root.compressed: ScrollView {
+            height: 60px; vertical-stretch: 0;
+            mouse-drag-pan-enabled: true;
+            content-width: max(self.visible-width, 716px);
+            content-height: 48px;
+            HorizontalLayout {
+                width: parent.content-width; height: 48px; spacing: 5px;
+                for i in [0, 6, 1, 2, 3, 4, 5]: TabletAction {
+                    min-width: 98px; horizontal-stretch: 1;
+                    label: root.titles[i]; selected: root.active-view == i;
+                    activated => { root.navigate(i); }
+                }
+            }
+        }
+
+        if !root.wide && root.volumes.length > 0: ScrollView {
+            height: 56px; vertical-stretch: 0;
+            mouse-drag-pan-enabled: true;
+            content-width: max(self.visible-width, root.volumes.length * 164px);
+            content-height: 54px;
+            HorizontalLayout {
+                width: parent.content-width; height: 54px; spacing: 6px;
+                for volume in root.volumes: TabletVolumeShortcut {
+                    volume: volume; compact: true; available: !root.busy;
+                    min-width: 154px; horizontal-stretch: 1;
+                    activated => { root.scan-volume(volume.id); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 16px; vertical-stretch: 1;
+            if root.wide: Rectangle {
+                width: min(226px, root.content-width * 0.23); border-radius: 18px;
+                background: TabletTheme.surface; border-width: 1px; border-color: TabletTheme.rule;
+                ScrollView {
+                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                    mouse-drag-pan-enabled: true;
+                    VerticalLayout {
+                        padding: 9px; spacing: 7px; min-height: parent.visible-height;
+                        for i in [0, 6, 1, 2, 3, 4, 5]: TabletAction {
+                            vertical-stretch: 0;
+                            label: root.titles[i]; selected: root.active-view == i;
+                            activated => { root.navigate(i); }
+                        }
+                        if root.volumes.length > 0: Rectangle { vertical-stretch: 1; min-height: 8px; }
+                        if root.volumes.length > 0: Text {
+                            text: root.french ? "Disques" : "Storage volumes";
+                            color: TabletTheme.quiet; font-size: 13px;
+                            font-weight: 650; vertical-stretch: 0;
+                        }
+                        for volume in root.volumes: TabletVolumeShortcut {
+                            volume: volume; available: !root.busy; vertical-stretch: 0;
+                            activated => { root.scan-volume(volume.id); }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                min-width: 0px; horizontal-stretch: 1; spacing: root.compressed ? 6px : 10px;
+                if !root.compressed || root.wide || root.busy || !root.has-inventory: Rectangle {
+                    border-radius: 18px; background: TabletTheme.hero;
+                    vertical-stretch: 0;
+                    VerticalLayout {
+                        padding: root.compressed ? 8px : 14px; spacing: 7px;
+                        if !root.compressed: HorizontalLayout {
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1; min-width: 0px; spacing: 3px;
+                                Text {
+                                    text: root.source-title != "" ? root.source-title : (root.french ? "Aucun dossier sélectionné" : "No folder selected");
+                                    font-size: root.wide ? 24px : 19px; font-weight: 700;
+                                    color: TabletTheme.hero-ink; overflow: elide;
+                                }
+                                if root.summary != "": Text {
+                                    text: (root.french ? "Dossier analysé · " : "Scanned folder · ") + root.summary;
+                                    color: TabletTheme.hero-quiet;
+                                    font-size: 15px; overflow: elide;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px; alignment: start;
+                            TabletAction {
+                                preferred-width: root.wide ? 205px : 170px;
+                                label: root.has-source
+                                    ? (root.french ? "Changer de dossier" : "Change folder")
+                                    : (root.french ? "Autoriser un dossier" : "Grant folder access");
+                                inverse: true; available: !root.busy;
+                                activated => { root.choose-source(); }
+                            }
+                            if root.has-source || root.busy: TabletAction {
+                                preferred-width: root.wide ? 174px : 132px;
+                                label: root.busy ? (root.french ? "Annuler" : "Cancel")
+                                    : root.has-inventory ? (root.french ? "Réanalyser" : "Scan again")
+                                    : (root.french ? "Analyser" : "Analyze");
+                                inverse: true; emphasized: true; available: root.busy || root.has-source;
+                                activated => { if root.busy { root.cancel-scan(); } else { root.start-scan(); } }
+                            }
+                            Rectangle { horizontal-stretch: 1; min-width: 0px; }
+                        }
+                        if root.busy && root.progress-text != "": Text {
+                            text: root.progress-text; color: TabletTheme.hero-quiet;
+                            font-size: 14px; overflow: elide;
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    vertical-stretch: 0; min-height: 48px; spacing: 6px;
+                    if root.can-go-up: TabletAction {
+                        width: 48px; label: "↑";
+                        speak: root.active-view == 3 ? (root.french ? "Retour aux groupes de doublons" : "Back to duplicate groups")
+                            : (root.french ? "Dossier parent" : "Parent folder");
+                        activated => { root.go-up(); }
+                    }
+                    VerticalLayout {
+                        min-width: 0px; horizontal-stretch: 1; alignment: center; spacing: 2px;
+                        Text {
+                            text: root.view-heading(); color: TabletTheme.ink;
+                            font-size: root.wide ? 23px : 18px; font-weight: 700;
+                            overflow: elide;
+                        }
+                        if root.active-view == 5 && root.reference-title != "": Text {
+                            text: (root.french ? "Référence  " : "Reference  ") + root.reference-title;
+                            font-size: 13px; color: TabletTheme.quiet; overflow: elide;
+                        }
+                        if root.active-view == 6 && root.has-inventory && !root.compressed: Text {
+                            text: root.french ? "Tailles connues dans ce dossier. Le total du volume figure dans Disques."
+                                : "Known sizes in this folder. See Storage volumes for the whole drive.";
+                            font-size: 13px; color: TabletTheme.quiet; overflow: elide;
+                        }
+                    }
+                    if root.active-view == 3 && root.has-inventory: TabletAction {
+                        width: root.wide ? 152px : 90px;
+                        label: root.french ? "Vérifier" : "Verify";
+                        speak: root.french ? "Vérifier les doublons" : "Verify duplicates";
+                        available: !root.busy; emphasized: true;
+                        activated => { root.start-duplicates(); }
+                    }
+                    if root.has-inventory && (root.active-view == 4 || (root.wide && root.active-view < 3)): TabletAction {
+                        width: root.wide ? 144px : 110px;
+                        label: root.french ? "Enregistrer" : "Save";
+                        speak: root.french ? "Enregistrer l’inventaire actuel" : "Save the current inventory";
+                        available: !root.busy; activated => { root.save-inventory(); }
+                    }
+                    if root.active-view == 4 && root.has-inventory: TabletAction {
+                        width: root.wide ? 114px : 95px;
+                        label: root.french ? "Exporter" : "Export";
+                        speak: root.french ? "Exporter l’inventaire actuel" : "Export the current inventory";
+                        available: !root.busy; activated => { root.export-inventory(); }
+                    }
+                    if root.active-view == 5 && root.has-inventory: TabletAction {
+                        width: root.wide ? 144px : 102px;
+                        label: root.french ? "Comparer" : "Compare";
+                        speak: root.french ? "Comparer à l’inventaire de référence" : "Compare with the reference inventory";
+                        available: !root.busy; emphasized: true;
+                        activated => { root.compare-inventory(); }
+                    }
+                }
+
+                if root.has-inventory && (root.active-view == 0 || root.active-view == 1): HorizontalLayout {
+                    spacing: 8px; vertical-stretch: 0;
+                    Rectangle {
+                        min-height: 48px; horizontal-stretch: 1;
+                        background: TabletTheme.surface; border-radius: 6px;
+                        property <string> hint: root.french ? "Rechercher par nom" : "Search by name";
+                        search := LineEdit {
+                            width: 100%; height: 100%;
+                            text <=> root.filter-text;
+                            accessible-label: parent.hint;
+                            edited(text) => { root.filter-changed(text); }
+                        }
+                        if root.filter-text == "" && !search.has-focus: Text {
+                            text: parent.hint; color: TabletTheme.quiet;
+                            x: 16px; width: parent.width - 32px; height: parent.height;
+                            vertical-alignment: center; overflow: elide; accessible-role: none;
+                        }
+                    }
+                    // ADR 0096, tranche 4b: conditions on the common model.
+                    TabletAction {
+                        width: root.wide ? 150px : 118px;
+                        label: root.conditions.length == 0 ? "Conditions"
+                            : "Conditions (" + root.conditions.length + ")";
+                        speak: root.french ? "Afficher les conditions de recherche" : "Show the search conditions";
+                        selected: root.conditions-open; emphasized: root.conditions-active;
+                        activated => { root.conditions-open = !root.conditions-open; }
+                    }
+                }
+
+                if root.has-inventory && root.conditions-open && (root.active-view == 0 || root.active-view == 1): VerticalLayout {
+                    spacing: 8px; vertical-stretch: 0;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.french ? "Conditions sur le nom, l’extension, la taille et la modification"
+                                : "Conditions on name, extension, size and modification";
+                            color: TabletTheme.quiet; font-size: 14px; wrap: word-wrap;
+                            horizontal-stretch: 1; min-width: 0px; vertical-alignment: center;
+                        }
+                        ComboBox {
+                            width: root.wide ? 190px : 150px; min-height: 48px;
+                            model: root.french ? ["Toutes", "Au moins une"] : ["All of them", "At least one"];
+                            current-index <=> root.conditions-combine; enabled: !root.busy;
+                            accessible-label: root.french ? "Combinaison des conditions" : "How the conditions combine";
+                        }
+                    }
+                    // The rows scroll past two in landscape and four in
+                    // portrait, so that the buttons and results stay in view.
+                    if root.conditions.length > 0: ScrollView {
+                        property <int> shown: min(root.conditions.length, root.wide ? 2 : 4);
+                        height: self.shown * 56px - 8px; vertical-stretch: 0;
+                        mouse-drag-pan-enabled: true;
+                        content-width: self.visible-width;
+                        content-height: root.conditions.length * 56px - 8px;
+                        VerticalLayout {
+                            width: parent.content-width; height: parent.content-height; spacing: 8px;
+                            for condition[index] in root.conditions: HorizontalLayout {
+                                spacing: 8px; height: 48px;
+                                // Same widths on every row, whatever the chosen field:
+                                // no preferred width, the stretch shares the room.
+                                ComboBox {
+                                    horizontal-stretch: 3; min-width: 96px; preferred-width: 0px;
+                                    model: root.french
+                                        ? ["Nom contient", "Extensions", "Taille minimale (octets)", "Taille maximale (octets)",
+                                           "Modifié il y a au moins (jours)", "Modifié il y a au plus (jours)"]
+                                        : ["Name contains", "Extensions", "Minimum size (bytes)", "Maximum size (bytes)",
+                                           "Modified at least (days ago)", "Modified at most (days ago)"];
+                                    current-index <=> condition.field; enabled: !root.busy;
+                                    accessible-label: root.french ? "Condition" : "Condition";
+                                }
+                                LineEdit {
+                                    horizontal-stretch: 2; min-width: 72px; preferred-width: 0px;
+                                    text <=> condition.value; enabled: !root.busy;
+                                    placeholder-text: condition.field == 1 ? "jpg, png"
+                                        : condition.field >= 4 ? (root.french ? "Jours" : "Days")
+                                        : condition.field >= 2 ? (root.french ? "Nombre" : "Number")
+                                        : (root.french ? "Texte" : "Text");
+                                    accessible-label: root.french ? "Valeur de la condition" : "Condition value";
+                                    accepted => { root.apply-conditions(); }
+                                }
+                                TabletAction {
+                                    width: root.wide ? 84px : 64px;
+                                    label: root.french ? "Sauf" : "Except";
+                                    speak: root.french ? "Sauf : garder les éléments qui ne remplissent pas cette condition"
+                                        : "Except: keep the entries that do not meet this condition";
+                                    selected: condition.except; available: !root.busy;
+                                    activated => { root.toggle-except(index); }
+                                }
+                                TabletAction {
+                                    width: root.wide ? 96px : 72px;
+                                    label: root.french ? "Retirer" : "Remove";
+                                    speak: root.french ? "Retirer cette condition" : "Remove this condition";
+                                    available: !root.busy;
+                                    activated => { root.remove-condition(index); }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        TabletAction {
+                            width: root.wide ? 210px : 190px;
+                            label: root.french ? "Ajouter une condition" : "Add condition";
+                            available: !root.busy && root.conditions.length < 8;
+                            activated => { root.add-condition(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        TabletAction {
+                            width: root.wide ? 110px : 84px;
+                            label: root.french ? "Effacer" : "Clear";
+                            speak: root.french ? "Effacer les conditions" : "Clear the conditions";
+                            available: !root.busy && (root.conditions.length > 0 || root.conditions-active);
+                            activated => { root.clear-conditions(); }
+                        }
+                        TabletAction {
+                            width: root.wide ? 130px : 104px;
+                            label: root.french ? "Rechercher" : "Search";
+                            speak: root.french ? "Rechercher avec ces conditions" : "Search with these conditions";
+                            available: !root.busy; emphasized: true;
+                            activated => { root.apply-conditions(); }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    min-height: 48px; vertical-stretch: 1; clip: true;
+                    border-radius: 14px; border-width: 1px; border-color: TabletTheme.rule;
+                    background: TabletTheme.surface;
+                    if root.active-view != 6 && root.rows.length != 0: ListView {
+                        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                        mouse-drag-pan-enabled: true;
+                        for entry in root.rows: TabletListRow {
+                            entry-data: entry; french: root.french;
+                            activated(key) => { root.open-row(key); }
+                        }
+                    }
+                    if root.active-view == 6 && root.tiles.length != 0: Rectangle {
+                        x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; clip: true;
+                        for item[i] in root.tiles: TabletMapTile {
+                            x: item.x * parent.width + 2px; y: item.y * parent.height + 2px;
+                            width: max(0px, item.w * parent.width - 4px);
+                            height: max(0px, item.h * parent.height - 4px);
+                            tile: item; fill: root.tile-palette[mod(i, 6)];
+                            activated(key) => { root.open-row(key); }
+                        }
+                    }
+                    if (root.active-view == 6 ? root.tiles.length == 0 : root.rows.length == 0): Text {
+                        x: 14px; y: 8px; width: parent.width - 28px; height: parent.height - 16px;
+                        text: root.empty-message(); wrap: word-wrap;
+                        color: TabletTheme.quiet; font-size: 16px;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+
+                if root.active-view != 6 && (!root.compressed || root.wide) && (root.can-page-back || root.can-page-forward): HorizontalLayout {
+                    spacing: 8px; vertical-stretch: 0;
+                    TabletAction {
+                        width: root.wide ? 122px : 106px;
+                        label: root.french ? "Précédent" : "Previous";
+                        speak: root.french ? "Page précédente" : "Previous page";
+                        available: root.can-page-back;
+                        activated => { root.change-page(false); }
+                    }
+                    Text {
+                        text: root.page-label; color: TabletTheme.quiet;
+                        horizontal-stretch: 1; min-width: 0px; overflow: elide;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                    TabletAction {
+                        width: root.wide ? 122px : 90px;
+                        label: root.french ? "Suivant" : "Next";
+                        speak: root.french ? "Page suivante" : "Next page";
+                        available: root.can-page-forward;
+                        activated => { root.change-page(true); }
+                    }
+                }
+                if root.status-text != "": Text {
+                    text: root.status-text; color: TabletTheme.quiet; font-size: 14px;
+                    min-height: 20px; wrap: word-wrap; accessible-role: text;
+                }
+            }
+        }
+    }
+
+    if root.show-about: VerticalLayout {
+        x: root.safe-left; y: root.safe-top;
+        width: root.content-width; height: root.content-height;
+        padding: root.gutter; spacing: 12px;
+        HorizontalLayout {
+            spacing: 12px; vertical-stretch: 0;
+            TabletAction {
+                width: 96px; label: root.french ? "Retour" : "Back";
+                activated => { root.show-about = false; }
+            }
+            Text {
+                text: root.french ? "À propos" : "About"; color: TabletTheme.ink;
+                font-size: 25px; font-weight: 700; vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            mouse-drag-pan-enabled: true;
+            VerticalLayout {
+                padding: 14px; spacing: 12px; alignment: start;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Image {
+                        source: @image-url("../../../assets/branding/icons/bunny-and-size-256.png");
+                        width: 64px; height: 64px; image-fit: contain;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 4px; horizontal-stretch: 1;
+                        Text {
+                            text: "Bunny and Size" + (root.product-version == "" ? "" : " " + root.product-version);
+                            font-size: 22px; font-weight: 700; color: TabletTheme.ink; wrap: word-wrap;
+                        }
+                        Text { text: "Louis Lejuez · TazmenWorld"; color: TabletTheme.quiet; }
+                    }
+                }
+                Text {
+                    text: root.french ? "Code original sous licence Apache 2.0. Visuels adaptés sous licence CC BY-SA 4.0."
+                        : "Original code under Apache 2.0. Adapted artwork under CC BY-SA 4.0.";
+                    wrap: word-wrap; color: TabletTheme.ink;
+                }
+                Rectangle {
+                    height: 126px; vertical-stretch: 0;
+                    AboutSlint {
+                        x: 0px; y: 0px; width: min(parent.width, 290px); height: parent.height;
+                    }
+                }
+                if root.license-notice != "": Text {
+                    text: root.license-notice; wrap: word-wrap; color: TabletTheme.quiet;
+                }
+                if root.license-text != "": HorizontalLayout {
+                    alignment: start;
+                    TabletAction {
+                        preferred-width: 242px;
+                        label: root.show-full-license ? (root.french ? "Masquer la licence" : "Hide license")
+                            : (root.french ? "Lire la licence Apache 2.0" : "Read Apache 2.0 license");
+                        activated => { root.show-full-license = !root.show-full-license; }
+                    }
+                }
+                if root.show-full-license && root.license-text != "": Text {
+                    text: root.license-text; wrap: word-wrap; color: TabletTheme.ink;
+                }
+            }
+        }
+    }
+}

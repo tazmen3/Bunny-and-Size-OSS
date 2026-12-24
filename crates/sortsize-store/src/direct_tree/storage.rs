@@ -169,6 +169,28 @@ pub(super) struct Spool {
     disk_charge: Arc<DiskCharge>,
 }
 impl Spool {
+    /// Immutable records can be shared by a private navigation projection.
+    pub(super) fn share_records(&self) -> Result<Self> {
+        let charge = self
+            .governor
+            .reserve(
+                Category::Queries,
+                (self.chunks.len() * std::mem::size_of::<Chunk>() + 128) as u64,
+                None,
+            )
+            .ok_or_else(index_limit)?;
+        Ok(Self {
+            chunks: self.chunks.clone(),
+            metadata: vec![charge],
+            file: self.file.clone(),
+            length: self.length,
+            disk_length: self.disk_length,
+            memory_bytes: self.memory_bytes,
+            governor: self.governor.clone(),
+            disk_charge: self.disk_charge.clone(),
+        })
+    }
+
     pub(super) fn new(scratch: &Path, disk: DiskBudget, governor: Governor) -> Result<Self> {
         let owner = tempfile::Builder::new()
             .prefix("direct-records-")

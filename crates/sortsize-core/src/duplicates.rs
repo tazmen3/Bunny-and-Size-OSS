@@ -42,6 +42,12 @@ impl DuplicateOptions {
     }
 }
 
+/// Same-size files at least this large are first told apart by a sample of
+/// their start and end: a file whose sample no other file shares is never
+/// read whole. Smaller files are hashed directly.
+pub const SAMPLE_MIN_FILE_BYTES: u64 = 1024 * 1024;
+const SAMPLE_BLOCK: usize = 16 * 1024;
+
 /// An application content limit, distinct from a filesystem quota error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentLimit {
@@ -182,6 +188,34 @@ impl Reader<'_> {
             }
             hash.update(&buffer[..n]);
             remaining -= n as u64;
+        }
+        Ok(hash.finalize().into())
+    }
+    /// Digest of the length, the first and the last block. Equal files have
+    /// equal samples; different samples prove different contents.
+    fn sample(
+        &mut self,
+        file: &mut File,
+        length: u64,
+        notify: &mut impl FnMut(DuplicateProgress),
+    ) -> io::Result<[u8; 32]> {
+        let mut hash = Sha256::new();
+        hash.update(length.to_be_bytes());
+        let mut buffer = [0u8; SAMPLE_BLOCK];
+        for offset in [0, length.saturating_sub(SAMPLE_BLOCK as u64)] {
+            io::Seek::seek(file, io::SeekFrom::Start(offset))?;
+            let amount = buffer
+                .len()
+                .min(usize::try_from(length - offset).unwrap_or(usize::MAX));
+            let mut filled = 0;
+            while filled < amount {
+                let n = self.read(file, &mut buffer[filled..amount], notify)?;
+                if n == 0 {
+                    return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "File changed"));
+                }
+                filled += n;
+            }
+            hash.update(&buffer[..amount]);
         }
         Ok(hash.finalize().into())
     }
@@ -353,6 +387,42 @@ pub fn find(
             report.file_size_limit = Some(limit);
             continue;
         }
+        if size >= SAMPLE_MIN_FILE_BYTES {
+            let mut samples = Vec::with_capacity(indices.len());
+            for index in indices {
+                if cancel.is_cancelled() {
+                    report.cancelled = true;
+                    break 'sizes;
+                }
+                let attempt = (|| -> io::Result<[u8; 32]> {
+                    let (mut file, stamp) = open(snapshot, index, None)?;
+                    let sample = reader.sample(&mut file, size, &mut notify)?;
+                    stable(snapshot, index, &file, stamp)?;
+                    Ok(sample)
+                })();
+                match attempt {
+                    Ok(sample) => samples.push((sample, index)),
+                    Err(error) => {
+                        issue(index, error, &mut report);
+                        if report.cancelled || report.total_read_limit.is_some() {
+                            break 'sizes;
+                        }
+                    }
+                }
+            }
+            // Only files sharing a sample are read whole, in path order.
+            samples.sort_unstable();
+            indices = samples
+                .iter()
+                .enumerate()
+                .filter(|(i, (sample, _))| {
+                    (*i > 0 && samples[i - 1].0 == *sample)
+                        || samples.get(i + 1).is_some_and(|next| next.0 == *sample)
+                })
+                .map(|(_, &(_, index))| index)
+                .collect();
+            indices.sort_by(|&a, &b| snapshot.entries[a].path.cmp(&snapshot.entries[b].path));
+        }
         let mut hashes = BTreeMap::<[u8; 32], Vec<Candidate>>::new();
         let mut identities = HashMap::<ContentId, ([u8; 32], usize)>::new();
         for index in indices {
@@ -391,70 +461,93 @@ pub fn find(
                 }
             }
         }
-        for (hash, candidates) in hashes {
-            if candidates.len() < 2 {
-                continue;
-            }
-            let first = &candidates[0];
-            let mut members = vec![];
+        for (hash, mut candidates) in hashes {
+            // A file that became unreadable or changed is reported and left
+            // out; the others still form the group. A failed anchor is left
+            // out and the rest compared again with the next one. A failure
+            // that neither proof explains, a limit or a cancellation drops it.
             let mut valid = true;
-            for candidate in candidates.iter().skip(1) {
+            let mut checked = 1;
+            while valid && checked < candidates.len() {
+                let (first, first_stamp) = (candidates[0].index, candidates[0].stamp);
+                let (index, stamp) = (candidates[checked].index, candidates[checked].stamp);
                 let attempt = (|| -> io::Result<bool> {
-                    let (mut a, sa) = open(snapshot, first.index, Some(first.stamp))?;
-                    let (mut b, sb) = open(snapshot, candidate.index, Some(candidate.stamp))?;
+                    let (mut a, sa) = open(snapshot, first, Some(first_stamp))?;
+                    let (mut b, sb) = open(snapshot, index, Some(stamp))?;
                     let equal = reader.equal(&mut a, &mut b, size, Some(&hash), &mut notify)?;
-                    stable(snapshot, first.index, &a, sa)?;
-                    stable(snapshot, candidate.index, &b, sb)?;
+                    stable(snapshot, first, &a, sa)?;
+                    stable(snapshot, index, &b, sb)?;
                     Ok(equal)
                 })();
                 match attempt {
-                    Ok(true) => {}
+                    Ok(true) => checked += 1,
                     Ok(false) => {
                         issue(
-                            candidate.index,
+                            index,
                             io::Error::other("Hash collision or concurrent mutation"),
                             &mut report,
                         );
                         valid = false;
-                        break;
+                    }
+                    Err(error)
+                        if error.kind() == io::ErrorKind::Interrupted
+                            || ContentLimit::from_io(&error).is_some() =>
+                    {
+                        issue(index, error, &mut report);
+                        valid = false;
                     }
                     Err(error) => {
-                        issue(candidate.index, error, &mut report);
-                        valid = false;
-                        break;
+                        if let Err(anchor_error) = open(snapshot, first, Some(first_stamp)) {
+                            issue(first, anchor_error, &mut report);
+                            candidates.remove(0);
+                            checked = 1;
+                        } else if open(snapshot, index, Some(stamp)).is_err() {
+                            issue(index, error, &mut report);
+                            candidates.remove(checked);
+                        } else {
+                            issue(index, error, &mut report);
+                            valid = false;
+                        }
                     }
                 }
             }
-            if valid {
-                // Revalidate every alias too; an alias may have been replaced since hashing.
-                for candidate in &candidates {
+            if valid && candidates.len() > 1 {
+                // Revalidate every alias too; an alias may have been replaced
+                // since hashing. Only that path is left out.
+                'aliases: for candidate in &mut candidates {
+                    let mut kept = Vec::with_capacity(candidate.aliases.len());
                     for &index in &candidate.aliases {
                         if cancel.is_cancelled() {
                             report.cancelled = true;
                             valid = false;
-                            break;
+                            break 'aliases;
                         }
-                        if let Err(error) = open(snapshot, index, Some(candidate.stamp)) {
-                            issue(index, error, &mut report);
-                            valid = false;
-                            break;
+                        match open(snapshot, index, Some(candidate.stamp)) {
+                            Ok(_) => kept.push(index),
+                            Err(error) => {
+                                issue(index, error, &mut report);
+                                if report.cancelled {
+                                    valid = false;
+                                    break 'aliases;
+                                }
+                            }
                         }
                     }
-                    if !valid {
-                        break;
-                    }
+                    candidate.aliases = kept;
                 }
-                if valid {
-                    for candidate in candidates {
-                        members.push(DuplicateMember {
-                            entry_indices: candidate.aliases.clone(),
+                candidates.retain(|candidate| !candidate.aliases.is_empty());
+                if valid && candidates.len() > 1 {
+                    let members = candidates
+                        .into_iter()
+                        .map(|candidate| DuplicateMember {
                             paths: candidate
                                 .aliases
                                 .iter()
                                 .map(|&i| NativePath::from(snapshot.entries[i].path.as_path()))
                                 .collect(),
-                        });
-                    }
+                            entry_indices: candidate.aliases,
+                        })
+                        .collect();
                     report.groups.push(DuplicateGroup {
                         logical_bytes_per_file: size,
                         sha256: hash.iter().map(|b| format!("{b:02x}")).collect(),

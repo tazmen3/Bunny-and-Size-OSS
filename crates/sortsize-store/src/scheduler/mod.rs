@@ -36,17 +36,21 @@ pub(crate) use recovery::{recorded_scope_path, session_proof, workspace_identity
 pub use trace::{ProgressSnapshot, ProgressTrace, WorkerPhase, WorkerProgress, WriterPhase};
 /// Durable provenance for scans allowed to use directory-index observations.
 pub const DIRECTORY_LISTING_POLICY: PolicyId = PolicyId(2);
+pub const NTFS_MFT_POLICY: PolicyId = PolicyId(3);
 
 pub fn observation_policy(observation: ScanObservation) -> PolicyId {
     match observation {
         ScanObservation::Strict => PolicyId(1),
         ScanObservation::DirectoryListing => DIRECTORY_LISTING_POLICY,
+        ScanObservation::NtfsMft => NTFS_MFT_POLICY,
     }
 }
 
 pub fn policy_observation(policy: PolicyId) -> ScanObservation {
     if policy == DIRECTORY_LISTING_POLICY {
         ScanObservation::DirectoryListing
+    } else if policy == NTFS_MFT_POLICY {
+        ScanObservation::NtfsMft
     } else {
         ScanObservation::Strict
     }
@@ -167,6 +171,71 @@ fn reserve(counter: &'static AtomicUsize, limit: usize) -> Option<Permit> {
         })
         .ok()
         .map(|_| Permit(counter))
+}
+/// Tests only (R11): the permit counters above are global to the process, so
+/// a session of any parallel test takes permits. Tests that check exact
+/// capacities run alone ([`capacity_gate::exclusive`]); every other session
+/// shares the gate for its lifetime and waits while such a test runs.
+#[cfg(test)]
+pub(crate) mod capacity_gate {
+    use std::{
+        cell::Cell,
+        sync::{Condvar, Mutex, MutexGuard},
+    };
+    /// Live shared sessions, a running exclusive test.
+    static STATE: Mutex<(usize, bool)> = Mutex::new((0, false));
+    static CHANGED: Condvar = Condvar::new();
+    thread_local! {
+        static EXCLUSIVE: Cell<bool> = const { Cell::new(false) };
+    }
+    fn state() -> MutexGuard<'static, (usize, bool)> {
+        STATE.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    fn wait(s: MutexGuard<'static, (usize, bool)>) -> MutexGuard<'static, (usize, bool)> {
+        CHANGED.wait(s).unwrap_or_else(|e| e.into_inner())
+    }
+    pub(crate) struct Exclusive;
+    /// Waits until no other session is alive; sessions of this thread then
+    /// skip the gate. A failed test releases it like a passing one.
+    pub(crate) fn exclusive() -> Exclusive {
+        let mut s = state();
+        while s.1 || s.0 > 0 {
+            s = wait(s);
+        }
+        s.1 = true;
+        EXCLUSIVE.set(true);
+        Exclusive
+    }
+    impl Drop for Exclusive {
+        fn drop(&mut self) {
+            state().1 = false;
+            EXCLUSIVE.set(false);
+            CHANGED.notify_all();
+        }
+    }
+    pub(crate) struct Shared(bool);
+    pub(crate) fn shared() -> Shared {
+        if EXCLUSIVE.get() {
+            return Shared(false);
+        }
+        // Only a running exclusive test blocks a new session. Waiting for a
+        // queued one too would deadlock a test that opens a second session
+        // while it holds a first; the exclusive test runs once they drain.
+        let mut s = state();
+        while s.1 {
+            s = wait(s);
+        }
+        s.0 += 1;
+        Shared(true)
+    }
+    impl Drop for Shared {
+        fn drop(&mut self) {
+            if self.0 {
+                state().0 -= 1;
+                CHANGED.notify_all();
+            }
+        }
+    }
 }
 static ACQUISITIONS: AtomicUsize = AtomicUsize::new(0);
 static BACKGROUND_ACQUISITIONS: AtomicUsize = AtomicUsize::new(0);
@@ -589,14 +658,21 @@ fn quantum_with_origin(
                 bytes += size;
                 let stamp = trace::measure(progress_worker.as_ref(), WorkerPhase::Metadata, || {
                     metadata.measure(instrument, || {
-                        cursor.read.as_mut().unwrap().observe(
+                        cursor.read.as_mut().unwrap().observe_cancellable(
                             guard,
                             &e,
                             options.allocation,
                             options.owners,
+                            || control.is_cancelled(),
                         )
                     })
                 });
+                if matches!(&stamp, Err(error) if error.kind() == io::ErrorKind::Interrupted)
+                    && control.is_cancelled()
+                {
+                    end = Some(ListingEnd::Incomplete);
+                    break;
+                }
                 if stamp
                     .as_ref()
                     .is_ok_and(crate::inventory::queries::workspace::adaptive::is_active_stamp)
@@ -638,6 +714,7 @@ fn quantum_with_origin(
                             M::Unknown
                         };
                         sortsize_core::acquisition::NodeProperties {
+                            windows: None,
                             allocated: missing,
                             accessed: if e.kind() == io::ErrorKind::PermissionDenied {
                                 M::AccessDenied
@@ -893,6 +970,8 @@ pub struct Session {
     errors: AcquisitionErrors,
     metrics: Option<Metrics>,
     progress_trace: Option<ProgressTrace>,
+    #[cfg(test)]
+    _gate: capacity_gate::Shared,
 }
 impl Session {
     pub fn new(store: Store, context: AcquisitionContext, guard: Guard) -> Result<Self> {
@@ -935,6 +1014,8 @@ impl Session {
         recover: bool,
         options: CollectionOptions,
     ) -> Result<Self> {
+        #[cfg(test)]
+        let gate = capacity_gate::shared();
         if guard.root().as_os_str().as_encoded_bytes().len() > MAX_PATH {
             return Err(Error::Contract("root path budget"));
         }
@@ -1001,6 +1082,8 @@ impl Session {
             errors: AcquisitionErrors::default(),
             metrics,
             progress_trace,
+            #[cfg(test)]
+            _gate: gate,
         })
     }
     /// Native failures observed by settled acquisition quanta. Coverage remains
@@ -1017,6 +1100,11 @@ impl Session {
     /// Source classification from the native boundary bound to this session.
     pub fn source_class(&self) -> SourceClass {
         self.guard.evidence().0.class
+    }
+    /// Authority of this live acquisition for on-demand Windows properties.
+    #[cfg(windows)]
+    pub fn acquisition_guard(&self) -> Arc<Guard> {
+        Arc::clone(&self.guard)
     }
     pub fn control(&self) -> Control {
         self.control.clone()

@@ -11,6 +11,7 @@ use std::{
 };
 pub mod duplicates;
 pub mod empty_entries;
+pub mod key_order;
 pub mod ordering;
 pub(super) mod paths;
 mod reference_view;
@@ -28,6 +29,10 @@ pub struct QueryCounts {
     pub native_text: u64,
     pub oversized_paths: u64,
     pub unknown_kinds: u64,
+    /// Owner not collected or unreadable (E08).
+    pub unknown_owners: u64,
+    /// Entries without recorded Windows attributes (E08).
+    pub unknown_attributes: u64,
     pub cancelled: bool,
 }
 #[derive(Debug, Clone)]
@@ -83,6 +88,9 @@ pub struct Query<'a> {
     root: PathBuf,
     prepared: PreparedQuery,
     kind_filter: bool,
+    /// The predicate reads creation or access dates (ADR 0096, tranche 3b):
+    /// the row statements then join them.
+    other_dates: bool,
     after: Option<u64>,
     finished: bool,
     paths: paths::Paths,
@@ -218,6 +226,43 @@ pub(super) fn time(s: Option<i64>, ns: Option<u32>) -> Option<SystemTime> {
             .checked_add(Duration::from_nanos(u64::from(n))),
         _ => None,
     }
+}
+/// Creation and access dates from columns 8 to 11 of a joined row scan. No
+/// properties row means the access date was not collected; no creation in
+/// the native proof means the source supplied none.
+fn other_dates(row: &rusqlite::Row<'_>) -> Result<sortsize_core::analysis::OtherDates> {
+    use sortsize_core::{MetadataValue, ValueAccuracy};
+    let accessed = match row.get::<_, Option<i64>>(8)? {
+        Some(state) => super::properties::value(state, time(row.get(9)?, row.get(10)?))?,
+        None => MetadataValue::NotCollected,
+    };
+    let created = row
+        .get::<_, Option<Vec<u8>>>(11)?
+        .as_deref()
+        .and_then(super::differential::NativeEvidence::recorded_creation)
+        .and_then(|(s, n)| time(Some(s), Some(n)))
+        .map_or(MetadataValue::NotCollected, |value| MetadataValue::Known {
+            value,
+            accuracy: ValueAccuracy::Exact,
+        });
+    // Column 12: the owner as `entry_properties` stores it; no row, not collected.
+    let owner = match row.get::<_, Option<Vec<u8>>>(12)? {
+        Some(raw) => super::properties::decode_owner_value(&raw)?,
+        None => MetadataValue::NotCollected,
+    };
+    // Columns 13 and 14: allocation state and `entries.allocated` (E08).
+    // SQLite inventories keep no Windows attributes: they stay gaps.
+    let allocated = match row.get::<_, Option<i64>>(13)? {
+        Some(state) => super::properties::value(state, opt_number(row, 14)?)?,
+        None => MetadataValue::NotCollected,
+    };
+    Ok(sortsize_core::analysis::OtherDates {
+        created,
+        accessed,
+        owner,
+        allocated,
+        windows_attributes: MetadataValue::NotCollected,
+    })
 }
 impl Store {
     pub(super) fn recorded_path(
@@ -366,11 +411,12 @@ impl Store {
             "max_page_count",
             (max_db_bytes / 4096).min(u64::from(u32::MAX)) as u32,
         )?;
+        let other_dates = prepared.reads_other_dates();
         Ok(Query {
             _memory: memory,
             _store: self,
-            initial_rows: self.db.prepare("SELECT id,kind,logical,modified_s,modified_ns,parent,name,present FROM entries WHERE generation=?1 AND id>=?2 ORDER BY id LIMIT 256")?,
-            following_rows: self.db.prepare("SELECT id,kind,logical,modified_s,modified_ns,parent,name,present FROM entries WHERE generation=?1 AND id>?2 ORDER BY id LIMIT 256")?,
+            initial_rows: self.db.prepare(&self.row_sql(false, false, other_dates)?)?,
+            following_rows: self.db.prepare(&self.row_sql(false, true, other_dates)?)?,
             db: Some(db),
             _file: Some(file),
             _vfs: Some(vfs),
@@ -389,6 +435,7 @@ impl Store {
             root: root.to_owned(),
             prepared,
             kind_filter: search.kind.is_some(),
+            other_dates,
             after: None,
             finished: false,
             paths,
@@ -401,6 +448,69 @@ impl Store {
     }
 }
 impl Store {
+    /// Bounded row scan of a generation, by entry id or by certified rank.
+    /// With `other_dates`, columns 8 to 11 carry the access state, seconds,
+    /// nanoseconds and the native proof holding the creation date, column 12
+    /// the owner; a table this store never created yields NULL, read as not
+    /// collected.
+    fn row_sql(&self, model: bool, following: bool, other_dates: bool) -> Result<String> {
+        let (columns, source, order, bound) = if model {
+            (
+                "r.id,r.kind,r.logical,r.modified_s,r.modified_ns,r.path,r.rank,1",
+                "generation_a_rows r",
+                "r.rank",
+                "r.rank",
+            )
+        } else {
+            (
+                "r.id,r.kind,r.logical,r.modified_s,r.modified_ns,r.parent,r.name,r.present",
+                "entries r",
+                "r.id",
+                "r.id",
+            )
+        };
+        let mut joins = String::new();
+        let mut extra = String::new();
+        if other_dates {
+            let generation = if model { "?1" } else { "r.generation" };
+            let table = |name: &str| -> Result<bool> {
+                Ok(self.db.query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?1",
+                    [name],
+                    |r| r.get::<_, i64>(0),
+                )? > 0)
+            };
+            let properties = table("entry_properties")?;
+            if properties {
+                joins.push_str(&format!(
+                    " LEFT JOIN entry_properties p ON p.generation={generation} AND p.id=r.id"
+                ));
+                extra.push_str(",p.accessed_state,p.accessed_s,p.accessed_ns");
+            } else {
+                extra.push_str(",NULL,NULL,NULL");
+            }
+            if table("entry_evidence")? {
+                joins.push_str(&format!(
+                    " LEFT JOIN entry_evidence v ON v.generation={generation} AND v.id=r.id"
+                ));
+                extra.push_str(",CASE WHEN length(v.proof)<=64 THEN v.proof END");
+            } else {
+                extra.push_str(",NULL");
+            }
+            extra.push_str(if properties { ",p.owner" } else { ",NULL" });
+            // The certified model rows carry no allocation: not collected.
+            extra.push_str(if properties && !model {
+                ",p.allocated_state,r.allocated"
+            } else {
+                ",NULL,NULL"
+            });
+        }
+        let filter = if model { "" } else { "r.generation=?1 AND " };
+        let comparison = if following { ">" } else { ">=" };
+        Ok(format!(
+            "SELECT {columns}{extra} FROM {source}{joins} WHERE {filter}{bound}{comparison}?2 ORDER BY {order} LIMIT 256"
+        ))
+    }
     pub(crate) fn start_model_query<'a>(
         &'a self,
         g: GenerationId,
@@ -413,8 +523,12 @@ impl Store {
         let mut query = self.start_query(g, root, search, scratch, max_bytes)?;
         // Certified ranks provide native order and ready paths. Keep the same
         // bounded transactions, common predicate, quota VFS and final sync.
-        query.initial_rows=self.db.prepare("SELECT id,kind,logical,modified_s,modified_ns,path,rank,1 FROM generation_a_rows WHERE rank>=?2 ORDER BY rank LIMIT 256")?;
-        query.following_rows=self.db.prepare("SELECT id,kind,logical,modified_s,modified_ns,path,rank,1 FROM generation_a_rows WHERE rank>?2 ORDER BY rank LIMIT 256")?;
+        query.initial_rows = self
+            .db
+            .prepare(&self.row_sql(true, false, query.other_dates)?)?;
+        query.following_rows = self
+            .db
+            .prepare(&self.row_sql(true, true, query.other_dates)?)?;
         query.model_source = true;
         query.model_oversized = oversized;
         Ok(query)
@@ -451,7 +565,7 @@ impl Store {
             db:None,_file:None,_vfs:None,result:ResultStorage::Persistent(result),model_source:false,reference_certificate:false,model_oversized:0,predicate_calls:0,query_cancel:None,
             workspace,native:None,conversion:None,evaluation_done:false,_memory:memory,generation:g,counts:QueryCounts::default(),
             source_coverage:if coverage==2{ScopeCoverage::Complete}else{ScopeCoverage::Partial},root:root.into(),
-            prepared:PreparedQuery::new(search).map_err(|_|Error::Contract("invalid search query"))?,kind_filter:search.kind.is_some(),after:None,finished:false,paths:paths::Paths::new(0),
+            prepared:PreparedQuery::new(search).map_err(|_|Error::Contract("invalid search query"))?,kind_filter:search.kind.is_some(),other_dates:false,after:None,finished:false,paths:paths::Paths::new(0),
         })
     }
 }
@@ -635,7 +749,12 @@ impl Query<'_> {
                     .predicate_calls
                     .checked_add(1)
                     .ok_or(Error::Contract("query predicate work overflow"))?;
-                let evaluation = self.prepared.evaluate_path(
+                let other = if self.other_dates {
+                    other_dates(row)?
+                } else {
+                    sortsize_core::analysis::OtherDates::default()
+                };
+                let evaluation = self.prepared.evaluate_dated(
                     path,
                     match kind {
                         1 => InventoryKind::File,
@@ -645,6 +764,7 @@ impl Query<'_> {
                     },
                     logical,
                     time(row.get(3)?, row.get(4)?),
+                    other,
                     Some(&self.root),
                 );
                 match evaluation {
@@ -667,6 +787,8 @@ impl Query<'_> {
                     Evaluation::UnknownSize => counts.unknown_sizes += 1,
                     Evaluation::UnknownDate => counts.unknown_dates += 1,
                     Evaluation::NativeText => counts.native_text += 1,
+                    Evaluation::UnknownOwner => counts.unknown_owners += 1,
+                    Evaluation::UnknownAttributes => counts.unknown_attributes += 1,
                     Evaluation::NoMatch => {}
                 }
             }
@@ -824,6 +946,8 @@ impl Query<'_> {
             && self.counts.native_text == 0
             && self.counts.oversized_paths == 0
             && self.counts.unknown_kinds == 0
+            && self.counts.unknown_owners == 0
+            && self.counts.unknown_attributes == 0
     }
     pub fn page(&self, after: Option<&Cursor>) -> Result<Page> {
         if !self.finished {
@@ -875,6 +999,14 @@ impl Query<'_> {
             kind,
             logical: opt_number(row, 2)?,
         })
+    }
+    /// Every match of a finished query, one row at a time, in result order,
+    /// without retaining rows (E06 exports). `visit` returns false to stop.
+    pub fn for_each_match(&self, visit: impl FnMut(Row) -> Result<bool>) -> Result<()> {
+        if !self.finished {
+            return Err(Error::Contract("export requires finished query evaluation"));
+        }
+        self.visit_matches(visit)
     }
     /// One row at a time under the original Store/generation lease. The callback
     /// returns false to stop. No second source connection or unbounded page list.
@@ -1184,6 +1316,65 @@ impl Store {
         root: &Path,
     ) -> Result<Projection> {
         self.project(g, root, Some(folder), true, 100)
+    }
+    /// Répartition des fichiers présents sous `folder` (E01 à E03,
+    /// ADR 0099), lus un à un par la même récursion que le Top 100 d'un
+    /// dossier. Sans table des propriétés, les propriétaires sont « non
+    /// collectés ». `reference` est la date de mesure de la génération.
+    pub fn distribution_within(
+        &self,
+        g: GenerationId,
+        folder: EntryId,
+        reference: std::time::SystemTime,
+        cancel: &CancellationToken,
+    ) -> Result<sortsize_core::distribution::Distribution> {
+        self.require_integrity()?;
+        let properties: bool = self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='entry_properties')",
+            [],
+            |r| r.get(0),
+        )?;
+        let owner = if properties {
+            "(SELECT p.owner FROM entry_properties p WHERE p.generation=e.generation AND p.id=e.id)"
+        } else {
+            "NULL"
+        };
+        let sql = format!(
+            "WITH RECURSIVE folders(id) AS (
+                 VALUES(?2)
+                 UNION ALL
+                 SELECT e.id FROM folders f JOIN entries e
+                   ON e.generation=?1 AND e.parent=f.id AND e.id>f.id
+                 WHERE e.present=1 AND e.kind=2
+             ) SELECT e.name,e.logical,e.modified_s,e.modified_ns,{owner} FROM folders f JOIN entries e
+                 ON e.generation=?1 AND e.parent=f.id AND e.id>f.id
+               WHERE e.present=1 AND e.kind=1"
+        );
+        let mut q = self.db.prepare(&sql)?;
+        let mut rows = q.query(params![unsigned(g.0), unsigned(folder.0)])?;
+        let mut accumulator = sortsize_core::distribution::Accumulator::new(reference);
+        let mut visited = 0u32;
+        while let Some(row) = rows.next()? {
+            visited = visited.wrapping_add(1);
+            if visited.is_multiple_of(4096) && cancel.is_cancelled() {
+                return Err(Error::Contract("distribution cancelled"));
+            }
+            let raw: Vec<u8> = row.get(0)?;
+            let name = crate::scheduler::native_name(
+                &NativeName::decode(&raw).map_err(|_| Error::Contract("invalid name codec"))?,
+            )?;
+            let seconds: Option<i64> = row.get(2)?;
+            let nanos: Option<i64> = row.get(3)?;
+            let modified = seconds
+                .zip(nanos)
+                .and_then(|(s, n)| sortsize_core::distribution::instant(s, u32::try_from(n).ok()?));
+            let owner = match row.get::<_, Option<Vec<u8>>>(4)? {
+                Some(raw) => super::properties::decode_owner_value(&raw)?,
+                None => sortsize_core::MetadataValue::NotCollected,
+            };
+            accumulator.add_file(&name, opt_number(row, 1)?, modified, &owner);
+        }
+        Ok(accumulator.finish())
     }
     pub fn treemap(&self, g: GenerationId, parent: EntryId, root: &Path) -> Result<Projection> {
         self.project(g, root, Some(parent), false, 256)

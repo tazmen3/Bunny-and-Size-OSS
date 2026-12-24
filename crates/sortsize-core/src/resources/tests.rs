@@ -8,6 +8,21 @@ fn key(i: u64) -> EntryKey {
     }
 }
 #[test]
+fn growing_disk_leases_share_existing_reservations_and_preserve_failed_growth() {
+    let free = 1024 * MIB;
+    let governor = Governor::new(MemoryMode::Auto, None, free);
+    let mut mine = governor.reserve_disk(MIB).unwrap();
+    let competing = governor.reserve_disk(250 * MIB).unwrap();
+    assert_eq!(mine.grow_to(4 * MIB, 16 * MIB, free), Some(6 * MIB));
+    assert_eq!(mine.grow_to(7 * MIB, 8 * MIB, free), None);
+    assert_eq!(mine.bytes(), 6 * MIB);
+    drop(competing);
+    assert_eq!(mine.grow_to(7 * MIB, 8 * MIB, 512 * MIB), None);
+    assert_eq!(mine.grow_to(7 * MIB, 8 * MIB, free), Some(8 * MIB));
+    drop(mine);
+    assert_eq!(governor.usage().disk_reserved, 0);
+}
+#[test]
 fn publication_releases_unused_capacity_without_growing_or_double_release() {
     let g = Governor::new(MemoryMode::Auto, None, 8 * 1024 * MIB);
     let mut retained = g.reserve(Category::Publications, 512 * 1024, None).unwrap();

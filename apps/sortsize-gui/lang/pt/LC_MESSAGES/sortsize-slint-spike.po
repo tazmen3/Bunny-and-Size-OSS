@@ -1,0 +1,5274 @@
+msgid ""
+msgstr "Project-Id-Version: sortsize-slint-spike 0.3.0-dev\nLanguage: pt_PT\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "rust"
+msgid " Independent of the limited inventory."
+msgstr " Independente do inventário limitado."
+
+msgctxt "rust"
+msgid " Limited inventory; omissions indicated, without individual paths."
+msgstr " Inventário limitado; omissões indicadas, sem caminhos individuais."
+
+msgctxt "rust"
+msgid " Logical sizes per path, not recoverable space."
+msgstr " Tamanhos lógicos por caminho, não espaço recuperável."
+
+msgctxt "rust"
+msgid " No representable positive size; see the table."
+msgstr " Nenhum tamanho positivo representável; consulta a tabela."
+
+msgctxt "rust"
+msgid " Path budget reached."
+msgstr " Limite de caminhos atingido."
+
+msgctxt "rust"
+msgid " · limited inventory"
+msgstr " · inventário limitado"
+
+msgctxt "rust"
+msgid " · partial scan"
+msgstr " · análise parcial"
+
+msgctxt "rust"
+msgid "Access denied"
+msgstr "Acesso negado"
+
+msgctxt "rust"
+msgid "Allocations, dates and inventory are inconsistent: different entry counts"
+msgstr "Alocações, datas e inventário inconsistentes: número de entradas diferente"
+
+msgctxt "rust"
+msgid "Available"
+msgstr "Disponível"
+
+msgctxt "rust"
+msgid "Cancellation requested…"
+msgstr "Cancelamento pedido…"
+
+msgctxt "rust"
+msgid "Choose a folder to scan"
+msgstr "Escolhe uma pasta para analisar"
+
+msgctxt "rust"
+msgid "Could not open the picker: {}"
+msgstr "Não foi possível abrir o seletor: {}"
+
+msgctxt "rust"
+msgid "Could not start the scan."
+msgstr "Não foi possível iniciar a análise."
+
+msgctxt "rust"
+msgid "Dates and inventory are inconsistent: different entry counts"
+msgstr "Datas e inventário inconsistentes: número de entradas diferente"
+
+msgctxt "rust"
+msgid "Discovering…"
+msgstr "A procurar…"
+
+msgctxt "rust"
+msgid "Discovery failed. Try Refresh."
+msgstr "A procura falhou. Tenta Atualizar."
+
+msgctxt "rust"
+msgid "Display limited to 256 sources · capacities cannot be summed"
+msgstr "Apresentação limitada a 256 origens · as capacidades não podem ser somadas"
+
+msgctxt "rust"
+msgid "Enter the path of a folder to scan."
+msgstr "Introduz o caminho de uma pasta para analisar."
+
+msgctxt "rust"
+msgid "File"
+msgstr "Ficheiro"
+
+msgctxt "rust"
+msgid "Folder"
+msgstr "Pasta"
+
+msgctxt "rust"
+msgid "Global ranking of the scanned scope."
+msgstr "Classificação global do âmbito analisado."
+
+msgctxt "rust"
+msgid "Inconsistent aggregates: proportions unavailable."
+msgstr "Totais inconsistentes: proporções indisponíveis."
+
+msgctxt "rust"
+msgid "Individual entries available in the table."
+msgstr "Entradas individuais disponíveis na tabela."
+
+msgctxt "rust"
+msgid "Local"
+msgstr "Local"
+
+msgctxt "rust"
+msgid "Logical sizes · click: folder / file inspection."
+msgstr "Tamanhos lógicos · clique: pasta / inspeção do ficheiro."
+
+msgctxt "rust"
+msgid "Network"
+msgstr "Rede"
+
+msgctxt "rust"
+msgid "No accessible entry; the scan is partial."
+msgstr "Nenhuma entrada acessível; a análise é parcial."
+
+msgctxt "rust"
+msgid "No accessible entry; this folder scan is partial."
+msgstr "Nenhuma entrada acessível; a análise desta pasta é parcial."
+
+msgctxt "rust"
+msgid "No entry retained for this folder; the inventory is limited."
+msgstr "Nenhuma entrada retida para esta pasta; o inventário é limitado."
+
+msgctxt "rust"
+msgid "No entry retained in the scanned scope."
+msgstr "Nenhuma entrada retida no âmbito analisado."
+
+msgctxt "rust"
+msgid "No inventory available for this folder."
+msgstr "Nenhum inventário disponível para esta pasta."
+
+msgctxt "rust"
+msgid "No inventory available."
+msgstr "Nenhum inventário disponível."
+
+msgctxt "rust"
+msgid "No ranking available: scan failed."
+msgstr "Nenhuma classificação disponível: a análise falhou."
+
+msgctxt "rust"
+msgid "No storage source visible."
+msgstr "Nenhuma origem de armazenamento visível."
+
+msgctxt "rust"
+msgid "Not collected"
+msgstr "Não recolhido"
+
+msgctxt "rust"
+msgid "Not queried"
+msgstr "Não consultado"
+
+msgctxt "rust"
+msgid "Omitted from inventory"
+msgstr "Omitido do inventário"
+
+msgctxt "rust"
+msgid "Optical"
+msgstr "Ótico"
+
+msgctxt "rust"
+msgid "Owners and inventory are inconsistent"
+msgstr "Proprietários e inventário inconsistentes"
+
+msgctxt "rust"
+msgid "Partial / cancelled scan: ranking of actually observed files only."
+msgstr "Análise parcial / cancelada: classificação apenas dos ficheiros efetivamente observados."
+
+msgctxt "rust"
+msgid "Partial folder"
+msgstr "Pasta parcial"
+
+msgctxt "rust"
+msgid "Partial scan: some entries were not traversed"
+msgstr "Análise parcial: algumas entradas não foram percorridas"
+
+msgctxt "rust"
+msgid "Paths not retained: no individual details available."
+msgstr "Caminhos não retidos: sem detalhes individuais disponíveis."
+
+msgctxt "rust"
+msgid "Point-in-time measurements · capacities cannot be summed"
+msgstr "Medições pontuais · as capacidades não podem ser somadas"
+
+msgctxt "rust"
+msgid "Preparing inventory…"
+msgstr "A preparar o inventário…"
+
+msgctxt "rust"
+msgid "Processing stopped unexpectedly. You can restart the scan."
+msgstr "O processamento parou inesperadamente. Podes reiniciar a análise."
+
+msgctxt "rust"
+msgid "Proportions of observed bytes only; incomplete coverage."
+msgstr "Proporções apenas dos bytes observados; cobertura incompleta."
+
+msgctxt "rust"
+msgid "Removable"
+msgstr "Amovível"
+
+msgctxt "rust"
+msgid "Scan cancelled before retaining an entry; no inventory available."
+msgstr "Análise cancelada antes de reter uma entrada; sem inventário disponível."
+
+msgctxt "rust"
+msgid "Scan cancelled: partial results retained"
+msgstr "Análise cancelada: resultados parciais retidos"
+
+msgctxt "rust"
+msgid "Scan complete"
+msgstr "Análise concluída"
+
+msgctxt "rust"
+msgid "Scan failed."
+msgstr "A análise falhou."
+
+msgctxt "rust"
+msgid "Scan in progress…"
+msgstr "Análise em curso…"
+
+msgctxt "rust"
+msgid "Scan in progress… Reduced working budget: {}, the working folder's volume is nearly full. The scan stops cleanly if it needs more."
+msgstr "Análise em curso… Orçamento de trabalho reduzido: {}, o volume da pasta de trabalho está quase cheio. A análise para de forma limpa se precisar de mais."
+
+msgctxt "rust"
+msgid "Skipped link"
+msgstr "Ligação ignorada"
+
+msgctxt "rust"
+msgid "Skipped special entry"
+msgstr "Entrada especial ignorada"
+
+msgctxt "rust"
+msgid "The picker stopped without a result. Try again or enter the path manually."
+msgstr "O seletor terminou sem resultado. Tenta novamente ou introduz o caminho manualmente."
+
+msgctxt "rust"
+msgid "This folder is empty within the scanned scope."
+msgstr "Esta pasta está vazia no âmbito analisado."
+
+msgctxt "rust"
+msgid "Unavailable"
+msgstr "Indisponível"
+
+msgctxt "rust"
+msgid "Unknown"
+msgstr "Desconhecido"
+
+msgctxt "rust"
+msgid "Unknown availability"
+msgstr "Disponibilidade desconhecida"
+
+msgctxt "rust"
+msgid "Unknown type"
+msgstr "Tipo desconhecido"
+
+msgctxt "rust"
+msgid "Unsupported"
+msgstr "Não suportado"
+
+msgctxt "ui"
+msgid "1 folder at a time"
+msgstr "1 pasta de cada vez"
+
+msgctxt "ui"
+msgid "2 folders in parallel"
+msgstr "2 pastas em paralelo"
+
+msgctxt "ui"
+msgid "4 folders in parallel"
+msgstr "4 pastas em paralelo"
+
+msgctxt "ui"
+msgid "8 folders in parallel"
+msgstr "8 pastas em paralelo"
+
+msgctxt "ui"
+msgid "; according to system policy; sort newest to oldest, then reverse"
+msgstr "; segundo a política do sistema; ordenar do mais recente para o mais antigo e depois inverter"
+
+msgctxt "ui"
+msgid "; sort newest to oldest, then reverse"
+msgstr "; ordenar do mais recente para o mais antigo e depois inverter"
+
+msgctxt "ui"
+msgid "About / Licenses"
+msgstr "Acerca de / Licenças"
+
+msgctxt "ui"
+msgid "Accessed newest"
+msgstr "Acesso recente"
+
+msgctxt "ui"
+msgid "Accessed oldest"
+msgstr "Acesso antigo"
+
+msgctxt "ui"
+msgid "Allocated / Per path"
+msgstr "Alocado / Por caminho"
+
+msgctxt "ui"
+msgid "Allocated size"
+msgstr "Tamanho alocado"
+
+msgctxt "ui"
+msgid "Allocated ↑"
+msgstr "Alocado ↑"
+
+msgctxt "ui"
+msgid "Allocated ↓"
+msgstr "Alocado ↓"
+
+msgctxt "ui"
+msgid "Arrows · Enter · Backspace"
+msgstr "Setas · Enter · Retrocesso"
+
+msgctxt "ui"
+msgid "Binary (KiB, MiB, GiB)"
+msgstr "Binário (KiB, MiB, GiB)"
+
+msgctxt "ui"
+msgid "Browse…"
+msgstr "Procurar…"
+
+msgctxt "ui"
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgctxt "ui"
+msgid "Cancel the scan or owner resolution"
+msgstr "Cancelar a análise ou a resolução de proprietários"
+
+msgctxt "ui"
+msgid "Cancelling…"
+msgstr "A cancelar…"
+
+msgctxt "ui"
+msgid "Choose a folder to scan"
+msgstr "Escolhe uma pasta para analisar"
+
+msgctxt "ui"
+msgid "Choose a folder to scan."
+msgstr "Escolhe uma pasta para analisar."
+
+msgctxt "ui"
+msgid "Close"
+msgstr "Fechar"
+
+msgctxt "ui"
+msgid "Collect allocated sizes"
+msgstr "Recolher tamanhos alocados"
+
+msgctxt "ui"
+msgid "Collect allocated sizes during the next scan"
+msgstr "Recolher tamanhos alocados na próxima análise"
+
+msgctxt "ui"
+msgid "Collect native owners during the next scan"
+msgstr "Recolher proprietários nativos na próxima análise"
+
+msgctxt "ui"
+msgid "Collect owners"
+msgstr "Recolher proprietários"
+
+msgctxt "ui"
+msgid "Columns and display"
+msgstr "Colunas e apresentação"
+
+msgctxt "ui"
+msgid "Could not read preferences; using defaults."
+msgstr "Não foi possível ler as preferências; são usados os valores predefinidos."
+
+msgctxt "ui"
+msgid "Could not save; preferences kept for this session."
+msgstr "Não foi possível guardar; preferências mantidas nesta sessão."
+
+msgctxt "ui"
+msgid "Current folder"
+msgstr "Pasta atual"
+
+msgctxt "ui"
+msgid "Decimal (kB, MB, GB)"
+msgstr "Decimal (kB, MB, GB)"
+
+msgctxt "ui"
+msgid "Show account names"
+msgstr "Mostrar nomes de conta"
+
+msgctxt "ui"
+msgid "FOLDER CONTENTS · "
+msgstr "CONTEÚDO DA PASTA · "
+
+msgctxt "ui"
+msgid "FOLDERS"
+msgstr "PASTAS"
+
+msgctxt "ui"
+msgid "File retained in the inventory."
+msgstr "Ficheiro retido no inventário."
+
+msgctxt "ui"
+msgid "Folder share"
+msgstr "Proporção da pasta"
+
+msgctxt "ui"
+msgid "Folder to scan"
+msgstr "Pasta a analisar"
+
+msgctxt "ui"
+msgid "Folders scanned concurrently"
+msgstr "Pastas analisadas em simultâneo"
+
+msgctxt "ui"
+msgid "Full Apache 2.0 license text"
+msgstr "Texto integral da licença Apache 2.0"
+
+msgctxt "ui"
+msgid "Full entry path"
+msgstr "Caminho completo da entrada"
+
+msgctxt "ui"
+msgid "Full native path of the ranked file, non-Unicode units escaped"
+msgstr "Caminho nativo completo do ficheiro classificado, unidades não Unicode escapadas"
+
+msgctxt "ui"
+msgid "Full path"
+msgstr "Caminho completo"
+
+msgctxt "ui"
+msgid "Go to the parent folder"
+msgstr "Ir para a pasta superior"
+
+msgctxt "ui"
+msgid "Invalid preferences or unsupported version; using defaults."
+msgstr "Preferências inválidas ou versão não suportada; são usados os valores predefinidos."
+
+msgctxt "ui"
+msgid "Last accessed"
+msgstr "Último acesso"
+
+msgctxt "ui"
+msgid "Last accessed (UTC)"
+msgstr "Último acesso (UTC)"
+
+msgctxt "ui"
+msgid "Last modified"
+msgstr "Última modificação"
+
+msgctxt "ui"
+msgid "Logical size"
+msgstr "Tamanho lógico"
+
+msgctxt "ui"
+msgid "Modified newest"
+msgstr "Modificação recente"
+
+msgctxt "ui"
+msgid "Modified oldest"
+msgstr "Modificação antiga"
+
+msgctxt "ui"
+msgid "Name"
+msgstr "Nome"
+
+msgctxt "ui"
+msgid "Name (always visible)"
+msgstr "Nome (sempre visível)"
+
+msgctxt "ui"
+msgid "Name ↑"
+msgstr "Nome ↑"
+
+msgctxt "ui"
+msgid "Name ↓"
+msgstr "Nome ↓"
+
+msgctxt "ui"
+msgid "Next"
+msgstr "Seguinte"
+
+msgctxt "ui"
+msgid "Next page of folders"
+msgstr "Página seguinte de pastas"
+
+msgctxt "ui"
+msgid "No file observed in this scope."
+msgstr "Nenhum ficheiro observado neste âmbito."
+
+msgctxt "ui"
+msgid "No folder selected"
+msgstr "Nenhuma pasta selecionada"
+
+msgctxt "ui"
+msgid "No inventory"
+msgstr "Sem inventário"
+
+msgctxt "ui"
+msgid "No measured area"
+msgstr "Sem área medida"
+
+msgctxt "ui"
+msgid "Notices and rights"
+msgstr "Avisos e direitos"
+
+msgctxt "ui"
+msgid "Notices, rights and warranty disclaimer"
+msgstr "Avisos, direitos e exclusão de garantia"
+
+msgctxt "ui"
+msgid "Owner"
+msgstr "Proprietário"
+
+msgctxt "ui"
+msgid "Owner ↑"
+msgstr "Proprietário ↑"
+
+msgctxt "ui"
+msgid "Owner ↓"
+msgstr "Proprietário ↓"
+
+msgctxt "ui"
+msgid "Owners"
+msgstr "Proprietários"
+
+msgctxt "ui"
+msgid "Path absent from retained inventory; no node to reveal."
+msgstr "Caminho ausente do inventário retido; sem nó a revelar."
+
+msgctxt "ui"
+msgid "Path of the current folder"
+msgstr "Caminho da pasta atual"
+
+msgctxt "ui"
+msgid "Path of the folder to scan"
+msgstr "Caminho da pasta a analisar"
+
+msgctxt "ui"
+msgid "Preferences saved."
+msgstr "Preferências guardadas."
+
+msgctxt "ui"
+msgid "Previous"
+msgstr "Anterior"
+
+msgctxt "ui"
+msgid "Previous page of folders"
+msgstr "Página anterior de pastas"
+
+msgctxt "ui"
+msgid "Query capacities of network or unknown sources; network access possible"
+msgstr "Consultar capacidades de origens de rede ou desconhecidas; possível acesso à rede"
+
+msgctxt "ui"
+msgid "Rank"
+msgstr "N.º"
+
+msgctxt "ui"
+msgid "Read the full Apache 2.0 license"
+msgstr "Ler a licença Apache 2.0 integral"
+
+msgctxt "ui"
+msgid "Recursive\nfiles"
+msgstr "Ficheiros\nrecursivos"
+
+msgctxt "ui"
+msgid "Recursive\nfolders"
+msgstr "Pastas\nrecursivas"
+
+msgctxt "ui"
+msgid "Recursive files"
+msgstr "Ficheiros recursivos"
+
+msgctxt "ui"
+msgid "Recursive folders"
+msgstr "Pastas recursivas"
+
+msgctxt "ui"
+msgid "Refresh"
+msgstr "Atualizar"
+
+msgctxt "ui"
+msgid "Reset display"
+msgstr "Repor apresentação"
+
+msgctxt "ui"
+msgid "Show account names instead of user numbers (UID), from this computer's accounts only"
+msgstr "Mostrar nomes de conta em vez de números de utilizador (UID), apenas a partir das contas deste computador"
+
+msgctxt "ui"
+msgid "Reveal in table"
+msgstr "Revelar na tabela"
+
+msgctxt "ui"
+msgid "STORAGE SOURCES"
+msgstr "ORIGENS DE ARMAZENAMENTO"
+
+msgctxt "ui"
+msgid "Saving unavailable for this session."
+msgstr "Gravação indisponível nesta sessão."
+
+msgctxt "ui"
+msgid "Saving…"
+msgstr "A guardar…"
+
+msgctxt "ui"
+msgid "Scan"
+msgstr "Analisar"
+
+msgctxt "ui"
+msgid "Select a file."
+msgstr "Seleciona um ficheiro."
+
+msgctxt "ui"
+msgid "Select a path to read it in full"
+msgstr "Seleciona um caminho para o ler na íntegra"
+
+msgctxt "ui"
+msgid "Show or hide owner collection and resolution options"
+msgstr "Mostrar ou ocultar opções de recolha e resolução de proprietários"
+
+msgctxt "ui"
+msgid "Size"
+msgstr "Tamanho"
+
+msgctxt "ui"
+msgid "Size ↑"
+msgstr "Tamanho ↑"
+
+msgctxt "ui"
+msgid "Size ↓"
+msgstr "Tamanho ↓"
+
+msgctxt "ui"
+msgid "Sort owners; apply names available at this time"
+msgstr "Ordenar proprietários; aplicar os nomes disponíveis neste momento"
+
+msgctxt "ui"
+msgid "Sort: "
+msgstr "Ordenação: "
+
+msgctxt "ui"
+msgid "About Bunny and Size"
+msgstr "Acerca do Bunny and Size"
+
+msgctxt "ui"
+msgid "Start a scan to display the Top 100."
+msgstr "Inicia uma análise para apresentar o Top 100."
+
+msgctxt "ui"
+msgid "Start a scan to display the Treemap."
+msgstr "Inicia uma análise para apresentar o mapa em árvore."
+
+msgctxt "ui"
+msgid "Start a scan to explore a folder."
+msgstr "Inicia uma análise para explorar uma pasta."
+
+msgctxt "ui"
+msgid "Show account names instead of security identifiers (SID). Domain accounts may be looked up on the network."
+msgstr "Mostrar nomes de conta em vez de identificadores de segurança (SID). As contas de domínio podem ser consultadas na rede."
+
+msgctxt "ui"
+msgid "Storage analysis"
+msgstr "Análise do armazenamento"
+
+msgctxt "ui"
+msgid "Switch between Top 100 and browsing"
+msgstr "Alternar entre Top 100 e exploração"
+
+msgctxt "ui"
+msgid "TOP 100 · LARGEST FILES"
+msgstr "TOP 100 · MAIORES FICHEIROS"
+
+msgctxt "ui"
+msgid "TREEMAP · LOGICAL SIZE"
+msgstr "MAPA EM ÁRVORE · TAMANHO LÓGICO"
+
+msgctxt "ui"
+msgid "The name stays visible. The active sort is preserved."
+msgstr "O nome mantém-se visível. A ordenação ativa é preservada."
+
+msgctxt "ui"
+msgid "Top 100"
+msgstr "Top 100"
+
+msgctxt "ui"
+msgid "Top 100, no file selected"
+msgstr "Top 100, nenhum ficheiro selecionado"
+
+msgctxt "ui"
+msgid "Tree / Treemap"
+msgstr "Árvore / Mapa"
+
+msgctxt "ui"
+msgid "Treemap"
+msgstr "Mapa em árvore"
+
+msgctxt "ui"
+msgid "Treemap of observed logical sizes"
+msgstr "Mapa em árvore dos tamanhos lógicos observados"
+
+msgctxt "ui"
+msgid "Type / status"
+msgstr "Tipo / estado"
+
+msgctxt "ui"
+msgid "Units"
+msgstr "Unidades"
+
+msgctxt "ui"
+msgid "Size unit system"
+msgstr "Sistema de unidades de tamanho"
+
+msgctxt "ui"
+msgid "Units for displayed sizes"
+msgstr "Unidades dos tamanhos apresentados"
+
+msgctxt "ui"
+msgid "User directory unavailable; session preferences."
+msgstr "Diretório do utilizador indisponível; preferências de sessão."
+
+msgctxt "ui"
+msgid "↑ Parent"
+msgstr "↑ Superior"
+
+msgctxt "ui"
+msgid "↑ ↓ · Home / End: select · Enter: reveal in table"
+msgstr "↑ ↓ · Home / End: selecionar · Enter: revelar na tabela"
+
+msgctxt "rust"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} ficheiro"
+msgstr[1] "{n} ficheiros"
+
+msgctxt "rust"
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} pasta"
+msgstr[1] "{n} pastas"
+
+msgctxt "rust"
+msgid "{n} error"
+msgid_plural "{n} errors"
+msgstr[0] "{n} erro"
+msgstr[1] "{n} erros"
+
+msgctxt "rust"
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] "{n} byte"
+msgstr[1] "{n} bytes"
+
+msgctxt "rust"
+msgid "{n} skipped link"
+msgid_plural "{n} skipped links"
+msgstr[0] "{n} ligação ignorada"
+msgstr[1] "{n} ligações ignoradas"
+
+msgctxt "rust"
+msgid "{n} concurrent folder"
+msgid_plural "{n} concurrent folders"
+msgstr[0] "{n} pasta em simultâneo"
+msgstr[1] "{n} pastas em simultâneo"
+
+msgctxt "rust"
+msgid "{n} additional detail omitted"
+msgid_plural "{n} additional details omitted"
+msgstr[0] "{n} detalhe adicional omitido"
+msgstr[1] "{n} detalhes adicionais omitidos"
+
+msgctxt "rust"
+msgid "Others ({n} entry)"
+msgid_plural "Others ({n} entries)"
+msgstr[0] "Outros ({n} entrada)"
+msgstr[1] "Outros ({n} entradas)"
+
+msgctxt "rust"
+msgid " Others: {n} grouped entry, available in the table."
+msgid_plural " Others: {n} grouped entries, available in the table."
+msgstr[0] " Outros: {n} entrada agrupada, disponível na tabela."
+msgstr[1] " Outros: {n} entradas agrupadas, disponíveis na tabela."
+
+msgctxt "rust"
+msgid " {n} zero size without area."
+msgid_plural " {n} zero sizes without area."
+msgstr[0] " {n} tamanho nulo sem área."
+msgstr[1] " {n} tamanhos nulos sem área."
+
+msgctxt "rust"
+msgid " {n} unknown / unmeasured size, without area."
+msgid_plural " {n} unknown / unmeasured sizes, without area."
+msgstr[0] " {n} tamanho desconhecido / não medido, sem área."
+msgstr[1] " {n} tamanhos desconhecidos / não medidos, sem área."
+
+msgctxt "rust"
+msgid " · {n} mount, same storage"
+msgid_plural " · {n} mounts, same storage"
+msgstr[0] " · {n} ponto de montagem, mesmo armazenamento"
+msgstr[1] " · {n} pontos de montagem, mesmo armazenamento"
+
+msgctxt "ui"
+msgid "Open folder {}, {}"
+msgstr "Abrir pasta {}, {}"
+
+msgctxt "ui"
+msgid "Inspect file {}, {}"
+msgstr "Inspecionar ficheiro {}, {}"
+
+msgctxt "ui"
+msgid "Group {}, {}"
+msgstr "Grupo {}, {}"
+
+msgctxt "ui"
+msgid "Collapse {}"
+msgstr "Recolher {}"
+
+msgctxt "ui"
+msgid "Expand {}"
+msgstr "Expandir {}"
+
+msgctxt "ui"
+msgid "Show full path: {}"
+msgstr "Mostrar caminho completo: {}"
+
+msgctxt "rust"
+msgid "Bunny and Size @VERSION@. Original code: Apache-2.0.\n\nYou may use, modify and redistribute the original code, including commercially, under Apache License 2.0. NO WARRANTY; see sections 7 and 8. The “Read the full Apache 2.0 license” button and the packaged LICENSE provide the complete offline text. Keep LICENSE, NOTICE and the applicable third-party notices when redistributing.\n\nThird-party components retain their own licenses. Slint 1.18.1 for Windows/Linux desktop: LicenseRef-Slint-Royalty-free-2.0, with the visible Slint attribution. This is not an Apache license for Slint. Plugins must not expose Slint APIs under that license.\nCopyright © SixtyFPS GmbH <info@slint.dev>\nFluent icons: MIT. Copyright © Microsoft Corporation <https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE>\n\nRabbit artwork and its adaptations: CC BY-SA 4.0, Louis Lejuez / TazmenWorld; retain attribution and share adapted artwork under that license. Artwork is not Apache-2.0. See BRANDING.md and THIRD_PARTY_NOTICES.txt in the package. The complete original artwork and portrait are not distributed.\n"
+msgstr "Bunny and Size @VERSION@. Código original: Apache-2.0.\n\nPodes utilizar, modificar e redistribuir o código original, incluindo comercialmente, ao abrigo da Apache License 2.0. SEM GARANTIA; consulta as secções 7 e 8. O botão «Ler a licença Apache 2.0 integral» e o ficheiro LICENSE do pacote contêm o texto completo sem ligação à Internet. Ao redistribuir, conserva LICENSE, NOTICE e os avisos de terceiros aplicáveis.\n\nOs componentes de terceiros mantêm as suas licenças. Slint 1.18.1 para desktop Windows/Linux: LicenseRef-Slint-Royalty-free-2.0, com a atribuição Slint visível. O Slint não está sob Apache. Esta licença não permite que os plugins exponham as API do Slint.\nCopyright © SixtyFPS GmbH <info@slint.dev>\nÍcones Fluent: MIT. Copyright © Microsoft Corporation <https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE>\n\nImagem do coelho e adaptações: CC BY-SA 4.0, Louis Lejuez / TazmenWorld; conserva a atribuição e partilha as imagens adaptadas sob essa licença. As imagens não estão sob Apache-2.0. Consulta BRANDING.md e THIRD_PARTY_NOTICES.txt no pacote. O original completo e o retrato não são distribuídos.\n"
+
+msgctxt "rust"
+msgid "Choose a folder to scan."
+msgstr "Escolhe uma pasta para analisar."
+
+msgctxt "rust"
+msgid "Could not access {}: {}"
+msgstr "Não foi possível aceder a {}: {}"
+
+msgctxt "rust"
+msgid "The root {} must be a real folder, not a symbolic link"
+msgstr "A raiz {} tem de ser uma pasta real, não uma ligação simbólica"
+
+msgctxt "rust"
+msgid "Invalid scan options. Check worker count and traversal limits."
+msgstr "Opções de análise inválidas. Verifica o número de trabalhadores e os limites do percurso."
+
+msgctxt "rust"
+msgid "Could not start a worker: {}"
+msgstr "Não foi possível iniciar um trabalhador: {}"
+
+msgctxt "rust"
+msgid "Observation stream failed: {}"
+msgstr "Falha no fluxo de observações: {}"
+
+msgctxt "rust"
+msgid "An acquisition worker stopped unexpectedly"
+msgstr "Um trabalhador de aquisição parou inesperadamente"
+
+msgctxt "rust"
+msgid "The sum of sizes exceeds the capacity of a 64-bit integer"
+msgstr "A soma dos tamanhos excede a capacidade de um inteiro de 64 bits"
+
+msgctxt "ui"
+msgid "Owner of {}: {}"
+msgstr "Proprietário de {}: {}"
+
+msgctxt "ui"
+msgid "Open {}"
+msgstr "Abrir {}"
+
+msgctxt "ui"
+msgid "Show path of {}"
+msgstr "Mostrar caminho de {}"
+
+msgctxt "ui"
+msgid "Top 100, rank {}, {}"
+msgstr "Top 100, posição {}, {}"
+
+msgctxt "rust"
+msgid "Limited inventory: {}, {} (limits: {}, {} of native paths). Scan totals are preserved."
+msgstr "Inventário limitado: {}, {} (limites: {}, {} de caminhos nativos). Os totais da análise são preservados."
+
+msgctxt "rust"
+msgid "Scanner policy: {}. Rules: {}."
+msgstr "Política do analisador: {}. Regras: {}."
+
+msgctxt "rust"
+msgid "Traversal budget reached: {}. Their descendants are not counted. Sizes are lower bounds. Limits: {} and {} of pending native paths."
+msgstr "Limite de percurso atingido: {}. Os seus descendentes não são contados. Os tamanhos são limites inferiores. Limites: {} e {} de caminhos nativos pendentes."
+
+msgctxt "rust"
+msgid " Limited ranking: {} (maximum {} native bytes per file)."
+msgstr " Classificação limitada: {} (máximo de {} bytes nativos por ficheiro)."
+
+msgctxt "rust"
+msgid "{} · direct files: {} · direct subfolders: {}\nrecursive files: {} · recursive subfolders: {} · {}{}{}"
+msgstr "{} · ficheiros diretos: {} · subpastas diretas: {}\nficheiros recursivos: {} · subpastas recursivas: {} · {}{}{}"
+
+msgctxt "rust"
+msgid "A native path requires {}; the transmission budget is {}"
+msgstr "Um caminho nativo requer {}; o limite de transmissão é {}"
+
+msgctxt "rust"
+msgid "{n} retained entry"
+msgid_plural "{n} retained entries"
+msgstr[0] "{n} entrada retida"
+msgstr[1] "{n} entradas retidas"
+
+msgctxt "rust"
+msgid "{n} entry not displayed"
+msgid_plural "{n} entries not displayed"
+msgstr[0] "{n} entrada não apresentada"
+msgstr[1] "{n} entradas não apresentadas"
+
+msgctxt "rust"
+msgid "{n} entry"
+msgid_plural "{n} entries"
+msgstr[0] "{n} entrada"
+msgstr[1] "{n} entradas"
+
+msgctxt "rust"
+msgid "{n} excluded entry"
+msgid_plural "{n} excluded entries"
+msgstr[0] "{n} entrada excluída"
+msgstr[1] "{n} entradas excluídas"
+
+msgctxt "rust"
+msgid "{n} observed folder not traversed"
+msgid_plural "{n} observed folders not traversed"
+msgstr[0] "{n} pasta observada não percorrida"
+msgstr[1] "{n} pastas observadas não percorridas"
+
+msgctxt "rust"
+msgid "{n} oversized path omitted"
+msgid_plural "{n} oversized paths omitted"
+msgstr[0] "{n} caminho demasiado longo omitido"
+msgstr[1] "{n} caminhos demasiado longos omitidos"
+
+msgctxt "rust"
+msgid "Account names unavailable: owners are shown by their identifier."
+msgstr "Nomes de conta indisponíveis: os proprietários são mostrados pelo seu identificador."
+
+msgctxt "rust"
+msgid "Looking up account names…"
+msgstr "A procurar nomes de conta…"
+
+msgctxt "rust"
+msgid "Account names are waiting for the system; owners are shown by their identifier meanwhile."
+msgstr "Os nomes de conta aguardam o sistema; entretanto, os proprietários são mostrados pelo seu identificador."
+
+msgctxt "rust"
+msgid "Looking up {n} account name on this page…"
+msgid_plural "Looking up {n} account names on this page…"
+msgstr[0] "A procurar {n} nome de conta nesta página…"
+msgstr[1] "A procurar {n} nomes de conta nesta página…"
+
+msgctxt "capacity"
+msgid "Unknown"
+msgstr "Desconhecida"
+
+msgctxt "capacity"
+msgid "Unsupported"
+msgstr "Não suportada"
+
+msgctxt "ui"
+msgid "Language"
+msgstr "Idioma"
+
+msgctxt "ui"
+msgid "Automatic (system)"
+msgstr "Automático (sistema)"
+
+msgctxt "ui"
+msgid "English"
+msgstr "English"
+
+msgctxt "ui"
+msgid "Français"
+msgstr "Français"
+
+msgctxt "ui"
+msgid "Interface language"
+msgstr "Idioma da interface"
+
+msgctxt "ui"
+msgid "Detected system locale: {}"
+msgstr "Configuração regional detetada: {}"
+
+msgctxt "ui"
+msgid "Active language: {}"
+msgstr "Idioma ativo: {}"
+
+msgctxt "ui"
+msgid "Could not activate the language; previous language retained."
+msgstr "Não foi possível ativar o idioma; o anterior foi mantido."
+
+msgctxt "ui"
+msgid "Requested catalog ({}) unavailable; using English. Saved preference retained."
+msgstr "Catálogo pedido ({}) indisponível; é usado inglês. A preferência guardada é mantida."
+
+msgctxt "rust"
+msgid "Jan"
+msgstr "jan."
+
+msgctxt "rust"
+msgid "Feb"
+msgstr "fev."
+
+msgctxt "rust"
+msgid "Mar"
+msgstr "mar."
+
+msgctxt "rust"
+msgid "Apr"
+msgstr "abr."
+
+msgctxt "rust"
+msgid "May"
+msgstr "mai."
+
+msgctxt "rust"
+msgid "Jun"
+msgstr "jun."
+
+msgctxt "rust"
+msgid "Jul"
+msgstr "jul."
+
+msgctxt "rust"
+msgid "Aug"
+msgstr "ago."
+
+msgctxt "rust"
+msgid "Sep"
+msgstr "set."
+
+msgctxt "rust"
+msgid "Oct"
+msgstr "out."
+
+msgctxt "rust"
+msgid "Nov"
+msgstr "nov."
+
+msgctxt "rust"
+msgid "Dec"
+msgstr "dez."
+
+msgctxt "ui"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+msgctxt "ui"
+msgid "Español"
+msgstr "Español"
+
+msgctxt "ui"
+msgid "Português (Portugal)"
+msgstr "Português (Portugal)"
+
+msgctxt "rust"
+msgid "Additional folder listing in progress. Initial scan totals are unchanged."
+msgstr "Leitura adicional da pasta em curso. Os totais da análise inicial mantêm-se."
+
+msgctxt "rust"
+msgid "Initial folder total: {}. Additional direct-child listing starting at entry {}. Contents may have changed."
+msgstr "Total inicial da pasta: {}. Lista adicional dos filhos diretos a partir da entrada {}. O conteúdo pode ter mudado."
+
+msgctxt "ui"
+msgid "Load folder contents"
+msgstr "Carregar conteúdo da pasta"
+
+msgctxt "rust"
+msgid "Additional analysis in progress…"
+msgstr "Análise adicional em curso…"
+
+msgctxt "rust"
+msgid "Additional analysis complete"
+msgstr "Análise adicional concluída"
+
+msgctxt "rust"
+msgid "Additional analysis: partial results"
+msgstr "Análise adicional: resultados parciais"
+
+msgctxt "rust"
+msgid "Additional analysis cancelled: partial results retained"
+msgstr "Análise adicional cancelada: resultados parciais mantidos"
+
+msgctxt "rust"
+msgid "Additional analysis failed."
+msgstr "A análise adicional falhou."
+
+msgctxt "rust"
+msgid "Initial scan: {}"
+msgstr "Análise inicial: {}"
+
+msgctxt "ui"
+msgid "Created, published and maintained by Louis Lejuez (@tazmen3)"
+msgstr "Criado, publicado e mantido por Louis Lejuez (@tazmen3)"
+
+msgctxt "ui"
+msgid "Original code: Apache-2.0. Artwork: CC BY-SA 4.0, Louis Lejuez / TazmenWorld."
+msgstr "Código original: Apache-2.0. Imagens: CC BY-SA 4.0, Louis Lejuez / TazmenWorld."
+
+msgctxt "rust"
+msgid "Automatic scan unavailable: select an accessible local source. Other paths require an explicit scan."
+msgstr "Análise automática indisponível: selecione uma origem local acessível. Outros caminhos exigem uma análise explícita."
+
+msgctxt "ui"
+msgid "Resize folders and storage sources. Arrows adjust; Enter resets."
+msgstr "Redimensionar pastas e origens. As setas ajustam; Enter repõe."
+
+msgctxt "rust"
+msgid "Capacity unavailable"
+msgstr "Capacidade indisponível"
+
+msgctxt "rust"
+msgid "Total {} · Used {} · Free {} · Available {}"
+msgstr "Total {} · Utilizado {} · Livre {} · Disponível {}"
+
+msgctxt "rust"
+msgid "Usage unavailable"
+msgstr "Ocupação indisponível"
+
+msgctxt "rust"
+msgid "{} % used"
+msgstr "{} % utilizado"
+
+msgctxt "rust"
+msgid "Storage source changed or became unavailable. Refresh sources and select it again."
+msgstr "A origem de armazenamento mudou ou ficou indisponível. Atualize as origens e selecione-a novamente."
+
+msgctxt "rust"
+msgid "All matched files"
+msgstr "Todos os ficheiros correspondentes"
+
+msgctxt "rust"
+msgid "Analysis worker stopped"
+msgstr "A análise foi interrompida"
+
+msgctxt "rust"
+msgid "Incomplete coverage"
+msgstr "Cobertura incompleta"
+
+msgctxt "rust"
+msgid "No extension"
+msgstr "Sem extensão"
+
+msgctxt "rust"
+msgid "Searching retained entries…"
+msgstr "A pesquisar nas entradas retidas…"
+
+msgctxt "ui"
+msgid "Extension"
+msgstr "Extensão"
+
+msgctxt "ui"
+msgid "Maximum bytes"
+msgstr "Máximo de bytes"
+
+msgctxt "ui"
+msgid "Minimum bytes"
+msgstr "Mínimo de bytes"
+
+msgctxt "ui"
+msgid "Name contains"
+msgstr "O nome contém"
+
+msgctxt "ui"
+msgid "Path contains"
+msgstr "O caminho contém"
+
+msgctxt "ui"
+msgid "Relative path glob"
+msgstr "Padrão glob do caminho relativo"
+
+msgctxt "ui"
+msgid "Search"
+msgstr "Pesquisar"
+
+msgctxt "ui"
+msgid "Search / statistics"
+msgstr "Pesquisa / estatísticas"
+
+msgctxt "ui"
+msgid "Show"
+msgstr "Mostrar"
+
+msgctxt "ui"
+msgid "Statistics"
+msgstr "Estatísticas"
+
+msgctxt "rust"
+msgid "Some values are unavailable"
+msgstr "Alguns valores estão indisponíveis"
+
+msgctxt "rust"
+msgid "Exact groups: {} · bytes read: {} · hardlink aliases: {} · errors: {}."
+msgstr "Grupos exatos: {} · bytes lidos: {} · aliases de ligações físicas: {} · erros: {}."
+
+msgctxt "ui"
+msgid "Find exact duplicates (reads files)"
+msgstr "Procurar duplicados exatos (lê ficheiros)"
+
+msgctxt "ui"
+msgid "Read-only. No files will be deleted."
+msgstr "Só de leitura. Nenhum ficheiro será eliminado."
+
+msgctxt "ui"
+msgid "Italiano"
+msgstr "Italiano"
+
+msgctxt "ui"
+msgid "Nederlands"
+msgstr "Nederlands"
+
+msgctxt "rust"
+msgid "1 KiB–<1 MiB"
+msgstr "1 KiB–<1 MiB"
+
+msgctxt "rust"
+msgid "1 MiB–<1 GiB"
+msgstr "1 MiB–<1 GiB"
+
+msgctxt "rust"
+msgid "1–1023 bytes"
+msgstr "1–1023 bytes"
+
+msgctxt "rust"
+msgid "Access denied. Check operating-system permissions."
+msgstr "Acesso negado. Verifique as permissões do sistema."
+
+msgctxt "rust"
+msgid "At least 1 GiB"
+msgstr "Pelo menos 1 GiB"
+
+msgctxt "rust"
+msgid "Cancellation requested. A system or network read may take time to return."
+msgstr "Cancelamento pedido. Uma leitura do sistema ou da rede pode demorar a terminar."
+
+msgctxt "rust"
+msgid "Cancelled. Only finished groups are shown."
+msgstr "Cancelado. Apenas são apresentados os grupos verificados."
+
+msgctxt "rust"
+msgid "Cancelled. Only observed matches are shown."
+msgstr "Cancelado. Apenas são apresentados os resultados já observados."
+
+msgctxt "rust"
+msgid "Counts · known logical sizes per path. Unknown file sizes: {}. Hardlinks count as paths."
+msgstr "Contagens · tamanhos lógicos conhecidos por caminho. Tamanhos desconhecidos: {}. As ligações físicas contam por caminho."
+
+msgctxt "rust"
+msgid "Empty files"
+msgstr "Ficheiros vazios"
+
+msgctxt "rust"
+msgid "Extensions: largest 32 · bars: known bytes"
+msgstr "Extensões: as 32 maiores · barras: bytes conhecidos"
+
+msgctxt "rust"
+msgid "File identity is unavailable on this storage."
+msgstr "A identidade do ficheiro não está disponível neste armazenamento."
+
+msgctxt "rust"
+msgid "File no longer accessible. Check the path or network connection."
+msgstr "O ficheiro já não está acessível. Verifique o caminho ou a ligação de rede."
+
+msgctxt "rust"
+msgid "Group {} · copy {} ·"
+msgstr "Grupo {} · cópia {} ·"
+
+msgctxt "rust"
+msgid "Group {} · independent copies: {} · SHA-256: {} · byte-for-byte verified."
+msgstr "Grupo {} · cópias independentes: {} · SHA-256: {} · igualdade verificada byte a byte."
+
+msgctxt "rust"
+msgid "Hardlink alias"
+msgstr "Alias de ligação física"
+
+msgctxt "rust"
+msgid "Invalid filter: check the glob and the limit of 4096 bytes per field."
+msgstr "Filtro inválido: verifique o padrão glob e o limite de 4096 bytes por campo."
+
+msgctxt "rust"
+msgid "Invalid filter: minimum size must not exceed maximum size."
+msgstr "Filtro inválido: o tamanho mínimo não pode exceder o máximo."
+
+msgctxt "rust"
+msgid "Invalid filter: sizes must be whole bytes from 0 to 18446744073709551615."
+msgstr "Filtro inválido: os tamanhos devem ser bytes inteiros de 0 a 18446744073709551615."
+
+msgctxt "rust"
+msgid "Matches: {} · retained results: {} · omitted inventory entries: {} · unknown dates: {}. Logical file sizes per path."
+msgstr "Resultados: {} · retidos: {} · entradas de inventário omitidas: {} · datas desconhecidas: {}. Tamanhos lógicos por caminho."
+
+msgctxt "rust"
+msgid "Network read failed. Check the connection and retry."
+msgstr "Falha de leitura da rede. Verifique a ligação e tente novamente."
+
+msgctxt "rust"
+msgid "No exact duplicate group in the examined files."
+msgstr "Nenhum grupo de duplicados exatos nos ficheiros examinados."
+
+msgctxt "rust"
+msgid "No matching retained entry."
+msgstr "Nenhuma entrada retida corresponde."
+
+msgctxt "rust"
+msgid "Non-Unicode extension"
+msgstr "Extensão não Unicode"
+
+msgctxt "rust"
+msgid "Other extension groups: {} (included in totals)"
+msgstr "Outros grupos de extensões: {} (incluídos nos totais)"
+
+msgctxt "rust"
+msgid "Read budget or file-size limit reached. Results are incomplete."
+msgstr "Orçamento de leitura ou tamanho máximo atingido. Resultados incompletos."
+
+msgctxt "rust"
+msgid "Read failed or file changed. Rescan before retrying."
+msgstr "Falha de leitura ou ficheiro alterado. Volte a analisar antes de tentar novamente."
+
+msgctxt "rust"
+msgid "Reading candidate files…"
+msgstr "A ler ficheiros candidatos…"
+
+msgctxt "rust"
+msgid "Reading contents: {} bytes · {} files hashed"
+msgstr "Conteúdo lido: {} bytes · {} ficheiros com hash"
+
+msgctxt "rust"
+msgid "Retained entries: {} · omitted: {}. Filters never rescan the source."
+msgstr "Entradas retidas: {} · omitidas: {}. Os filtros nunca voltam a analisar a origem."
+
+msgctxt "rust"
+msgid "Retained inventory"
+msgstr "Inventário retido"
+
+msgctxt "rust"
+msgid "Rows {}–{} of {}"
+msgstr "Linhas {}–{} de {}"
+
+msgctxt "rust"
+msgid "SHA-256 candidates are compared byte for byte. Hardlink aliases are the same file."
+msgstr "Os candidatos SHA-256 são comparados byte a byte. Os aliases de ligações físicas são o mesmo ficheiro."
+
+msgctxt "rust"
+msgid "Size classes · bars: file counts"
+msgstr "Classes de tamanho · barras: número de ficheiros"
+
+msgctxt "rust"
+msgid "Unknown size"
+msgstr "Tamanho desconhecido"
+
+msgctxt "rust"
+msgid "Waiting for the previous read to finish. Reopen Search / statistics afterwards."
+msgstr "A aguardar a leitura anterior. Depois volte a abrir Pesquisa / estatísticas."
+
+msgctxt "ui"
+msgid "Analysis source"
+msgstr "Origem da análise"
+
+msgctxt "ui"
+msgid "Analysis status and coverage"
+msgstr "Estado e cobertura da análise"
+
+msgctxt "ui"
+msgid "Case sensitive"
+msgstr "Distinguir maiúsculas"
+
+msgctxt "ui"
+msgid "Path"
+msgstr "Caminho"
+
+msgctxt "ui"
+msgid "Read errors"
+msgstr "Erros de leitura"
+
+msgctxt "ui"
+msgid "Size: largest first"
+msgstr "Tamanho: maior primeiro"
+
+msgctxt "ui"
+msgid "Size: smallest first"
+msgstr "Tamanho: menor primeiro"
+
+msgctxt "ui"
+msgid "System"
+msgstr "Sistema"
+
+msgctxt "ui"
+msgid "Light"
+msgstr "Claro"
+
+msgctxt "ui"
+msgid "Dark"
+msgstr "Escuro"
+
+msgctxt "ui"
+msgid "Theme"
+msgstr "Tema"
+
+msgctxt "ui"
+msgid "Compact"
+msgstr "Compacta"
+
+msgctxt "ui"
+msgid "Retry"
+msgstr "Tentar novamente"
+
+msgctxt "ui"
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "rust"
+msgid "Complete"
+msgstr "Completo"
+
+msgctxt "rust"
+msgid "Partial"
+msgstr "Parcial"
+
+msgctxt "rust"
+msgid "Could not start scan."
+msgstr "Não foi possível iniciar a análise."
+
+msgctxt "rust"
+msgid "Source is no longer available."
+msgstr "A origem já não está disponível."
+
+msgctxt "rust"
+msgid "No file observed in this scope."
+msgstr "Nenhum ficheiro observado neste âmbito."
+
+msgctxt "ui"
+msgid "Logical sizes per path · links not followed"
+msgstr "Tamanhos lógicos por caminho · ligações não seguidas"
+
+msgctxt "rust"
+msgid "Logical size · current page"
+msgstr "Tamanho lógico · página atual"
+
+msgctxt "rust"
+msgid " · Complete"
+msgstr " · Completo"
+
+msgctxt "rust"
+msgid " · Partial"
+msgstr " · Parcial"
+
+msgctxt "rust"
+msgid " · No match in this inventory."
+msgstr " · Sem resultados neste inventário."
+
+msgctxt "rust"
+msgid " · No match observed; coverage is partial."
+msgstr " · Nenhum resultado observado; cobertura parcial."
+
+msgctxt "rust"
+msgid "Accounted memory:"
+msgstr "Memória contabilizada:"
+
+msgctxt "rust"
+msgid "Cancelled"
+msgstr "Cancelada"
+
+msgctxt "rust"
+msgid "Choose a source and start an inventory first."
+msgstr "Escolha uma origem e inicie primeiro um inventário."
+
+msgctxt "rust"
+msgid "Effective entry ceiling:"
+msgstr "Limite efetivo de entradas:"
+
+msgctxt "rust"
+msgid "Files"
+msgstr "Ficheiros"
+
+msgctxt "rust"
+msgid "Frozen inventory, generation"
+msgstr "Inventário congelado, geração"
+
+msgctxt "rust"
+msgid "Invalid search query."
+msgstr "Consulta de pesquisa inválida."
+
+msgctxt "rust"
+msgid "Invalid size range."
+msgstr "Intervalo de tamanhos inválido."
+
+msgctxt "rust"
+msgid "Known logical bytes"
+msgstr "Bytes lógicos conhecidos"
+
+msgctxt "rust"
+msgid "Not process RSS; byte limits always apply."
+msgstr "Não é a RSS do processo; os limites em bytes continuam ativos."
+
+msgctxt "rust"
+msgid "Other extensions"
+msgstr "Outras extensões"
+
+msgctxt "rust"
+msgid "Search cancelled; the scan continues."
+msgstr "Pesquisa cancelada; a análise continua."
+
+msgctxt "rust"
+msgid "Size classes (0 / <1 KiB / <1 MiB / <1 GiB / ≥1 GiB / unknown)"
+msgstr "Classes de tamanho (0 / <1 KiB / <1 MiB / <1 GiB / ≥1 GiB / desconhecido)"
+
+msgctxt "rust"
+msgid "Unknown sizes"
+msgstr "Tamanhos desconhecidos"
+
+msgctxt "ui"
+msgid "Unlimited count"
+msgstr "Quantidade ilimitada"
+
+msgctxt "rust"
+msgid "Unlimited count"
+msgstr "Quantidade ilimitada"
+
+msgctxt "rust"
+msgid "Waiting for the frozen inventory; cancelling search leaves the scan running."
+msgstr "A aguardar o inventário congelado; cancelar a pesquisa não interrompe a análise."
+
+msgctxt "ui"
+msgid "Automatic"
+msgstr "Automático"
+
+msgctxt "ui"
+msgid "Requested memory:"
+msgstr "Memória solicitada:"
+
+msgctxt "ui"
+msgid "Search results"
+msgstr "Resultados da pesquisa"
+
+msgctxt "ui"
+msgid "Saved measures"
+msgstr "Medições guardadas"
+
+msgctxt "ui"
+msgid "Open offline"
+msgstr "Abrir offline"
+
+msgctxt "ui"
+msgid "Verify source"
+msgstr "Verificar origem"
+
+msgctxt "ui"
+msgid "Resume"
+msgstr "Retomar"
+
+msgctxt "ui"
+msgid "Compare with current"
+msgstr "Comparar com atual"
+
+msgctxt "ui"
+msgid "Retention: 30 days from measurement"
+msgstr "Retenção: 30 dias desde a medição"
+
+msgctxt "ui"
+msgid "Previous path"
+msgstr "Caminho anterior"
+
+msgctxt "ui"
+msgid "Current path"
+msgstr "Caminho atual"
+
+msgctxt "ui"
+msgid "Metadata only. Probable moves are not content proof."
+msgstr "Apenas metadados. Movimentos prováveis não comprovam o conteúdo."
+
+msgctxt "rust"
+msgid "Appeared"
+msgstr "Surgiu"
+
+msgctxt "rust"
+msgid "Newly observed"
+msgstr "Observado pela primeira vez"
+
+msgctxt "rust"
+msgid "Removed from path"
+msgstr "Removido do caminho"
+
+msgctxt "rust"
+msgid "Replaced"
+msgstr "Substituído"
+
+msgctxt "rust"
+msgid "Fields changed"
+msgstr "Campos alterados"
+
+msgctxt "rust"
+msgid "Fields unchanged"
+msgstr "Campos inalterados"
+
+msgctxt "rust"
+msgid "Not verified"
+msgstr "Não verificado"
+
+msgctxt "rust"
+msgid "Probable move"
+msgstr "Movimento provável"
+
+msgctxt "rust"
+msgid "Interrupted acquisition"
+msgstr "Aquisição interrompida"
+
+msgctxt "rust"
+msgid "Saved locally. Source not queried."
+msgstr "Guardado localmente. Origem não consultada."
+
+msgctxt "rust"
+msgid "Local cache catalogue."
+msgstr "Catálogo local de caches."
+
+msgctxt "rust"
+msgid "Unavailable caches"
+msgstr "Caches indisponíveis"
+
+msgctxt "rust"
+msgid "{n} older automatic scan not shown"
+msgid_plural "{n} older automatic scans not shown"
+msgstr[0] "{n} análise automática mais antiga não mostrada"
+msgstr[1] "{n} análises automáticas mais antigas não mostradas"
+
+msgctxt "rust"
+msgid "No measured inventory selected."
+msgstr "Nenhum inventário medido selecionado."
+
+msgctxt "rust"
+msgid "This measure is sealed. Verify it explicitly."
+msgstr "Esta medição está selada. Verifique-a explicitamente."
+
+msgctxt "rust"
+msgid "Select another inventory before forgetting this cache."
+msgstr "Selecione outro inventário antes de esquecer esta cache."
+
+msgctxt "rust"
+msgid "Wait for a measured generation before comparing."
+msgstr "Aguarde uma geração medida antes de comparar."
+
+msgctxt "rust"
+msgid "Previous measure"
+msgstr "Medição anterior"
+
+msgctxt "rust"
+msgid "Current measure"
+msgstr "Medição atual"
+
+msgctxt "rust"
+msgid "Comparable delta"
+msgstr "Diferença comparável"
+
+msgctxt "rust"
+msgid "Preparing saved measures…"
+msgstr "A preparar medições guardadas…"
+
+msgctxt "rust"
+msgid "Local cache cleanup failed."
+msgstr "Falha na limpeza da cache local."
+
+msgctxt "ui"
+msgid "Stop retaining"
+msgstr "Parar de guardar"
+
+msgctxt "rust"
+msgid "Retention disabled. Local purge waits for readers to close."
+msgstr "Retenção desativada. A limpeza local aguarda o fecho dos leitores."
+
+msgctxt "ui"
+msgid "Analysis"
+msgstr "Análise"
+
+msgctxt "ui"
+msgid "Display"
+msgstr "Apresentação"
+
+msgctxt "ui"
+msgid "Extensions"
+msgstr "Extensões"
+
+msgctxt "ui"
+msgid "Help"
+msgstr "Ajuda"
+
+msgctxt "ui"
+msgid "Folders"
+msgstr "Pastas"
+
+msgctxt "ui"
+msgid "Mosaic"
+msgstr "Mosaico"
+
+msgctxt "ui"
+msgid "Bands"
+msgstr "Faixas"
+
+msgctxt "ui"
+msgid "Folder contents view"
+msgstr "Vista do conteúdo da pasta"
+
+msgctxt "ui"
+msgid "Change the view without scanning again"
+msgstr "Alterar a vista sem analisar novamente"
+
+msgctxt "ui"
+msgid "Collapse or reopen the folders and sources panel"
+msgstr "Recolher ou reabrir o painel de pastas e origens"
+
+msgctxt "ui"
+msgid "Resize the folders and sources panel. Left and right arrows adjust; Enter resets."
+msgstr "Redimensionar o painel de pastas e origens. As setas esquerda e direita ajustam; Enter repõe."
+
+msgctxt "ui"
+msgid "Official repository"
+msgstr "Repositório oficial"
+
+msgctxt "ui"
+msgid "Documentation is not published yet."
+msgstr "A documentação ainda não foi publicada."
+
+msgctxt "rust"
+msgid "Saved measure operation failed."
+msgstr "A operação sobre a medição guardada falhou."
+
+msgctxt "ui"
+msgid "Opening recorded inventory. Integrity not verified."
+msgstr "A abrir o inventário guardado. Integridade não verificada."
+
+msgctxt "ui"
+msgid "Dated preview. Integrity not verified. Checking…"
+msgstr "Pré-visualização datada. Integridade não verificada. A verificar…"
+
+msgctxt "ui"
+msgid "Integrity verified for this recorded view. Source not checked."
+msgstr "Integridade verificada para esta vista guardada. Origem não verificada."
+
+msgctxt "ui"
+msgid "Verification failed. Preview invalidated."
+msgstr "A verificação falhou. Pré-visualização invalidada."
+
+msgctxt "ui"
+msgid "Verification cancelled. Preview discarded."
+msgstr "Verificação cancelada. Pré-visualização removida."
+
+msgctxt "ui"
+msgid "Recorded prefix only. No completeness or current-source claim."
+msgstr "Apenas uma parte dos dados guardados. Sem garantia de exaustividade ou do estado atual da origem."
+
+msgctxt "ui"
+msgid "Listing an inventory does not certify integrity."
+msgstr "A apresentação do catálogo não certifica a integridade."
+
+msgctxt "rust"
+msgid "Preparing the new inventory…"
+msgstr "A preparar o novo inventário…"
+
+msgctxt "rust"
+msgid "Checking the new inventory…"
+msgstr "A verificar o novo inventário…"
+
+msgctxt "rust"
+msgid "Reopening and checking the saved inventory…"
+msgstr "A reabrir e verificar o inventário guardado…"
+
+msgctxt "rust"
+msgid "Ready: verified inventory"
+msgstr "Pronto: inventário verificado"
+
+msgctxt "rust"
+msgid "Preparing the search results…"
+msgstr "A preparar os resultados da pesquisa…"
+
+msgctxt "rust"
+msgid "Searching the entire inventory…"
+msgstr "A pesquisar em todo o inventário…"
+
+msgctxt "rust"
+msgid "A new inventory is being prepared."
+msgstr "Está a ser preparado um novo inventário."
+
+msgctxt "rust"
+msgid "Wait for the current acquisition to finish before verifying or resuming."
+msgstr "Aguarde o fim da aquisição em curso antes de verificar ou retomar."
+
+msgctxt "rust"
+msgid "The working folder is unavailable. Choose another working folder in Saved measures, or set BUNNY_AND_SIZE_STORE_DIR to an existing local folder and restart Bunny and Size."
+msgstr "A pasta de trabalho está indisponível. Escolha outra pasta de trabalho em Medições guardadas, ou defina BUNNY_AND_SIZE_STORE_DIR para uma pasta local existente e reinicie Bunny and Size."
+
+msgctxt "ui"
+msgid "Provisional"
+msgstr "Provisório"
+
+msgctxt "rust"
+msgid "Loading…"
+msgstr "A carregar…"
+
+msgctxt "rust"
+msgid "Unresolved SID"
+msgstr "SID não resolvido"
+
+msgctxt "rust"
+msgid "Load more folders"
+msgstr "Carregar mais pastas"
+
+msgctxt "rust"
+msgid "Previous folders"
+msgstr "Pastas anteriores"
+
+msgctxt "rust"
+msgid "Folder tree display limit reached. Collapse a branch to show more folders."
+msgstr "Limite de apresentação da árvore de pastas atingido. Recolha um ramo para mostrar mais pastas."
+
+msgctxt "rust"
+msgid "This folder could not be expanded within the tree budget."
+msgstr "Não foi possível expandir esta pasta dentro do limite de recursos da árvore."
+
+msgctxt "ui"
+msgid "Navigation"
+msgstr "Navegação"
+
+msgctxt "ui"
+msgid "Extensions are not available yet. Local disks remain in Navigation."
+msgstr "As extensões ainda não estão disponíveis. Os discos locais permanecem em Navegação."
+
+msgctxt "ui"
+msgid "KiB"
+msgstr "KiB"
+
+msgctxt "ui"
+msgid "MiB"
+msgstr "MiB"
+
+msgctxt "ui"
+msgid "GiB"
+msgstr "GiB"
+
+msgctxt "ui"
+msgid "TiB"
+msgstr "TiB"
+
+msgctxt "ui"
+msgid "kB"
+msgstr "kB"
+
+msgctxt "ui"
+msgid "MB"
+msgstr "MB"
+
+msgctxt "ui"
+msgid "GB"
+msgstr "GB"
+
+msgctxt "ui"
+msgid "TB"
+msgstr "TB"
+
+msgctxt "ui"
+msgid "Domain accounts may be looked up on the network."
+msgstr "As contas de domínio podem ser consultadas na rede."
+
+msgctxt "ui"
+msgid "Add a source"
+msgstr "Adicionar uma origem"
+
+msgctxt "ui"
+msgid "+ Add a source"
+msgstr "+ Adicionar uma origem"
+
+msgctxt "ui"
+msgid "SMB share"
+msgstr "Partilha SMB"
+
+msgctxt "ui"
+msgid "Existing NFS mount"
+msgstr "Montagem NFS existente"
+
+msgctxt "ui"
+msgid "Local folder"
+msgstr "Pasta local"
+
+msgctxt "ui"
+msgid "Source type"
+msgstr "Tipo de origem"
+
+msgctxt "ui"
+msgid "Native path"
+msgstr "Caminho nativo"
+
+msgctxt "ui"
+msgid "Checking access…"
+msgstr "A verificar o acesso…"
+
+msgctxt "ui"
+msgid "Accessible. No scan has been started."
+msgstr "Acessível. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Unavailable. You can still add this source."
+msgstr "Indisponível. Ainda pode adicionar esta origem."
+
+msgctxt "ui"
+msgid "Access denied. Check permissions in your operating system."
+msgstr "Acesso negado. Verifique as permissões no sistema operativo."
+
+msgctxt "ui"
+msgid "Invalid path. Use a UNC share or an existing native mount or folder."
+msgstr "Caminho inválido. Utilize uma partilha UNC, uma montagem nativa ou uma pasta existente."
+
+msgctxt "ui"
+msgid "Source added. Select it and start its scan explicitly."
+msgstr "Origem adicionada. Selecione-a e inicie a análise explicitamente."
+
+msgctxt "ui"
+msgid "Source added for this session; saving failed."
+msgstr "Origem adicionada para esta sessão; falha ao guardar."
+
+msgctxt "ui"
+msgid "Access has not been checked."
+msgstr "O acesso não foi verificado."
+
+msgctxt "ui"
+msgid "Choose an existing local folder."
+msgstr "Escolha uma pasta local existente."
+
+msgctxt "ui"
+msgid "Choose an existing system mount. The application does not mount network shares."
+msgstr "Escolha uma montagem existente do sistema. A aplicação não monta partilhas de rede."
+
+msgctxt "ui"
+msgid "Display name (optional)"
+msgstr "Nome de apresentação (opcional)"
+
+msgctxt "ui"
+msgid "Adding a source never starts a scan. No password is requested or stored."
+msgstr "Adicionar uma origem nunca inicia uma análise. Nenhuma palavra-passe é pedida ou guardada."
+
+msgctxt "ui"
+msgid "Check access"
+msgstr "Verificar acesso"
+
+msgctxt "ui"
+msgid "Add source"
+msgstr "Adicionar origem"
+
+msgctxt "ui"
+msgid "Query capacities"
+msgstr "Consultar capacidades"
+
+msgctxt "ui"
+msgid "Select source: {}"
+msgstr "Selecionar origem: {}"
+
+msgctxt "ui"
+msgid "Looking for shares on this server…"
+msgstr "A procurar partilhas neste servidor…"
+
+msgctxt "ui"
+msgid "Waiting for the Windows connection…"
+msgstr "A aguardar a ligação do Windows…"
+
+msgctxt "ui"
+msgid "Server address accepted. Search for shares or enter a full UNC share path before adding it."
+msgstr "Endereço do servidor aceite. Procure partilhas ou introduza um caminho UNC completo antes de adicionar."
+
+msgctxt "ui"
+msgid "Server unavailable. Check its address and network connection, then try again."
+msgstr "Servidor indisponível. Verifique o endereço e a ligação de rede e tente novamente."
+
+msgctxt "ui"
+msgid "Server reachable, but no file shares could be listed. Enter the full UNC path manually."
+msgstr "Servidor acessível, mas nenhuma partilha de ficheiros pôde ser listada. Introduza manualmente o caminho UNC completo."
+
+msgctxt "ui"
+msgid "Authentication required. Use Connect with Windows, or establish this connection in Windows Explorer, then retry."
+msgstr "Autenticação necessária. Utilize Ligar com o Windows ou estabeleça a ligação no Explorador do Windows e tente novamente."
+
+msgctxt "ui"
+msgid "Credentials rejected by Windows or the server. Check your account and try again."
+msgstr "Credenciais recusadas pelo Windows ou pelo servidor. Verifique a conta e tente novamente."
+
+msgctxt "ui"
+msgid "Share not found. Check its name or search the server's shares again."
+msgstr "Partilha inexistente. Verifique o nome ou procure novamente as partilhas do servidor."
+
+msgctxt "ui"
+msgid "Windows connection established. No scan has been started."
+msgstr "Ligação do Windows estabelecida. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Operation cancelled. No scan has been started."
+msgstr "Operação cancelada. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Windows session conflict (1219). A connection using another account already exists. Existing connections have been kept."
+msgstr "Conflito de sessão do Windows (1219). Já existe uma ligação com outra conta. As ligações existentes foram mantidas."
+
+msgctxt "ui"
+msgid "Shares could not be listed. Enter a full UNC share path manually; connect to it in Windows Explorer if necessary, then retry."
+msgstr "Não foi possível listar as partilhas. Introduza um caminho UNC completo; se necessário, ligue-se no Explorador do Windows e tente novamente."
+
+msgctxt "ui"
+msgid "Native SMB discovery and sign-in are available on Windows. Use an existing system mount on this platform."
+msgstr "A pesquisa e autenticação SMB nativas estão disponíveis no Windows. Nesta plataforma, utilize uma montagem existente do sistema."
+
+msgctxt "ui"
+msgid "Server or share"
+msgstr "Servidor ou partilha"
+
+msgctxt "ui"
+msgid "Server name, IP address or full UNC share"
+msgstr "Nome do servidor, endereço IP ou partilha UNC completa"
+
+msgctxt "ui"
+msgid "Enter a server name or IP, then search its shares; or enter a full UNC share path."
+msgstr "Introduza o nome ou IP de um servidor e procure as partilhas; ou introduza um caminho UNC completo."
+
+msgctxt "ui"
+msgid "Find shares"
+msgstr "Procurar partilhas"
+
+msgctxt "ui"
+msgid "Connect with Windows"
+msgstr "Ligar com o Windows"
+
+msgctxt "ui"
+msgid "Shares on this server"
+msgstr "Partilhas deste servidor"
+
+msgctxt "ui"
+msgid "Adding or connecting a source never starts a scan. Windows handles credentials; Bunny and Size does not store passwords."
+msgstr "Adicionar ou ligar uma origem nunca inicia uma análise. O Windows gere as credenciais; o Bunny and Size não guarda palavras-passe."
+
+msgctxt "ui"
+msgid "The share list is limited. You can also enter a full UNC share path manually."
+msgstr "A lista de partilhas é limitada. Também pode introduzir manualmente um caminho UNC completo."
+
+msgctxt "ui"
+msgid "Select a share from the list, then add it. No scan has been started."
+msgstr "Selecione uma partilha da lista e adicione-a. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Share listing denied. Use Connect with Windows, then retry, or enter a full UNC share path manually."
+msgstr "Listagem de partilhas recusada. Utilize Ligar com o Windows e tente novamente, ou introduza manualmente um caminho UNC completo."
+
+msgctxt "ui"
+msgid "Complete SMB NAS server"
+msgstr "Servidor NAS SMB completo"
+
+msgctxt "ui"
+msgid "Enter a server name, IP address or UNC server root, without a share."
+msgstr "Introduza um nome de servidor, endereço IP ou raiz UNC do servidor, sem partilha."
+
+msgctxt "ui"
+msgid "Server source ready to add, including offline. Scan its selected shares later with Scan."
+msgstr "Servidor pronto a adicionar, mesmo offline. Analise depois as partilhas escolhidas com Analisar."
+
+msgctxt "ui"
+msgid "Add the server as a logical source. No share discovery or scan is required to save it."
+msgstr "Adicione o servidor como origem lógica. Não é necessário descobrir partilhas nem analisar para o guardar."
+
+msgctxt "ui"
+msgid "Confirm server scan"
+msgstr "Confirmar análise do servidor"
+
+msgctxt "ui"
+msgid "Choose the shares for this operation. New shares will not be added during the scan."
+msgstr "Escolha as partilhas para esta operação. Não serão adicionadas novas partilhas durante a análise."
+
+msgctxt "ui"
+msgid "A server scan may process large amounts of data. You can cancel it."
+msgstr "A análise de um servidor pode processar grandes volumes de dados. Pode cancelá-la."
+
+msgctxt "ui"
+msgid "Totals are observed logical sizes, not physical NAS usage. Shares can overlap and count the same data more than once."
+msgstr "Os totais são tamanhos lógicos observados, não a ocupação física do NAS. As partilhas podem sobrepor-se e contar os mesmos dados mais de uma vez."
+
+msgctxt "ui"
+msgid "Share discovery is limited or uncertain. The server coverage will remain partial or unknown."
+msgstr "A descoberta de partilhas é limitada ou incerta. A cobertura do servidor permanecerá parcial ou desconhecida."
+
+msgctxt "ui"
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+msgctxt "ui"
+msgid "Deselect all"
+msgstr "Desselecionar tudo"
+
+msgctxt "ui"
+msgid "Selected shares: {}"
+msgstr "Partilhas selecionadas: {}"
+
+msgctxt "ui"
+msgid "Confirm scan"
+msgstr "Confirmar análise"
+
+msgctxt "ui"
+msgid "Back to the NAS server"
+msgstr "Voltar ao servidor NAS"
+
+msgctxt "ui"
+msgid "Observed logical totals may include overlapping shares; they do not measure physical NAS usage."
+msgstr "Os totais lógicos observados podem incluir partilhas sobrepostas; não medem a ocupação física do NAS."
+
+msgctxt "ui"
+msgid "No shares discovered yet. Find shares or choose Scan to prepare an operation."
+msgstr "Ainda não foram descobertas partilhas. Procure partilhas ou escolha Analisar para preparar uma operação."
+
+msgctxt "rust"
+msgid "Shares completed: {} / {}"
+msgstr "Partilhas concluídas: {} / {}"
+
+msgctxt "rust"
+msgid "Waiting"
+msgstr "Em espera"
+
+msgctxt "rust"
+msgid "Scanning"
+msgstr "A analisar"
+
+msgctxt "rust"
+msgid "Failed"
+msgstr "Falhou"
+
+msgctxt "rust"
+msgid "Share discovery failed. Connect with Windows, then try again."
+msgstr "A descoberta de partilhas falhou. Ligue com o Windows e tente novamente."
+
+msgctxt "rust"
+msgid "Discover shares explicitly before browsing this server."
+msgstr "Descubra explicitamente as partilhas antes de explorar este servidor."
+
+msgctxt "rust"
+msgid "Share not inventoried. Click Scan to analyze this share."
+msgstr "Partilha sem inventário. Clique em Analisar para analisar esta partilha."
+
+msgctxt "ui"
+msgid "Confirm disconnection"
+msgstr "Confirmar desconexão"
+
+msgctxt "ui"
+msgid "Do you really want to disconnect the source {}?"
+msgstr "Deseja mesmo desconectar a origem {}?"
+
+msgctxt "ui"
+msgid "Known shares affected: {}. Newly discovered shares will also remain disconnected."
+msgstr "Partilhas conhecidas afetadas: {}. As partilhas descobertas posteriormente também permanecerão desconectadas."
+
+msgctxt "ui"
+msgid "The current scan will be stopped and pending operations cancelled."
+msgstr "A análise em curso será interrompida e as operações pendentes canceladas."
+
+msgctxt "ui"
+msgid "This source will be excluded from future scans until you explicitly reconnect it. Saved inventories will be kept."
+msgstr "Esta origem será excluída das próximas análises até a reconectar explicitamente. Os inventários guardados serão mantidos."
+
+msgctxt "ui"
+msgid "Also disconnect the network connection in Windows"
+msgstr "Desconectar também a ligação de rede no Windows"
+
+msgctxt "ui"
+msgid "Windows disconnection is unavailable for this source: its effects on other connections cannot be safely limited."
+msgstr "A desconexão do Windows não está disponível para esta origem: não é possível limitar com segurança os efeitos noutras ligações."
+
+msgctxt "ui"
+msgid "Reconnect"
+msgstr "Reconectar"
+
+msgctxt "ui"
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgctxt "rust"
+msgid "Disconnected"
+msgstr "Desconectado"
+
+msgctxt "rust"
+msgid "This source is disconnected. Open + Add a source > Disconnected sources and click Reconnect before scanning."
+msgstr "Esta origem está desconectada. Abra + Adicionar uma origem > Origens desconectadas e clique em Reconectar antes de analisar."
+
+msgctxt "rust"
+msgid "Source reconnected. Click Scan to start a new analysis."
+msgstr "Origem reconectada. Clique em Analisar para iniciar uma nova análise."
+
+msgctxt "rust"
+msgid "Source disconnected. Saving this state…"
+msgstr "Origem desconectada. A guardar este estado…"
+
+msgctxt "rust"
+msgid "Source disconnected and saved. Cancellation is requested; a pending system call may finish later."
+msgstr "Origem desconectada e estado guardado. Cancelamento solicitado; uma chamada de sistema pendente pode terminar mais tarde."
+
+msgctxt "rust"
+msgid "Source disconnected for this session, but saving failed. Reconnect and retry before closing the application."
+msgstr "Origem desconectada nesta sessão, mas não foi possível guardar. Reconecte e tente novamente antes de fechar a aplicação."
+
+msgctxt "rust"
+msgid "Source disconnected in Bunny and Size. The Windows connection is still active."
+msgstr "Origem desconectada no Bunny and Size. A ligação do Windows continua ativa."
+
+msgctxt "rust"
+msgid "Source disconnected in Bunny and Size and Windows."
+msgstr "Origem desconectada no Bunny and Size e no Windows."
+
+msgctxt "ui"
+msgid "Disconnected"
+msgstr "Desconectado"
+
+msgctxt "rust"
+msgid "Disconnection failed. The source has not been changed."
+msgstr "A desconexão falhou. A origem não foi alterada."
+
+msgctxt "rust"
+msgid "The source state could not be saved. It may differ after restart."
+msgstr "Não foi possível guardar o estado da origem. Pode ser diferente após reiniciar."
+
+msgctxt "rust"
+msgid "Authentication required"
+msgstr "Autenticação necessária"
+
+msgctxt "rust"
+msgid "Connection cancelled"
+msgstr "Ligação cancelada"
+
+msgctxt "rust"
+msgid "Windows session conflict"
+msgstr "Conflito de sessão do Windows"
+
+msgctxt "rust"
+msgid "Connection failed"
+msgstr "Falha na ligação"
+
+msgctxt "rust"
+msgid "A Windows source operation is already running. Wait for it to finish, then retry."
+msgstr "Já está em curso uma operação do Windows sobre uma origem. Aguarda que termine e tenta novamente."
+
+msgctxt "rust"
+msgid "Open this source in Windows File Explorer, sign in there, then click Reconnect again. Existing Windows sessions are preserved."
+msgstr "Abre esta origem no Explorador de Ficheiros do Windows, inicia sessão e clica novamente em Voltar a ligar. As sessões existentes do Windows são preservadas."
+
+msgctxt "rust"
+msgid "Checking access…"
+msgstr "A verificar o acesso…"
+
+msgctxt "rust"
+msgid "Disconnected deliberately"
+msgstr "Desligada voluntariamente"
+
+msgctxt "ui"
+msgid "Waiting for the Ubuntu connection…"
+msgstr "A aguardar a ligação do Ubuntu…"
+
+msgctxt "ui"
+msgid "Enter a server name, IP address or smb://server/, without a share."
+msgstr "Introduza um servidor, IP ou smb://servidor/, sem partilha."
+
+msgctxt "ui"
+msgid "Invalid path. Use smb://server/share, a UNC share, or an existing native mount or folder."
+msgstr "Caminho inválido. Use smb://servidor/partilha, uma partilha UNC ou uma montagem ou pasta nativa existente."
+
+msgctxt "ui"
+msgid "Server address accepted. Search for shares or enter smb://server/share before adding it."
+msgstr "Endereço aceite. Procure partilhas ou introduza smb://servidor/partilha antes de adicionar."
+
+msgctxt "ui"
+msgid "Server reachable, but no file shares could be listed. Enter smb://server/share manually."
+msgstr "Servidor acessível, mas não foi possível listar partilhas. Introduza smb://servidor/partilha manualmente."
+
+msgctxt "ui"
+msgid "Authentication required. Use Connect with Ubuntu, sign in through the Files application, then retry."
+msgstr "Autenticação necessária. Use Ligar com Ubuntu, autentique-se em Ficheiros e tente novamente."
+
+msgctxt "ui"
+msgid "Credentials rejected by Ubuntu or the server. Check your account and try again."
+msgstr "Credenciais rejeitadas pelo Ubuntu ou servidor. Verifique a conta e tente novamente."
+
+msgctxt "ui"
+msgid "Ubuntu mount available for scanning. No scan has been started."
+msgstr "Montagem Ubuntu disponível para análise. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Shares could not be listed. Enter smb://server/share or an existing mount; connect in Files if needed."
+msgstr "Não foi possível listar partilhas. Introduza smb://servidor/partilha ou uma montagem existente; ligue em Ficheiros se necessário."
+
+msgctxt "ui"
+msgid "Ubuntu SMB tools are unavailable. Connect to smb://server/share in Files, then choose its mounted folder."
+msgstr "Ferramentas SMB do Ubuntu indisponíveis. Ligue a smb://servidor/partilha em Ficheiros e escolha a pasta montada."
+
+msgctxt "ui"
+msgid "Share listing denied. Connect with Ubuntu, then retry, or enter smb://server/share manually."
+msgstr "Listagem de partilhas recusada. Ligue com Ubuntu e tente novamente ou introduza smb://servidor/partilha manualmente."
+
+msgctxt "ui"
+msgid "Ubuntu connection requested. Finish signing in through Files, then retry. Scanning requires an accessible mounted folder."
+msgstr "Ligação Ubuntu solicitada. Conclua a autenticação em Ficheiros e tente novamente. A análise exige uma pasta montada acessível."
+
+msgctxt "ui"
+msgid "Server name, IP address or smb://server/share"
+msgstr "Servidor, endereço IP ou smb://servidor/partilha"
+
+msgctxt "ui"
+msgid "Enter a server name, IP or smb://server/share. An existing SMB mount can also be used."
+msgstr "Introduza um servidor, IP ou smb://servidor/partilha. Também pode usar uma montagem SMB existente."
+
+msgctxt "ui"
+msgid "Connect with Ubuntu"
+msgstr "Ligar com Ubuntu"
+
+msgctxt "ui"
+msgid "The share list is limited. You can also enter smb://server/share manually."
+msgstr "A lista de partilhas é limitada. Também pode introduzir smb://servidor/partilha manualmente."
+
+msgctxt "ui"
+msgid "Adding or connecting a source never starts a scan. Ubuntu handles credentials; Bunny and Size does not store passwords."
+msgstr "Adicionar ou ligar uma origem nunca inicia uma análise. O Ubuntu gere as credenciais; Bunny and Size não guarda palavras-passe."
+
+msgctxt "ui"
+msgid "Also disconnect the mount in Ubuntu"
+msgstr "Desligar também a montagem no Ubuntu"
+
+msgctxt "ui"
+msgid "The system mount stays connected. Only an exact user mount can be safely disconnected here; other applications may use this mount."
+msgstr "A montagem do sistema mantém-se ligada. Só uma montagem de utilizador exata pode ser desligada em segurança aqui; outras aplicações podem usá-la."
+
+msgctxt "rust"
+msgid "Share discovery failed. Open the server in Files, then try again or enter a known share."
+msgstr "A descoberta de partilhas falhou. Abra o servidor em Ficheiros e tente novamente ou introduza uma partilha conhecida."
+
+msgctxt "rust"
+msgid "A desktop source operation is already running. Wait for it to finish, then retry."
+msgstr "Já está em curso uma operação de origem do ambiente de trabalho. Aguarde e tente novamente."
+
+msgctxt "rust"
+msgid "Open this source in Files, connect it there, then click Reconnect again. A usable native mount is required for scanning."
+msgstr "Abra esta origem em Ficheiros, ligue-a e clique novamente em Voltar a ligar. A análise exige uma montagem nativa utilizável."
+
+msgctxt "rust"
+msgid "Source disconnected in Bunny and Size and Ubuntu."
+msgstr "Origem desligada no Bunny and Size e no Ubuntu."
+
+msgctxt "rust"
+msgid "Source disconnected in Bunny and Size. The Ubuntu mount is still active."
+msgstr "Origem desligada no Bunny and Size. A montagem Ubuntu mantém-se ativa."
+
+msgctxt "rust"
+msgid "No accessible Ubuntu mount was found for this SMB share. Open it in Files, then click Reconnect. A successful connection does not start scanning."
+msgstr "Não foi encontrada uma montagem Ubuntu acessível para esta partilha SMB. Abra-a em Ficheiros e clique em Reconectar. Uma ligação bem-sucedida não inicia nenhuma análise."
+
+msgctxt "ui"
+msgid "Source reconnected. No scan has been started."
+msgstr "Origem reconectada. Nenhuma análise foi iniciada."
+
+msgctxt "ui"
+msgid "Disconnected sources"
+msgstr "Origens desconectadas"
+
+msgctxt "ui"
+msgid "Reconnect a source to restore it to the active lists. No scan will be started."
+msgstr "Reconecte uma origem para restaurá-la nas listas ativas. Nenhuma análise será iniciada."
+
+msgctxt "ui"
+msgid "No disconnected sources."
+msgstr "Nenhuma origem desconectada."
+
+msgctxt "ui"
+msgid "This source was disconnected. Click Reconnect to restore it. No scan will be started."
+msgstr "Esta origem foi desconectada. Clique em Reconectar para a reativar. Nenhuma análise será iniciada."
+
+msgctxt "ui"
+msgid "This share is unavailable because its NAS server is disconnected. Reconnect the server first; individually disconnected shares will stay disconnected."
+msgstr "Esta partilha está indisponível porque o seu servidor NAS está desconectado. Reconecte primeiro o servidor; as partilhas desconectadas individualmente continuarão desconectadas."
+
+msgctxt "rust"
+msgid "This share is unavailable because its NAS server is disconnected. Reconnect the server first; individually disconnected shares will stay disconnected."
+msgstr "Esta partilha está indisponível porque o seu servidor NAS está desconectado. Reconecte primeiro o servidor; as partilhas desconectadas individualmente continuarão desconectadas."
+
+msgctxt "ui"
+msgid "In one folder or drive"
+msgstr "Numa pasta ou unidade"
+
+msgctxt "ui"
+msgid "Between A and B"
+msgstr "Entre A e B"
+
+msgctxt "ui"
+msgid "Duplicate search scope"
+msgstr "Âmbito da pesquisa de duplicados"
+
+msgctxt "ui"
+msgid "Analyze A"
+msgstr "Analisar A"
+
+msgctxt "ui"
+msgid "Analyze B"
+msgstr "Analisar B"
+
+msgctxt "ui"
+msgid "Find duplicates (reads files)"
+msgstr "Pesquisar duplicados (lê ficheiros)"
+
+msgctxt "rust"
+msgid "At most 16 session inventories are retained for comparison. Save further inventories to use them."
+msgstr "São mantidos no máximo 16 inventários de sessão para comparação. Guarda os inventários adicionais para os utilizar."
+
+msgctxt "rust"
+msgid "Could not start search."
+msgstr "Não foi possível iniciar a pesquisa."
+
+msgctxt "rust"
+msgid "Disconnected by user"
+msgstr "Desligado pelo utilizador"
+
+msgctxt "rust"
+msgid "Effective duplicate budgets: {} bytes read; {} bytes per file; {} errors; {} bytes temporary state total; {} roots maximum."
+msgstr "Limites efetivos dos duplicados: {} bytes lidos; {} bytes por ficheiro; {} erros; {} bytes de estado temporário no total; no máximo {} raízes."
+
+msgctxt "rust"
+msgid "Possible source aliases remain unverified. Results are incomplete."
+msgstr "Continuam por verificar possíveis aliases das origens. Os resultados estão incompletos."
+
+msgctxt "rust"
+msgid "Verified exact"
+msgstr "Igualdade exata verificada"
+
+msgctxt "rust"
+msgid "Another duplicate task is still closing. Retry shortly."
+msgstr "Outra pesquisa de duplicados ainda está a terminar. Volta a tentar em breve."
+
+msgctxt "rust"
+msgid "Maximum pending duplicate tasks, including cancelled tasks awaiting the system: {}."
+msgstr "Número máximo de pesquisas de duplicados pendentes, incluindo as canceladas à espera do sistema: {}."
+
+msgctxt "rust"
+msgid "Source continuity is unverified. Current file contents can be compared, but inventory coverage and independent copies are not proven."
+msgstr "A continuidade da origem não está verificada. O conteúdo atual dos ficheiros pode ser comparado, mas a cobertura do inventário e a independência das cópias não estão comprovadas."
+
+msgctxt "rust"
+msgid "Group {} · location {} ·"
+msgstr "Grupo {} · localização {} ·"
+
+msgctxt "rust"
+msgid "Unverified sources: {}."
+msgstr "Origens não verificadas: {}."
+
+msgctxt "rust"
+msgid "This source differs from its recorded inventory. Analyze it separately before comparing."
+msgstr "Esta origem difere do inventário guardado. Analisa-a separadamente antes de comparar."
+
+msgctxt "ui"
+msgid "Folder or allowed root A"
+msgstr "Pasta ou raiz autorizada A"
+
+msgctxt "ui"
+msgid "Folder or allowed root B"
+msgstr "Pasta ou raiz autorizada B"
+
+msgctxt "ui"
+msgid "Cancellation requested. A system call already in progress may delay the stop."
+msgstr "Cancelamento solicitado. Uma chamada de sistema já em curso pode atrasar a paragem."
+
+msgctxt "rust"
+msgid "Cancelling…"
+msgstr "A cancelar…"
+
+msgctxt "rust"
+msgid "Inventory absent"
+msgstr "Inventário ausente"
+
+msgctxt "rust"
+msgid "Inventory available"
+msgstr "Inventário disponível"
+
+msgctxt "rust"
+msgid "Exact groups: {} · errors: {}."
+msgstr "Grupos exatos: {} · erros: {}."
+
+msgctxt "rust"
+msgid "Verifying files…"
+msgstr "A verificar ficheiros…"
+
+msgctxt "ui"
+msgid "Folders to compare"
+msgstr "Pastas a comparar"
+
+msgctxt "ui"
+msgid "Edit folders"
+msgstr "Alterar pastas"
+
+msgctxt "ui"
+msgid "Details"
+msgstr "Detalhes"
+
+msgctxt "ui"
+msgid "Group"
+msgstr "Grupo"
+
+msgctxt "ui"
+msgid "Side"
+msgstr "Lado"
+
+msgctxt "ui"
+msgid "File name"
+msgstr "Nome do ficheiro"
+
+msgctxt "ui"
+msgid "Location"
+msgstr "Localização"
+
+msgctxt "ui"
+msgid "Verification"
+msgstr "Verificação"
+
+msgctxt "ui"
+msgid "Expanded"
+msgstr "Expandido"
+
+msgctxt "ui"
+msgid "Collapsed"
+msgstr "Recolhido"
+
+msgctxt "ui"
+msgid "Find duplicates"
+msgstr "Procurar duplicados"
+
+msgctxt "ui"
+msgid "Identical folders"
+msgstr "Pastas idênticas"
+
+msgctxt "ui"
+msgid "Identical files"
+msgstr "Ficheiros idênticos"
+
+msgctxt "ui"
+msgid "Expand folder"
+msgstr "Expandir pasta"
+
+msgctxt "ui"
+msgid "Collapse folder"
+msgstr "Recolher pasta"
+
+msgctxt "rust"
+msgid "Identical folders"
+msgstr "Pastas idênticas"
+
+msgctxt "rust"
+msgid "{} folder groups · {} file groups."
+msgstr "{} grupos de pastas · {} grupos de ficheiros."
+
+msgctxt "rust"
+msgid "Some folders lack complete, fresh verification. Only verified file duplicates are retained for them."
+msgstr "Algumas pastas não têm verificação completa e atual. Apenas os seus ficheiros duplicados verificados são mantidos."
+
+msgctxt "rust"
+msgid "Matches folder group {}"
+msgstr "Também grupo pasta {}"
+
+msgctxt "rust"
+msgid "Open folder group {}"
+msgstr "Abrir grupo de pastas {}"
+
+msgctxt "ui"
+msgid "Choose protected reference"
+msgstr "Escolher referência protegida"
+
+msgctxt "ui"
+msgid "A protected"
+msgstr "A protegida"
+
+msgctxt "ui"
+msgid "B protected"
+msgstr "B protegida"
+
+msgctxt "ui"
+msgid "Protected reference"
+msgstr "Referência protegida"
+
+msgctxt "ui"
+msgid "Select B copies…"
+msgstr "Selecionar cópias B…"
+
+msgctxt "ui"
+msgid "Select A copies…"
+msgstr "Selecionar cópias A…"
+
+msgctxt "ui"
+msgid "Select copies…"
+msgstr "Selecionar cópias…"
+
+msgctxt "ui"
+msgid "Clear selection"
+msgstr "Limpar seleção"
+
+msgctxt "ui"
+msgid "Choose A or B to protect it. No copies are selected automatically."
+msgstr "Escolha A ou B para proteger. Nenhuma cópia é selecionada automaticamente."
+
+msgctxt "ui"
+msgid "Selection preview: all eligible results, including other pages"
+msgstr "Prévia da seleção: todos os resultados elegíveis, incluindo outras páginas"
+
+msgctxt "ui"
+msgid "Apply selection for review"
+msgstr "Aplicar seleção para revisão"
+
+msgctxt "ui"
+msgid "Review"
+msgstr "Revisão"
+
+msgctxt "ui"
+msgid "Partly selected"
+msgstr "Seleção parcial"
+
+msgctxt "rust"
+msgid "Selected for review: {} files · {} folders · {} logical."
+msgstr "Seleção para revisão: {} arquivos · {} pastas · {} lógicos."
+
+msgctxt "rust"
+msgid "Preview: {} files · {} folders · {} logical."
+msgstr "Prévia: {} arquivos · {} pastas · {} lógicos."
+
+msgctxt "rust"
+msgid "All eligible results in this comparison, including pages not displayed. Logical size is not recoverable space."
+msgstr "Todos os resultados elegíveis desta comparação, incluindo páginas não exibidas. O tamanho lógico não é espaço recuperável."
+
+msgctxt "rust"
+msgid "Choose a protected reference before selecting copies."
+msgstr "Escolha uma referência protegida antes de selecionar cópias."
+
+msgctxt "rust"
+msgid "Protected reference: this location cannot be selected."
+msgstr "Referência protegida: este local não pode ser selecionado."
+
+msgctxt "rust"
+msgid "Incomplete or insufficient verification. Compare explicitly again before selecting copies."
+msgstr "Verificação incompleta ou insuficiente. Compare novamente de forma explícita antes de selecionar cópias."
+
+msgctxt "rust"
+msgid "Hardlink or source alias: this is not an independent copy."
+msgstr "Link físico ou alias da fonte: não é uma cópia independente."
+
+msgctxt "rust"
+msgid "This result lacks sufficient verified evidence for selection."
+msgstr "Este resultado não tem evidências verificadas suficientes para a seleção."
+
+msgctxt "rust"
+msgid "Selection cleared after the protected reference changed."
+msgstr "Seleção limpa após alterar a referência protegida."
+
+msgctxt "rust"
+msgid "Selection cleared."
+msgstr "Seleção limpa."
+
+msgctxt "rust"
+msgid "Copies selected for review. No files were changed."
+msgstr "Cópias selecionadas para revisão. Nenhum arquivo foi alterado."
+
+msgctxt "rust"
+msgid "For review on side {}: {}"
+msgstr "Para revisão no lado {}: {}"
+
+msgctxt "rust"
+msgid "Selection uses the recorded comparison evidence; compare explicitly again to refresh it."
+msgstr "A seleção usa as evidências registradas da comparação; compare novamente de forma explícita para atualizá-las."
+
+msgctxt "rust"
+msgid "Selection cleared because the comparison context changed."
+msgstr "Seleção limpa porque o contexto da comparação mudou."
+
+msgctxt "rust"
+msgid "Comparison was cancelled or a source was disconnected. Compare explicitly again before selecting copies."
+msgstr "A comparação foi cancelada ou uma fonte foi desconectada. Compare novamente de forma explícita antes de selecionar cópias."
+
+msgctxt "ui"
+msgid "Clear"
+msgstr "Limpar"
+
+msgctxt "ui"
+msgid "Between A, B and C"
+msgstr "Entre A, B e C"
+
+msgctxt "ui"
+msgid "Folder or allowed root C"
+msgstr "Pasta ou raiz permitida C"
+
+msgctxt "ui"
+msgid "Analyze C"
+msgstr "Analisar C"
+
+msgctxt "ui"
+msgid "C protected"
+msgstr "C protegida"
+
+msgctxt "ui"
+msgid "Select copies outside reference…"
+msgstr "Selecionar cópias fora da referência…"
+
+msgctxt "ui"
+msgid "Choose A, B or C to protect it. No copies are selected automatically."
+msgstr "Escolha A, B ou C para proteger. Nenhuma cópia é selecionada automaticamente."
+
+msgctxt "rust"
+msgid "No verified matching copy in the protected reference. This group cannot be selected with assistance."
+msgstr "Não há cópia correspondente verificada na referência protegida. Este grupo não permite seleção assistida."
+
+msgctxt "rust"
+msgid "{} files · {} locations"
+msgstr "{} ficheiros · {} localizações"
+
+msgctxt "rust"
+msgid "Cancelled: partial inventory, not published"
+msgstr "Cancelado: inventário parcial, não publicado"
+
+msgctxt "rust"
+msgid "Restart this cancelled scan with the same allocation and owner options."
+msgstr "Reinicie esta análise cancelada com as mesmas opções de espaço alocado e proprietário."
+
+msgctxt "rust"
+msgid "Choose an absolute folder."
+msgstr "Escolha uma pasta absoluta."
+
+msgctxt "rust"
+msgid "An analysis is active. Wait for completion or cancel it."
+msgstr "Uma análise está ativa. Aguarde ou cancele-a."
+
+msgctxt "rust"
+msgid "Folder missing or invalid: choose an absolute folder on an available source."
+msgstr "Pasta ausente ou inválida: escolha uma pasta absoluta numa origem disponível."
+
+msgctxt "rust"
+msgid "Folders are identical or nested. Choose separate, disjoint folders."
+msgstr "As pastas são idênticas ou aninhadas. Escolha pastas separadas e disjuntas."
+
+msgctxt "rust"
+msgid "Choose two disjoint folders, on the same or different drives. Content reads start with Find duplicates."
+msgstr "Escolha duas pastas disjuntas, na mesma unidade ou em unidades diferentes. Procurar duplicados inicia a leitura do conteúdo."
+
+msgctxt "rust"
+msgid "Choose three disjoint folders, on the same or different drives. Content reads start with Find duplicates."
+msgstr "Escolha três pastas disjuntas, na mesma unidade ou em unidades diferentes. Procurar duplicados inicia a leitura do conteúdo."
+
+msgctxt "ui"
+msgid "Search in progress…"
+msgstr "Pesquisa em curso…"
+
+msgctxt "ui"
+msgid "Folder A"
+msgstr "Pasta A"
+
+msgctxt "ui"
+msgid "Folder B"
+msgstr "Pasta B"
+
+msgctxt "ui"
+msgid "Folder C"
+msgstr "Pasta C"
+
+msgctxt "rust"
+msgid "Copy"
+msgstr "Cópia"
+
+msgctxt "rust"
+msgid "Protected reference"
+msgstr "Referência protegida"
+
+msgctxt "rust"
+msgid "Protected reference: {} · {}"
+msgstr "Referência protegida: {} · {}"
+
+msgctxt "rust"
+msgid "No matching location in reference folder {}"
+msgstr "Nenhum exemplar na pasta de referência {}"
+
+msgctxt "rust"
+msgid "Not enough free space for the working folder {}: {} free. To protect the remaining space, Bunny and Size uses at most {} for its working files, and this operation needs {}. Free up space on this volume, or choose a working folder on another volume."
+msgstr "Espaço livre insuficiente para a pasta de trabalho {}: {} livres. Para proteger o espaço restante, o Bunny and Size usa no máximo {} para os seus ficheiros de trabalho, e esta operação precisa de {}. Liberte espaço neste volume, ou escolha uma pasta de trabalho noutro volume."
+
+msgctxt "rust"
+msgid "Not enough free space for the working folder {}: {} free. To protect the remaining space, Bunny and Size uses at most {} for its working files, and this operation needs more. Free up space on this volume, or choose a working folder on another volume."
+msgstr "Espaço livre insuficiente para a pasta de trabalho {}: {} livres. Para proteger o espaço restante, o Bunny and Size usa no máximo {} para os seus ficheiros de trabalho, e esta operação precisa de mais. Liberte espaço neste volume, ou escolha uma pasta de trabalho noutro volume."
+
+msgctxt "rust"
+msgid "This inventory is stored at {}. To change it, choose that folder again as the working folder in Saved measures, or use Analyze to start a new inventory in the selected working folder."
+msgstr "Este inventário está em {}. Para o alterar, escolha de novo essa pasta como pasta de trabalho em Medições guardadas, ou use Analisar para criar um inventário na pasta de trabalho selecionada."
+
+msgctxt "rust"
+msgid "The candidate has a different or uncertain scan scope. Use Analyze to start a new inventory."
+msgstr "O âmbito do candidato é diferente ou incerto. Use Analisar para criar um novo inventário."
+
+msgctxt "rust"
+msgid "Scope excludes Bunny and Size's verified working folder: {}"
+msgstr "Pasta de trabalho verificada de Bunny and Size excluída do âmbito: {}"
+
+msgctxt "ui"
+msgid "Duplicates"
+msgstr "Duplicados"
+
+msgctxt "ui"
+msgid "Folder or drive"
+msgstr "Pasta ou unidade"
+
+msgctxt "ui"
+msgid "Subfolders included"
+msgstr "Subpastas incluídas"
+
+msgctxt "ui"
+msgid "Folders without files are excluded from the results."
+msgstr "As pastas sem ficheiros são excluídas dos resultados."
+
+msgctxt "rust"
+msgid "Discovering and checking files…"
+msgstr "A localizar e verificar ficheiros…"
+
+msgctxt "ui"
+msgid "Save the inventory"
+msgstr "Guardar o inventário"
+
+msgctxt "rust"
+msgid "Scanning folders…"
+msgstr "A analisar pastas…"
+
+msgctxt "rust"
+msgid "Preparing the view…"
+msgstr "A preparar a vista…"
+
+msgctxt "rust"
+msgid "{n} entry processed"
+msgid_plural "{n} entries processed"
+msgstr[0] "{n} entrada processada"
+msgstr[1] "{n} entradas processadas"
+
+msgctxt "rust"
+msgid "Wait until the quick analysis is available before saving."
+msgstr "Aguarde até que a análise rápida esteja disponível antes de a guardar."
+
+msgctxt "rust"
+msgid "Observation order"
+msgstr "Ordem de observação"
+
+msgctxt "rust"
+msgid "Archived directory sizes may be outdated. Some duplicates may be missed. Verify the saved inventories before searching again."
+msgstr "Os tamanhos arquivados podem estar desatualizados. Alguns duplicados podem não ser encontrados. Verifique os inventários guardados antes de pesquisar novamente."
+
+msgctxt "ui"
+msgid "Windows could not open the menu or run the selected command for this item."
+msgstr "O Windows não conseguiu abrir o menu nem executar o comando selecionado para este item."
+
+msgctxt "ui"
+msgid "Move this file to the Recycle Bin?"
+msgstr "Mover este ficheiro para a Reciclagem?"
+
+msgctxt "ui"
+msgid "Move this folder and its contents to the Recycle Bin?"
+msgstr "Mover esta pasta e o respetivo conteúdo para a Reciclagem?"
+
+msgctxt "ui"
+msgid "Disk contents changed. Analyze again to update the table."
+msgstr "O conteúdo do disco mudou. Volte a analisar para atualizar a tabela."
+
+msgctxt "ui"
+msgid "The item was recycled, but the journal could not be updated. Analyze again to update the table."
+msgstr "O item foi movido para a Reciclagem, mas não foi possível atualizar o registo. Volte a analisar para atualizar a tabela."
+
+msgctxt "ui"
+msgid "Rename"
+msgstr "Mudar o nome"
+
+msgctxt "ui"
+msgid "New name"
+msgstr "Novo nome"
+
+msgctxt "ui"
+msgid "Could not rename this item. Check the name, whether it is already in use, and whether the original item still exists."
+msgstr "Não foi possível mudar o nome deste item. Verifique o nome, se já está em uso e se o item original ainda existe."
+
+msgctxt "rust"
+msgid "Analysis finished"
+msgstr "Análise concluída"
+
+msgctxt "rust"
+msgid "Saving inventory…"
+msgstr "A guardar inventário…"
+
+msgctxt "rust"
+msgid "Inventory saved"
+msgstr "Inventário guardado"
+
+msgctxt "rust"
+msgid "Preparing the folder order…"
+msgstr "A preparar a ordem da pasta…"
+
+msgctxt "rust"
+msgid "Enter at least 128 MiB, or leave empty for automatic."
+msgstr "Introduza pelo menos 128 MiB ou deixe vazio para automático."
+
+msgctxt "ui"
+msgid "Memory limit (MiB, empty = automatic)"
+msgstr "Limite de memória (MiB, vazio = automático)"
+
+msgctxt "ui"
+msgid "Apply memory limit"
+msgstr "Aplicar limite de memória"
+
+msgctxt "ui"
+msgid "Auto"
+msgstr "Auto"
+
+msgctxt "rust"
+msgid "Other observed data outside this page"
+msgstr "Outros dados observados fora desta página"
+
+msgctxt "rust"
+msgid "Comparing file contents…"
+msgstr "A comparar o conteúdo dos ficheiros…"
+
+msgctxt "rust"
+msgid "Checking coverage…"
+msgstr "A verificar a cobertura…"
+
+msgctxt "rust"
+msgid "Could not search this folder."
+msgstr "Não foi possível pesquisar nesta pasta."
+
+msgctxt "rust"
+msgid "Observed entries: {} · selected files: {} · discovery errors: {}."
+msgstr "Entradas observadas: {} · ficheiros selecionados: {} · erros de descoberta: {}."
+
+msgctxt "rust"
+msgid "Coverage describes the folders examined and the checks made during this search. Files can change during the search."
+msgstr "A cobertura descreve as pastas examinadas e as verificações efetuadas durante esta pesquisa. Os ficheiros podem mudar durante a pesquisa."
+
+msgctxt "rust"
+msgid "Complete coverage"
+msgstr "Cobertura completa"
+
+msgctxt "rust"
+msgid "Exact file groups: {}."
+msgstr "Grupos de ficheiros idênticos: {}."
+
+msgctxt "ui"
+msgid "Content limits"
+msgstr "Limites de leitura"
+
+msgctxt "ui"
+msgid "These limits apply to local Windows searches for this session, including from the Folders pane. Leave a field empty for no limit."
+msgstr "Estes limites aplicam-se às pesquisas locais no Windows durante esta sessão, incluindo a partir do painel Pastas. Deixe um campo vazio para pesquisar sem esse limite."
+
+msgctxt "ui"
+msgid "Total content read (bytes)"
+msgstr "Conteúdo total lido (bytes)"
+
+msgctxt "ui"
+msgid "Maximum file size (bytes)"
+msgstr "Tamanho máximo por ficheiro (bytes)"
+
+msgctxt "rust"
+msgid "Enter whole numbers from 0 to {} in bytes, or leave a field empty."
+msgstr "Introduza números inteiros de 0 a {} em bytes ou deixe um campo vazio."
+
+msgctxt "rust"
+msgid "Content limits are available for local folders."
+msgstr "Os limites de leitura estão disponíveis para pastas locais."
+
+msgctxt "rust"
+msgid "Hashing file contents…"
+msgstr "A calcular as impressões digitais dos ficheiros…"
+
+msgctxt "rust"
+msgid "Logical size of selected files with known sizes: {} bytes."
+msgstr "Tamanho lógico dos ficheiros selecionados com tamanho conhecido: {} bytes."
+
+msgctxt "rust"
+msgid "Content bytes read (hashing and comparison): {}."
+msgstr "Bytes de conteúdo lidos (cálculo de impressões e comparação): {}."
+
+msgctxt "rust"
+msgid "Insufficient temporary storage. Search quota: {} bytes."
+msgstr "Espaço temporário insuficiente. Quota da pesquisa: {} bytes."
+
+msgctxt "rust"
+msgid "Temporary storage quota unavailable: {} bytes requested, {} bytes quota."
+msgstr "Quota de espaço temporário indisponível: {} bytes pedidos, quota de {} bytes."
+
+msgctxt "rust"
+msgid "Memory budget unavailable: {} bytes required, {} bytes available, {} bytes category limit."
+msgstr "Orçamento de memória indisponível: {} bytes necessários, {} bytes disponíveis, limite da categoria de {} bytes."
+
+msgctxt "rust"
+msgid "Total content read limit reached: {} bytes."
+msgstr "Limite total de leitura atingido: {} bytes."
+
+msgctxt "rust"
+msgid "Files exceeded the size limit of {} bytes."
+msgstr "Alguns ficheiros excederam o limite de tamanho de {} bytes."
+
+msgctxt "rust"
+msgid "Error limit reached: {}."
+msgstr "Limite de erros atingido: {}."
+
+msgctxt "rust"
+msgid "Errors during search: {}."
+msgstr "Erros durante a pesquisa: {}."
+
+msgctxt "rust"
+msgid "Candidate files not fully verified: {}."
+msgstr "Ficheiros candidatos sem verificação completa: {}."
+
+msgctxt "rust"
+msgid "No limit"
+msgstr "Sem limite"
+
+msgctxt "rust"
+msgid "{} bytes"
+msgstr "{} bytes"
+
+msgctxt "rust"
+msgid "Automatic"
+msgstr "Automático"
+
+msgctxt "rust"
+msgid "Choose a local temporary folder"
+msgstr "Escolher uma pasta temporária local"
+
+msgctxt "rust"
+msgid "Content read limit: {} · file size limit: {} · error limit: {}."
+msgstr "Limite de leitura: {} · limite de tamanho por ficheiro: {} · limite de erros: {}."
+
+msgctxt "rust"
+msgid "Could not access the local temporary folder."
+msgstr "Não foi possível aceder à pasta temporária local."
+
+msgctxt "rust"
+msgid "Could not access the scanned folder."
+msgstr "Não foi possível aceder à pasta a analisar."
+
+msgctxt "rust"
+msgid "Could not confirm access to the scanned folder."
+msgstr "Não foi possível confirmar o acesso à pasta a analisar."
+
+msgctxt "rust"
+msgid "Free on temporary volume: {} · space kept free: {}."
+msgstr "Espaço livre no volume temporário: {} · espaço mantido livre: {}."
+
+msgctxt "rust"
+msgid "Not enough free space on the temporary volume."
+msgstr "Espaço livre insuficiente no volume temporário."
+
+msgctxt "rust"
+msgid "SQLite cache: {} · discovery workers: {} · result pages reserved: {}."
+msgstr "Cache SQLite: {} · threads de descoberta: {} · memória reservada para páginas de resultados: {}."
+
+msgctxt "rust"
+msgid "Search RAM budget unavailable."
+msgstr "O orçamento de RAM para a pesquisa não está disponível."
+
+msgctxt "rust"
+msgid "Search RAM limit: {} · reserved peak: {} · shared RAM available at admission: {}."
+msgstr "Limite de RAM da pesquisa: {} · pico reservado: {} · RAM partilhada disponível no arranque: {}."
+
+msgctxt "rust"
+msgid "Temporary folder: {}."
+msgstr "Pasta temporária: {}."
+
+msgctxt "rust"
+msgid "Temporary quota reached."
+msgstr "A quota temporária foi atingida."
+
+msgctxt "rust"
+msgid "Temporary storage charged: {} · peak: {} · effective quota: {} · requested quota: {}."
+msgstr "Espaço temporário contabilizado: {} · pico: {} · quota efetiva: {} · quota pedida: {}."
+
+msgctxt "rust"
+msgid "This temporary folder path is not supported. Choose another local folder."
+msgstr "O caminho desta pasta temporária não é suportado. Escolha outra pasta local."
+
+msgctxt "ui"
+msgid "Apply limits"
+msgstr "Aplicar limites"
+
+msgctxt "ui"
+msgid "Could not choose the temporary folder."
+msgstr "Não foi possível selecionar a pasta temporária."
+
+msgctxt "ui"
+msgid "Enter positive whole numbers in MiB within range, or leave a limit blank."
+msgstr "Introduza números inteiros positivos em MiB no intervalo permitido ou deixe um campo vazio."
+
+msgctxt "ui"
+msgid "Leave a limit blank for Automatic. Changes apply to new searches."
+msgstr "Deixe um campo vazio para usar o modo automático. As alterações aplicam-se a novas pesquisas."
+
+msgctxt "ui"
+msgid "Local temporary folder"
+msgstr "Pasta temporária local"
+
+msgctxt "ui"
+msgid "Search RAM (MiB)"
+msgstr "RAM da pesquisa (MiB)"
+
+msgctxt "ui"
+msgid "Search again from scratch"
+msgstr "Pesquisar novamente desde o início"
+
+msgctxt "ui"
+msgid "Search resources"
+msgstr "Recursos de pesquisa"
+
+msgctxt "ui"
+msgid "Temporary quota (MiB)"
+msgstr "Quota temporária (MiB)"
+
+msgctxt "ui"
+msgid "Use system folder"
+msgstr "Usar a pasta do sistema"
+
+msgctxt "rust"
+msgid "Search RAM budget unavailable. Set at least 8 MiB or use Automatic."
+msgstr "O orçamento de RAM para a pesquisa não está disponível. Defina pelo menos 8 MiB ou use o modo automático."
+
+msgctxt "ui"
+msgid "Apply filter"
+msgstr "Aplicar filtro"
+
+msgctxt "ui"
+msgid "Breakdown by parent folder"
+msgstr "Distribuição por pasta principal"
+
+msgctxt "ui"
+msgid "Duplicate search profile"
+msgstr "Perfil de pesquisa de duplicados"
+
+msgctxt "ui"
+msgid "Exact folder comparison includes small and empty files."
+msgstr "A comparação exata de pastas inclui ficheiros pequenos e vazios."
+
+msgctxt "ui"
+msgid "Exhaustive search"
+msgstr "Pesquisa exaustiva"
+
+msgctxt "rust"
+msgid "Exhaustive search"
+msgstr "Pesquisa exaustiva"
+
+msgctxt "ui"
+msgid "Filter by path"
+msgstr "Filtrar por caminho"
+
+msgctxt "ui"
+msgid "Find empty files"
+msgstr "Procurar ficheiros vazios"
+
+msgctxt "ui"
+msgid "Find empty folders"
+msgstr "Procurar pastas vazias"
+
+msgctxt "ui"
+msgid "Folders with no direct entries. A subfolder counts as an entry."
+msgstr "Pastas sem entradas diretas. Uma subpasta conta como entrada."
+
+msgctxt "ui"
+msgid "General search (256 KiB)"
+msgstr "Pesquisa geral (256 KiB)"
+
+msgctxt "rust"
+msgid "General search (256 KiB)"
+msgstr "Pesquisa geral (256 KiB)"
+
+msgctxt "ui"
+msgid "Include all small files — exhaustive search"
+msgstr "Incluir todos os ficheiros pequenos — pesquisa exaustiva"
+
+msgctxt "ui"
+msgid "Includes all small regular files from one byte."
+msgstr "Inclui todos os ficheiros normais pequenos a partir de um byte."
+
+msgctxt "ui"
+msgid "Large files only (10 MiB)"
+msgstr "Apenas ficheiros grandes (10 MiB)"
+
+msgctxt "rust"
+msgid "Large files only (10 MiB)"
+msgstr "Apenas ficheiros grandes (10 MiB)"
+
+msgctxt "ui"
+msgid "Only files at or above the selected minimum are included."
+msgstr "Só são incluídos os ficheiros que atingem o tamanho mínimo selecionado."
+
+msgctxt "ui"
+msgid "Optimized search (1 MiB)"
+msgstr "Pesquisa otimizada (1 MiB)"
+
+msgctxt "rust"
+msgid "Optimized search (1 MiB)"
+msgstr "Pesquisa otimizada (1 MiB)"
+
+msgctxt "ui"
+msgid "Parent folder"
+msgstr "Pasta principal"
+
+msgctxt "ui"
+msgid "Path ↑"
+msgstr "Caminho ↑"
+
+msgctxt "ui"
+msgid "Path ↓"
+msgstr "Caminho ↓"
+
+msgctxt "ui"
+msgid "Regular files with a logical size of zero bytes."
+msgstr "Ficheiros normais com um tamanho lógico de zero bytes."
+
+msgctxt "ui"
+msgid "Sort"
+msgstr "Ordenar"
+
+msgctxt "rust"
+msgid "Matches: {} · Folders examined: {} · Entries observed: {} · Errors: {}."
+msgstr "Resultados: {} · Pastas examinadas: {} · Entradas observadas: {} · Erros: {}."
+
+msgctxt "rust"
+msgid "No match on this page."
+msgstr "Sem resultados nesta página."
+
+msgctxt "rust"
+msgid "Search in progress…"
+msgstr "Pesquisa em curso…"
+
+msgctxt "rust"
+msgid "Temporary storage limit reached."
+msgstr "Limite de armazenamento temporário atingido."
+
+msgctxt "rust"
+msgid "The path filter is too long."
+msgstr "O filtro de caminho é demasiado longo."
+
+msgctxt "rust"
+msgid "{} · Files examined: {} · Below threshold: {} · Empty files excluded: {}."
+msgstr "{} · Ficheiros examinados: {} · Abaixo do limite: {} · Ficheiros vazios excluídos: {}."
+
+msgctxt "ui"
+msgid "Empty items…"
+msgstr "Itens vazios…"
+
+msgctxt "ui"
+msgid "Find empty items"
+msgstr "Procurar itens vazios"
+
+msgctxt "ui"
+msgid "Top 100 files"
+msgstr "100 maiores ficheiros"
+
+msgctxt "ui"
+msgid "Open in File Explorer"
+msgstr "Abrir no Explorador de Ficheiros"
+
+msgctxt "ui"
+msgid "Show in File Explorer"
+msgstr "Mostrar no Explorador de Ficheiros"
+
+msgctxt "rust"
+msgid "The clicked folder can no longer be verified. Open its menu again."
+msgstr "Já não é possível verificar a pasta clicada. Volte a abrir o seu menu."
+
+msgctxt "ui"
+msgid "Search {} queued"
+msgstr "Pesquisa {} em espera"
+
+msgctxt "ui"
+msgid "Search {} in progress"
+msgstr "Pesquisa {} em curso"
+
+msgctxt "ui"
+msgid "Search {} finished"
+msgstr "Pesquisa {} terminada"
+
+msgctxt "ui"
+msgid "Resize the treemap and file list. Use Up and Down arrows or Enter to reset."
+msgstr "Redimensionar o mapa em árvore e a lista de ficheiros. Utilize as setas para cima e para baixo ou Enter para repor."
+
+msgctxt "rust"
+msgid "Choose another retained date…"
+msgstr "Escolher outra data guardada…"
+
+msgctxt "rust"
+msgid "Choose two different retained dates."
+msgstr "Escolha duas datas guardadas diferentes."
+
+msgctxt "rust"
+msgid "Date retained locally"
+msgstr "Data guardada localmente"
+
+msgctxt "rust"
+msgid "Direct files and immediate folders, including their descendants."
+msgstr "Ficheiros na raiz e pastas de primeiro nível com o respetivo conteúdo."
+
+msgctxt "rust"
+msgid "Folder changes · logical size"
+msgstr "Variações por pasta · tamanho lógico"
+
+msgctxt "rust"
+msgid "Incomparable scope"
+msgstr "Âmbito não comparável"
+
+msgctxt "rust"
+msgid "Could not open the evolution window."
+msgstr "Não foi possível abrir a janela de evolução."
+
+msgctxt "rust"
+msgid "Largest entries · observed logical size"
+msgstr "Maiores elementos · tamanho lógico observado"
+
+msgctxt "rust"
+msgid "Last automatic scan"
+msgstr "Última análise automática"
+
+msgctxt "rust"
+msgid "Later measure"
+msgstr "Medição mais recente"
+
+msgctxt "rust"
+msgid "Not enough memory to open the evolution window."
+msgstr "Memória insuficiente para abrir a janela de evolução."
+
+msgctxt "rust"
+msgid "No entries with a known logical size."
+msgstr "Nenhum elemento com tamanho lógico conhecido."
+
+msgctxt "rust"
+msgid "No logical size changes in immediate folders."
+msgstr "Sem alterações ao tamanho lógico nas pastas de primeiro nível."
+
+msgctxt "rust"
+msgid "Retained date"
+msgstr "Data guardada"
+
+msgctxt "rust"
+msgid "The comparison needs two complete measures with known logical totals."
+msgstr "A comparação requer duas medições completas com totais lógicos conhecidos."
+
+msgctxt "rust"
+msgid "The two scopes could not be matched."
+msgstr "Não foi possível estabelecer a correspondência entre os dois âmbitos."
+
+msgctxt "rust"
+msgid "Up to five increases and five decreases among immediate folders. Direct files also affect the total."
+msgstr "Até cinco aumentos e cinco reduções nas pastas de primeiro nível. Os ficheiros na raiz também contam para o total."
+
+msgctxt "ui"
+msgid "Compare retained dates"
+msgstr "Comparar datas guardadas"
+
+msgctxt "ui"
+msgid "Dots show comparable measures. Hollow marks show gaps."
+msgstr "Os pontos indicam medições comparáveis. As marcas vazias indicam interrupções."
+
+msgctxt "ui"
+msgid "Keep another scan to compare two dates."
+msgstr "Guarde outra análise para comparar duas datas."
+
+msgctxt "ui"
+msgid "Keep current scan as a dated measure"
+msgstr "Guardar a análise atual como medição datada"
+
+msgctxt "ui"
+msgid "Keep each scan you want in the history. A new scan replaces the automatic entry for the same location."
+msgstr "Guarde cada análise que pretende adicionar ao histórico. Uma nova análise substitui a entrada automática da mesma localização."
+
+msgctxt "ui"
+msgid "Largest entries"
+msgstr "Maiores elementos"
+
+msgctxt "ui"
+msgid "Manage measures"
+msgstr "Gerir medições"
+
+msgctxt "ui"
+msgid "No retained dates yet."
+msgstr "Ainda não há datas guardadas."
+
+msgctxt "ui"
+msgid "Other retained date for comparison"
+msgstr "Outra data guardada para comparação"
+
+msgctxt "ui"
+msgid "Evolution"
+msgstr "Evolução"
+
+msgctxt "rust"
+msgid "Saved measure deleted."
+msgstr "Medição guardada eliminada."
+
+msgctxt "rust"
+msgid "Saved measure deleted. Journal update failed."
+msgstr "Medição eliminada. Falhou a atualização do registo."
+
+msgctxt "rust"
+msgid "This measure shares storage with other records and cannot be deleted separately."
+msgstr "Esta medição partilha o armazenamento com outros registos. A eliminação individual está indisponível."
+
+msgctxt "ui"
+msgid "Delete measure"
+msgstr "Eliminar a medição"
+
+msgctxt "ui"
+msgid "Delete selected measure…"
+msgstr "Eliminar a medição selecionada…"
+
+msgctxt "ui"
+msgid "Permanently delete this saved measure?"
+msgstr "Eliminar definitivamente esta medição guardada?"
+
+msgctxt "ui"
+msgid "Scanned files are kept."
+msgstr "Os ficheiros analisados são preservados."
+
+msgctxt "ui"
+msgid "Could not show the item in the file manager."
+msgstr "Não foi possível mostrar o item no gestor de ficheiros."
+
+msgctxt "ui"
+msgid "Open in File Manager"
+msgstr "Abrir no gestor de ficheiros"
+
+msgctxt "ui"
+msgid "Show in File Manager"
+msgstr "Mostrar no gestor de ficheiros"
+
+msgctxt "ui"
+msgid "Logical size of scanned files · {}"
+msgstr "Tamanho lógico dos ficheiros analisados · {}"
+
+msgctxt "rust"
+msgid "Looking for shares on this server…"
+msgstr "A procurar partilhas neste servidor…"
+
+msgctxt "rust"
+msgid "Share discovery is limited or uncertain."
+msgstr "A descoberta de partilhas é limitada ou incerta."
+
+msgctxt "rust"
+msgid "Visible shares: {}"
+msgstr "Partilhas visíveis: {}"
+
+msgctxt "rust"
+msgid "Shares disconnected in Bunny: {}"
+msgstr "Partilhas desligadas no Bunny: {}"
+
+msgctxt "rust"
+msgid "Current scan"
+msgstr "Análise em curso"
+
+msgctxt "rust"
+msgid "Last scan"
+msgstr "Última análise"
+
+msgctxt "rust"
+msgid "Saved measures"
+msgstr "Medições guardadas"
+
+msgctxt "ui"
+msgid "Disconnected in Bunny"
+msgstr "Desligadas no Bunny"
+
+msgctxt "ui"
+msgid "Reconnect {}"
+msgstr "Voltar a ligar {}"
+
+msgctxt "ui"
+msgid "Manage Dropbox source"
+msgstr "Gerir fonte Dropbox"
+
+msgctxt "ui"
+msgid "Dropbox · Read-only source"
+msgstr "Dropbox · Fonte só de leitura"
+
+msgctxt "ui"
+msgid "Connect Dropbox in your browser and paste the authorization code."
+msgstr "Ligue o Dropbox no navegador e cole o código de autorização."
+
+msgctxt "ui"
+msgid "Dropbox app key"
+msgstr "Chave da aplicação Dropbox"
+
+msgctxt "ui"
+msgid "Dropbox authorization code"
+msgstr "Código de autorização do Dropbox"
+
+msgctxt "ui"
+msgid "Connect Dropbox"
+msgstr "Ligar o Dropbox"
+
+msgctxt "ui"
+msgid "Confirm Dropbox access"
+msgstr "Confirmar acesso ao Dropbox"
+
+msgctxt "ui"
+msgid "Revoke Dropbox access"
+msgstr "Revogar acesso ao Dropbox"
+
+msgctxt "ui"
+msgid "Folder path, or / for all Dropbox files"
+msgstr "Caminho da pasta ou / para todos os ficheiros do Dropbox"
+
+msgctxt "ui"
+msgid "Up one folder"
+msgstr "Pasta superior"
+
+msgctxt "ui"
+msgid "Previous page"
+msgstr "Página anterior"
+
+msgctxt "ui"
+msgid "Next page"
+msgstr "Página seguinte"
+
+msgctxt "rust"
+msgid "Dropbox denied access to this folder."
+msgstr "O Dropbox recusou o acesso a esta pasta."
+
+msgctxt "rust"
+msgid "Dropbox could not find this folder."
+msgstr "O Dropbox não encontrou esta pasta."
+
+msgctxt "rust"
+msgid "Dropbox authorization expired or failed. Reconnect and try again."
+msgstr "A autorização do Dropbox expirou ou falhou. Volte a ligar e tente novamente."
+
+msgctxt "rust"
+msgid "Dropbox is limiting requests. Try again later."
+msgstr "O Dropbox está a limitar os pedidos. Tente mais tarde."
+
+msgctxt "rust"
+msgid "Dropbox is unavailable. Check your connection."
+msgstr "O Dropbox está indisponível. Verifique a ligação."
+
+msgctxt "rust"
+msgid "Dropbox data or connection settings are invalid."
+msgstr "Os dados ou as definições de ligação do Dropbox são inválidos."
+
+msgctxt "rust"
+msgid "Scan cancelled. Your previous inventory is available."
+msgstr "Análise cancelada. O inventário anterior está disponível."
+
+msgctxt "rust"
+msgid "The system credential store is unavailable or locked."
+msgstr "O cofre de credenciais do sistema está indisponível ou bloqueado."
+
+msgctxt "rust"
+msgid "The local Dropbox inventory could not be read or saved."
+msgstr "Não foi possível ler ou guardar o inventário local do Dropbox."
+
+msgctxt "rust"
+msgid "The browser could not be opened."
+msgstr "Não foi possível abrir o navegador."
+
+msgctxt "rust"
+msgid "Scanning Dropbox metadata…"
+msgstr "A analisar os metadados do Dropbox…"
+
+msgctxt "rust"
+msgid "Dropbox is connected."
+msgstr "O Dropbox está ligado."
+
+msgctxt "rust"
+msgid "Dropbox access was revoked."
+msgstr "O acesso ao Dropbox foi revogado."
+
+msgctxt "rust"
+msgid "Dropbox inventory saved on this computer."
+msgstr "Inventário do Dropbox guardado neste computador."
+
+msgctxt "rust"
+msgid "Saved inventory · {} · {} known · {} files · {} folders"
+msgstr "Inventário guardado · {} · {} conhecidos · {} ficheiros · {} pastas"
+
+msgctxt "ui"
+msgid "Synology (SMB)"
+msgstr "Synology (SMB)"
+
+msgctxt "ui"
+msgid "Enter an SMB address with a share, for example smb://nas/Share."
+msgstr "Introduza um endereço SMB com uma partilha, por exemplo smb://nas/Share."
+
+msgctxt "ui"
+msgid "Archived scope · {}"
+msgstr "Âmbito arquivado · {}"
+
+msgctxt "ui"
+msgid "Arrow keys select a measure. Home and End jump to the first and last."
+msgstr "Use as setas para selecionar uma medição. Home e End saltam para a primeira e a última."
+
+msgctxt "ui"
+msgid "Change between dates"
+msgstr "Variação entre datas"
+
+msgctxt "ui"
+msgid "Coverage"
+msgstr "Cobertura"
+
+msgctxt "ui"
+msgid "Date"
+msgstr "Data"
+
+msgctxt "ui"
+msgid "Latest comparable measure"
+msgstr "Última medição comparável"
+
+msgctxt "ui"
+msgid "Logical size over time"
+msgstr "Evolução do tamanho lógico"
+
+msgctxt "ui"
+msgid "No complete comparable measure."
+msgstr "Nenhuma medição completa comparável."
+
+msgctxt "ui"
+msgid "No pair of comparable dates."
+msgstr "Não há duas datas comparáveis."
+
+msgctxt "ui"
+msgid "Selected measure"
+msgstr "Medição selecionada"
+
+msgctxt "ui"
+msgid "Since {}"
+msgstr "Desde {}"
+
+msgctxt "ui"
+msgid "Change over the period"
+msgstr "Variação no período"
+
+msgctxt "ui"
+msgid "Compare folders"
+msgstr "Comparar pastas"
+
+msgctxt "ui"
+msgid "Comparing archived measures…"
+msgstr "A comparar as medições arquivadas…"
+
+msgctxt "ui"
+msgid "Folder changes"
+msgstr "Variações por pasta"
+
+msgctxt "ui"
+msgid "Full comparison"
+msgstr "Comparação detalhada"
+
+msgctxt "ui"
+msgid "Latest interval"
+msgstr "Último intervalo"
+
+msgctxt "ui"
+msgid "Reopen the saved measures to compare these dates."
+msgstr "Volta a abrir as medições guardadas para comparar estas datas."
+
+msgctxt "ui"
+msgid "Storage evolution"
+msgstr "Evolução do armazenamento"
+
+msgctxt "ui"
+msgid "Trend"
+msgstr "Tendência"
+
+msgctxt "ui"
+msgid "Phone (MTP)…"
+msgstr "Telemóvel (MTP)…"
+
+msgctxt "ui"
+msgid "Portable device (MTP)"
+msgstr "Dispositivo portátil (MTP)"
+
+msgctxt "ui"
+msgid "Unlock the phone and select file transfer on the device."
+msgstr "Desbloqueie o telemóvel e selecione a transferência de ficheiros no dispositivo."
+
+msgctxt "ui"
+msgid "Enter the HTTPS address of the WebDAV folder to scan."
+msgstr "Introduza o endereço HTTPS da pasta WebDAV a analisar."
+
+msgctxt "ui"
+msgid "Scan with NTFS MFT"
+msgstr "Analisar com a MFT do NTFS"
+
+msgctxt "ui"
+msgid "Find devices"
+msgstr "Procurar dispositivos"
+
+msgctxt "ui"
+msgid "Username (optional)"
+msgstr "Nome de utilizador (opcional)"
+
+msgctxt "ui"
+msgid "WebDAV folder URL"
+msgstr "URL da pasta WebDAV"
+
+msgctxt "ui"
+msgid "Password"
+msgstr "Palavra-passe"
+
+msgctxt "rust"
+msgid "Authentication failed. Check your credentials."
+msgstr "A autenticação falhou. Verifique as suas credenciais."
+
+msgctxt "rust"
+msgid "Could not open or save the local inventory."
+msgstr "Não foi possível abrir ou guardar o inventário local."
+
+msgctxt "rust"
+msgid "Entries received: {}"
+msgstr "Entradas recebidas: {}"
+
+msgctxt "rust"
+msgid "Invalid source address or metadata."
+msgstr "Endereço de origem ou metadados inválidos."
+
+msgctxt "rust"
+msgid "No portable devices found."
+msgstr "Nenhum dispositivo portátil encontrado."
+
+msgctxt "rust"
+msgid "Source unavailable. Check the connection."
+msgstr "Origem indisponível. Verifique a ligação."
+
+msgctxt "rust"
+msgid "The folder comparison could not be included."
+msgstr "Não foi possível incluir a comparação de pastas."
+
+msgctxt "rust"
+msgid "Too many requests. Try again later."
+msgstr "Demasiados pedidos. Tente novamente mais tarde."
+
+msgctxt "ui"
+msgid "Average file size"
+msgstr "Tamanho médio dos ficheiros"
+
+msgctxt "ui"
+msgid "Created"
+msgstr "Data de criação"
+
+msgctxt "ui"
+msgid "Export PDF…"
+msgstr "Exportar para PDF…"
+
+msgctxt "ui"
+msgid "Latest subtree modification"
+msgstr "Última modificação da subárvore"
+
+msgctxt "ui"
+msgid "NTFS compression savings"
+msgstr "Espaço poupado pela compressão NTFS"
+
+msgctxt "ui"
+msgid "Occupancy report"
+msgstr "Relatório de ocupação"
+
+msgctxt "ui"
+msgid "Print…"
+msgstr "Imprimir…"
+
+msgctxt "ui"
+msgid "Windows attributes"
+msgstr "Atributos do Windows"
+
+msgctxt "ui"
+msgid "Expand tree to level"
+msgstr "Expandir a árvore até ao nível"
+
+msgctxt "ui"
+msgid "Level {}"
+msgstr "Nível {}"
+
+msgctxt "ui"
+msgid "Levels"
+msgstr "Níveis"
+
+msgctxt "ui"
+msgid "No observed entries"
+msgstr "Nenhuma entrada observada"
+
+msgctxt "ui"
+msgid "Observed contents"
+msgstr "Conteúdo observado"
+
+msgctxt "ui"
+msgid "Preview unavailable"
+msgstr "Pré-visualização indisponível"
+
+msgctxt "ui"
+msgid "Root only"
+msgstr "Apenas a raiz"
+
+msgctxt "ui"
+msgid "Touch mode"
+msgstr "Modo tátil"
+
+msgctxt "rust"
+msgid "This report exceeds the size limit."
+msgstr "Este relatório excede o tamanho máximo."
+
+msgctxt "rust"
+msgid "Inventory filter worker stopped."
+msgstr "A filtragem do inventário foi interrompida."
+
+msgctxt "ui"
+msgid "Map options"
+msgstr "Opções do mapa"
+
+msgctxt "ui"
+msgid "Free space"
+msgstr "Espaço livre"
+
+msgctxt "ui"
+msgid "3D relief"
+msgstr "Relevo 3D"
+
+msgctxt "ui"
+msgid "Treemap depth"
+msgstr "Profundidade do mapa em árvore"
+
+msgctxt "ui"
+msgid "Depth"
+msgstr "Profundidade"
+
+msgctxt "rust"
+msgid "Close the current report window before starting another report."
+msgstr "Feche a janela do relatório atual antes de criar outro."
+
+msgctxt "rust"
+msgid "Could not render the report."
+msgstr "Não foi possível gerar o relatório."
+
+msgctxt "rust"
+msgid "Install Edge, Chromium or Chrome to render local reports."
+msgstr "Instale o Edge, o Chromium ou o Chrome para gerar relatórios locais."
+
+msgctxt "ui"
+msgid "Clear filters"
+msgstr "Limpar filtros"
+
+msgctxt "ui"
+msgid "Each pattern is limited to 1024 bytes."
+msgstr "Cada padrão está limitado a 1024 bytes."
+
+msgctxt "ui"
+msgid "Exclude name"
+msgstr "Nome a excluir"
+
+msgctxt "ui"
+msgid "Filter could not be applied: {}"
+msgstr "Não foi possível aplicar o filtro: {}"
+
+msgctxt "ui"
+msgid "Filtering the recorded inventory…"
+msgstr "A filtrar o inventário guardado…"
+
+msgctxt "ui"
+msgid "Glob pattern"
+msgstr "Padrão com caracteres universais"
+
+msgctxt "ui"
+msgid "Hide empty folders"
+msgstr "Ocultar pastas vazias"
+
+msgctxt "ui"
+msgid "Include name"
+msgstr "Nome a incluir"
+
+msgctxt "ui"
+msgid "Open a completed local inventory to filter its tree."
+msgstr "Abra um inventário local concluído para filtrar a sua árvore."
+
+msgctxt "ui"
+msgid "Pattern syntax"
+msgstr "Sintaxe do padrão"
+
+msgctxt "ui"
+msgid "Regular expression"
+msgstr "Expressão regular"
+
+msgctxt "ui"
+msgid "Tree and map show filtered totals."
+msgstr "A árvore e o mapa mostram os totais filtrados."
+
+msgctxt "ui"
+msgid "Tree filters"
+msgstr "Filtros da árvore"
+
+msgctxt "rust"
+msgid "File entries measured with NTFS MFT: {}"
+msgstr "Ficheiros medidos a partir da MFT do NTFS: {}"
+
+msgctxt "rust"
+msgid "NTFS MFT supplied no files. The scan used ordinary metadata access."
+msgstr "A MFT do NTFS não forneceu ficheiros. A análise utilizou o acesso habitual aos metadados."
+
+msgctxt "rust"
+msgid "Filtered inventory totals"
+msgstr "Totais do inventário filtrado"
+
+msgctxt "ui"
+msgid "Depth from scan root"
+msgstr "Profundidade a partir da raiz analisada"
+
+msgctxt "ui"
+msgid "Estimated ISO size"
+msgstr "Tamanho ISO estimado"
+
+msgctxt "ui"
+msgid "Latest subtree access"
+msgstr "Último acesso na subárvore"
+
+msgctxt "ui"
+msgid "Native path length"
+msgstr "Comprimento do caminho nativo"
+
+msgctxt "ui"
+msgid "Parent folder path"
+msgstr "Caminho da pasta superior"
+
+msgctxt "rust"
+msgid "Select a local drive or folder for the NTFS MFT scan."
+msgstr "Escolha uma unidade ou pasta local para a análise com a MFT do NTFS."
+
+msgctxt "ui"
+msgid "Description (live)"
+msgstr "Descrição (em tempo real)"
+
+msgctxt "ui"
+msgid "File version (live)"
+msgstr "Versão do ficheiro (em tempo real)"
+
+msgctxt "ui"
+msgid "Last saved (live)"
+msgstr "Última gravação (em tempo real)"
+
+msgctxt "ui"
+msgid "Windows permissions (live DACL)"
+msgstr "Permissões do Windows (DACL em tempo real)"
+
+msgctxt "ui"
+msgid "Author (live)"
+msgstr "Autor (em tempo real)"
+
+msgctxt "ui"
+msgid "Live properties come from accessible entries on the current page of a local Windows scan. They are unavailable in saved inventories."
+msgstr "As propriedades em tempo real vêm das entradas acessíveis na página atual de uma análise local no Windows. Estão indisponíveis em inventários guardados."
+
+msgctxt "ui"
+msgid "Permissions show the object's DACL entries in order. + means allow and − means deny. Effective user access is not calculated."
+msgstr "As permissões mostram, por ordem, as entradas da DACL do objeto. + significa permitir e − significa negar. O acesso efetivo do utilizador não é calculado."
+
+msgctxt "rust"
+msgid "Displayed page: {} entries."
+msgstr "Número de entradas nesta página: {}."
+
+msgctxt "rust"
+msgid "Earlier entries are on the previous page."
+msgstr "As entradas anteriores estão na página anterior."
+
+msgctxt "rust"
+msgid "More entries are on the next page."
+msgstr "Existem mais entradas na página seguinte."
+
+msgctxt "rust"
+msgid "Report generated"
+msgstr "Data de geração"
+
+msgctxt "ui"
+msgid "Used space"
+msgstr "Espaço utilizado"
+
+msgctxt "ui"
+msgid "Volume {} · Free {} of {}"
+msgstr "Volume {} · {} livres de {}"
+
+msgctxt "rust"
+msgid "Acquisition date"
+msgstr "Data de aquisição"
+
+msgctxt "ui"
+msgid "Exclude path"
+msgstr "Caminho a excluir"
+
+msgctxt "ui"
+msgid "Include path"
+msgstr "Caminho a incluir"
+
+msgctxt "rust"
+msgid "Incomplete listings: {} · Unknown entries: {}"
+msgstr "Listagens incompletas: {} · Entradas desconhecidas: {}"
+
+msgctxt "ui"
+msgid "Use a full or relative path. A matching folder includes its contents. Exclusions take priority."
+msgstr "Utilize um caminho completo ou relativo. Quando uma pasta corresponde, o seu conteúdo é incluído. As exclusões têm prioridade."
+
+msgctxt "rust"
+msgid "Check the public CA certificate for this URL."
+msgstr "Verifique o certificado público da autoridade de certificação para este URL."
+
+msgctxt "ui"
+msgid "Automatic (mouse)"
+msgstr "Automático (rato)"
+
+msgctxt "ui"
+msgid "Automatic (touch)"
+msgstr "Automático (tátil)"
+
+msgctxt "ui"
+msgid "Folder tiles show logical size. ▸ Folder   Σ Group. Folders stay grouped at the display limit."
+msgstr "Os blocos das pastas representam o tamanho lógico. ▸ Pasta   Σ Grupo. Ao atingir o limite de visualização, as pastas permanecem agrupadas."
+
+msgctxt "ui"
+msgid "Mouse"
+msgstr "Rato"
+
+msgctxt "ui"
+msgid "Touch"
+msgstr "Tátil"
+
+msgctxt "ui"
+msgid "Paste the public CA certificate (PEM)."
+msgstr "Cole o certificado público da autoridade de certificação no formato PEM."
+
+msgctxt "ui"
+msgid "Public CA certificate (PEM)"
+msgstr "Certificado público da autoridade (PEM)"
+
+msgctxt "ui"
+msgid "Use a private CA for this URL"
+msgstr "Utilizar uma autoridade de certificação privada para este URL"
+
+msgctxt "ui"
+msgid "For a regular NTFS file, this counts bytes outside the Master File Table (MFT) in its unnamed data stream. Other streams are excluded. This is not a measure of reclaimable space."
+msgstr "Num ficheiro NTFS normal, este valor conta os bytes do fluxo de dados sem nome armazenados fora da tabela principal de ficheiros (MFT). Os outros fluxos são excluídos. O valor não mede o espaço recuperável."
+
+msgctxt "ui"
+msgid "NTFS data outside the MFT (live)"
+msgstr "Dados NTFS fora da MFT (em tempo real)"
+
+msgctxt "ui"
+msgid "All available levels"
+msgstr "Todos os níveis disponíveis"
+
+msgctxt "rust"
+msgid "Choose a local folder: the working folder cannot be on a network share."
+msgstr "Escolha uma pasta local: a pasta de trabalho não pode estar numa partilha de rede."
+
+msgctxt "rust"
+msgid "The default working folder is unavailable."
+msgstr "A pasta de trabalho predefinida está indisponível."
+
+msgctxt "rust"
+msgid "Set by BUNNY_AND_SIZE_STORE_DIR. To choose here, remove this variable and restart Bunny and Size."
+msgstr "Definida por BUNNY_AND_SIZE_STORE_DIR. Para escolher aqui, remova esta variável e reinicie o Bunny and Size."
+
+msgctxt "rust"
+msgid "This measure is in an earlier working folder. It stays readable here but cannot be deleted from this one."
+msgstr "Esta medição está numa pasta de trabalho anterior. Continua legível aqui, mas não pode ser eliminada a partir da atual."
+
+msgctxt "rust"
+msgid "{} cannot hold the working folder. The previous choice is kept. {}"
+msgstr "{} não pode alojar a pasta de trabalho. A escolha anterior é mantida. {}"
+
+msgctxt "rust"
+msgid "Working folder changed. The next scan, save or search uses it, without restarting. Operations already running keep their folder."
+msgstr "Pasta de trabalho alterada. A próxima análise, gravação ou pesquisa usa-a, sem reiniciar. As operações já em curso mantêm a sua pasta."
+
+msgctxt "rust"
+msgid "reduced working budget only: larger scans stop cleanly when it runs out."
+msgstr "apenas orçamento de trabalho reduzido: as análises maiores param de forma limpa quando se esgota."
+
+msgctxt "rust"
+msgid "Free space unavailable for this folder."
+msgstr "Espaço livre indisponível para esta pasta."
+
+msgctxt "rust"
+msgid "Could not choose the working folder."
+msgstr "Não foi possível escolher a pasta de trabalho."
+
+msgctxt "rust"
+msgid "{} free. Bunny and Size uses at most {} here: {}"
+msgstr "{} livres. O Bunny and Size usa no máximo {} aqui: {}"
+
+msgctxt "rust"
+msgid "enough for the full working budget."
+msgstr "suficiente para o orçamento de trabalho completo."
+
+msgctxt "rust"
+msgid "Choose the working folder"
+msgstr "Escolher a pasta de trabalho"
+
+msgctxt "rust"
+msgid "Default location: {}"
+msgstr "Localização predefinida: {}"
+
+msgctxt "rust"
+msgid "not enough for a scan or a save."
+msgstr "insuficiente para uma análise ou uma gravação."
+
+msgctxt "rust"
+msgid "Default location, beside the local history."
+msgstr "Localização predefinida, junto ao histórico local."
+
+msgctxt "ui"
+msgid "Working folder"
+msgstr "Pasta de trabalho"
+
+msgctxt "ui"
+msgid "Working folder…"
+msgstr "Pasta de trabalho…"
+
+msgctxt "ui"
+msgid "Hide"
+msgstr "Ocultar"
+
+msgctxt "ui"
+msgid "Choose another folder…"
+msgstr "Escolher outra pasta…"
+
+msgctxt "ui"
+msgid "A change applies to the next scan, save or search, without restarting. Operations already running keep their folder. Saved measures stay where they were written: earlier folders remain listed here, read-only."
+msgstr "Uma alteração aplica-se à próxima análise, gravação ou pesquisa, sem reiniciar. As operações já em curso mantêm a sua pasta. As medições guardadas ficam onde foram escritas: as pastas anteriores continuam listadas aqui, só de leitura."
+
+msgctxt "ui"
+msgid "Other folders"
+msgstr "Outras pastas"
+
+msgctxt "ui"
+msgid "Use"
+msgstr "Usar"
+
+msgctxt "ui"
+msgid "This measure is in an earlier working folder: read-only. Choose that folder again in Working folder… to delete or continue it."
+msgstr "Esta medição está numa pasta de trabalho anterior: só de leitura. Escolha de novo essa pasta em Pasta de trabalho… para a eliminar ou continuar."
+
+msgctxt "ui"
+msgid "Choose working folder…"
+msgstr "Escolher pasta de trabalho…"
+
+msgctxt "ui"
+msgid "Path length at least"
+msgstr "Comprimento do caminho no mínimo"
+
+msgctxt "ui"
+msgid "Long paths"
+msgstr "Caminhos longos"
+
+msgctxt "ui"
+msgid "All types"
+msgstr "Todos os tipos"
+
+msgctxt "ui"
+msgid "Files"
+msgstr "Ficheiros"
+
+msgctxt "ui"
+msgid "Links"
+msgstr "Ligações"
+
+msgctxt "ui"
+msgid "Other types"
+msgstr "Outros tipos"
+
+msgctxt "ui"
+msgid "Entry type"
+msgstr "Tipo de entrada"
+
+msgctxt "ui"
+msgid "Ages count back from the measurement date of the inventory, not from today."
+msgstr "As idades contam-se a partir da data de medição do inventário, não de hoje."
+
+msgctxt "ui"
+msgid "At least (days ago)"
+msgstr "Há pelo menos (dias)"
+
+msgctxt "ui"
+msgid "At most (days ago)"
+msgstr "Há no máximo (dias)"
+
+msgctxt "ui"
+msgid "Modification date"
+msgstr "Data de modificação"
+
+msgctxt "ui"
+msgid "Creation date"
+msgstr "Data de criação"
+
+msgctxt "ui"
+msgid "Access date"
+msgstr "Data de acesso"
+
+msgctxt "ui"
+msgid "Date the ages apply to"
+msgstr "Data a que se aplicam as idades"
+
+msgctxt "ui"
+msgid "Additional conditions"
+msgstr "Condições adicionais"
+
+msgctxt "ui"
+msgid "All of them"
+msgstr "Todas"
+
+msgctxt "ui"
+msgid "At least one"
+msgstr "Pelo menos uma"
+
+msgctxt "ui"
+msgid "How the additional conditions combine"
+msgstr "Combinação das condições adicionais"
+
+msgctxt "ui"
+msgid "Modified at least (days ago)"
+msgstr "Modificado há pelo menos (dias)"
+
+msgctxt "ui"
+msgid "Modified at most (days ago)"
+msgstr "Modificado há no máximo (dias)"
+
+msgctxt "ui"
+msgid "Created at least (days ago)"
+msgstr "Criado há pelo menos (dias)"
+
+msgctxt "ui"
+msgid "Created at most (days ago)"
+msgstr "Criado há no máximo (dias)"
+
+msgctxt "ui"
+msgid "Accessed at least (days ago)"
+msgstr "Acedido há pelo menos (dias)"
+
+msgctxt "ui"
+msgid "Accessed at most (days ago)"
+msgstr "Acedido há no máximo (dias)"
+
+msgctxt "ui"
+msgid "Condition"
+msgstr "Condição"
+
+msgctxt "ui"
+msgid "txt, jpg"
+msgstr "txt, jpg"
+
+msgctxt "ui"
+msgid "Days"
+msgstr "Dias"
+
+msgctxt "ui"
+msgid "Number"
+msgstr "Número"
+
+msgctxt "ui"
+msgid "Text"
+msgstr "Texto"
+
+msgctxt "ui"
+msgid "Condition value"
+msgstr "Valor da condição"
+
+msgctxt "ui"
+msgid "Except"
+msgstr "Exceto"
+
+msgctxt "ui"
+msgid "Keep the entries that do not meet this condition."
+msgstr "Manter as entradas que não cumprem esta condição."
+
+msgctxt "ui"
+msgid "Remove"
+msgstr "Remover"
+
+msgctxt "ui"
+msgid "Remove this condition"
+msgstr "Remover esta condição"
+
+msgctxt "ui"
+msgid "Add a condition joined by all or at least one, which Except can reverse."
+msgstr "Adicionar uma condição combinada com Todas ou Pelo menos uma, que Exceto pode inverter."
+
+msgctxt "ui"
+msgid "Add group"
+msgstr "Adicionar grupo"
+
+msgctxt "ui"
+msgid "Add a group of conditions with its own choice between all and at least one."
+msgstr "Adicionar um grupo de condições com a sua própria escolha entre Todas e Pelo menos uma."
+
+msgctxt "ui"
+msgid "How the conditions of this group combine"
+msgstr "Combinação das condições deste grupo"
+
+msgctxt "ui"
+msgid "Add to group"
+msgstr "Adicionar ao grupo"
+
+msgctxt "ui"
+msgid "Keep the entries that do not meet this group."
+msgstr "Manter as entradas que não cumprem este grupo."
+
+msgctxt "ui"
+msgid "Remove this group and its conditions"
+msgstr "Remover este grupo e as suas condições"
+
+msgctxt "ui"
+msgid "Ages from the measurement date"
+msgstr "Idades a partir da data de medição"
+
+msgctxt "ui"
+msgid "Search for paths at least as long as the proposed threshold."
+msgstr "Procurar caminhos pelo menos tão longos quanto o limite proposto."
+
+msgctxt "ui"
+msgid "Find long paths"
+msgstr "Procurar caminhos longos"
+
+msgctxt "rust"
+msgid "Invalid path length."
+msgstr "Comprimento de caminho inválido."
+
+msgctxt "rust"
+msgid "Invalid age."
+msgstr "Idade inválida."
+
+msgctxt "rust"
+msgid "Ages from {}"
+msgstr "Idades a partir de {}"
+
+msgctxt "rust"
+msgid "This folder cannot be expressed as a search pattern; the whole inventory is searched."
+msgstr "Esta pasta não pode ser expressa como padrão de pesquisa; todo o inventário é pesquisado."
+
+msgctxt "ui"
+msgid "Saved searches"
+msgstr "Pesquisas guardadas"
+
+msgctxt "ui"
+msgid "Apply"
+msgstr "Aplicar"
+
+msgctxt "ui"
+msgid "Fill the search with the saved search and run it."
+msgstr "Preenche a pesquisa com a pesquisa guardada e executa-a."
+
+msgctxt "ui"
+msgid "Confirm deletion"
+msgstr "Confirmar eliminação"
+
+msgctxt "ui"
+msgid "Delete"
+msgstr "Eliminar"
+
+msgctxt "ui"
+msgid "Name to save"
+msgstr "Nome a guardar"
+
+msgctxt "ui"
+msgid "Replace"
+msgstr "Substituir"
+
+msgctxt "ui"
+msgid "Save"
+msgstr "Guardar"
+
+msgctxt "rust"
+msgid "Saved searches could not be read; the file is left unchanged."
+msgstr "Não foi possível ler as pesquisas guardadas; o ficheiro fica inalterado."
+
+msgctxt "rust"
+msgid "Saved searches are unavailable: no profile folder."
+msgstr "Pesquisas guardadas indisponíveis: nenhuma pasta de perfil."
+
+msgctxt "rust"
+msgid "Nothing to save: the search has no criterion."
+msgstr "Nada a guardar: a pesquisa não tem nenhum critério."
+
+msgctxt "rust"
+msgid "Saved search replaced: {}."
+msgstr "Pesquisa guardada substituída: {}."
+
+msgctxt "rust"
+msgid "Search saved as {}."
+msgstr "Pesquisa guardada como {}."
+
+msgctxt "rust"
+msgid "A saved search is named {}: press Replace to overwrite it."
+msgstr "Já existe uma pesquisa guardada chamada {}: prima Substituir para a substituir."
+
+msgctxt "rust"
+msgid "Enter a name for the saved search."
+msgstr "Introduza um nome para a pesquisa guardada."
+
+msgctxt "rust"
+msgid "A name holds at most {} characters."
+msgstr "Um nome tem no máximo {} caracteres."
+
+msgctxt "rust"
+msgid "At most {} saved searches."
+msgstr "No máximo {} pesquisas guardadas."
+
+msgctxt "rust"
+msgid "The saved searches file would be too large."
+msgstr "O ficheiro das pesquisas guardadas ficaria demasiado grande."
+
+msgctxt "rust"
+msgid "The saved search could not be written."
+msgstr "Não foi possível escrever a pesquisa guardada."
+
+msgctxt "rust"
+msgid "Press Confirm deletion to delete {}."
+msgstr "Prima Confirmar eliminação para eliminar {}."
+
+msgctxt "rust"
+msgid "Saved search deleted: {}."
+msgstr "Pesquisa guardada eliminada: {}."
+
+msgctxt "ui"
+msgid "Confirm deletion of the leftovers"
+msgstr "Confirmar a eliminação dos resíduos"
+
+msgctxt "ui"
+msgid "Delete the leftovers…"
+msgstr "Eliminar os resíduos…"
+
+msgctxt "rust"
+msgid "at least {}"
+msgstr "pelo menos {}"
+
+msgctxt "rust"
+msgid "Another Bunny and Size window uses this working folder: leftovers of earlier sessions are not listed while it runs."
+msgstr "Outra janela do Bunny and Size usa esta pasta de trabalho: os resíduos de sessões anteriores não são listados enquanto estiver em execução."
+
+msgctxt "rust"
+msgid "No leftovers from earlier sessions."
+msgstr "Nenhum resíduo de sessões anteriores."
+
+msgctxt "rust"
+msgid "Leftovers from earlier sessions: {} in temporary folders: {}. A forced stop left them; they are never reused."
+msgstr "Resíduos de sessões anteriores: {} em pastas temporárias: {}. Uma paragem forçada deixou-os; nunca são reutilizados."
+
+msgctxt "rust"
+msgid "The working folder holds leftovers from earlier sessions: {}. Nothing is deleted without your confirmation."
+msgstr "A pasta de trabalho contém resíduos de sessões anteriores: {}. Nada é eliminado sem a sua confirmação."
+
+msgctxt "rust"
+msgid "Leftovers of earlier sessions could not be listed: {}"
+msgstr "Não foi possível listar os resíduos de sessões anteriores: {}"
+
+msgctxt "rust"
+msgid "Leftovers of earlier sessions could not be listed."
+msgstr "Não foi possível listar os resíduos de sessões anteriores."
+
+msgctxt "rust"
+msgid "Leftovers deleted, folders: {}; space freed: {}. Kept because they changed or could not be removed: {}."
+msgstr "Resíduos eliminados, pastas: {}; espaço libertado: {}. Mantidos por terem mudado ou não poderem ser removidos: {}."
+
+msgctxt "rust"
+msgid "The leftovers were not deleted: {}"
+msgstr "Os resíduos não foram eliminados: {}"
+
+msgctxt "ui"
+msgid "Owner (UID or SID)"
+msgstr "Proprietário (UID ou SID)"
+
+msgctxt "rust"
+msgid "Invalid owner: type a UID, or a SID such as S-1-5-21-…."
+msgstr "Proprietário inválido: introduza um UID ou um SID como S-1-5-21-…."
+
+msgctxt "rust"
+msgid " · Owner unknown (not collected or unreadable): {}"
+msgstr " · Proprietário desconhecido (não recolhido ou ilegível): {}"
+
+msgctxt "rust"
+msgid "Images"
+msgstr "Imagens"
+
+msgctxt "rust"
+msgid "Videos"
+msgstr "Vídeos"
+
+msgctxt "rust"
+msgid "Audio"
+msgstr "Áudio"
+
+msgctxt "rust"
+msgid "Documents"
+msgstr "Documentos"
+
+msgctxt "rust"
+msgid "Archives and disk images"
+msgstr "Arquivos compactados e imagens de disco"
+
+msgctxt "rust"
+msgid "Source code and web"
+msgstr "Código-fonte e web"
+
+msgctxt "rust"
+msgid "Applications and libraries"
+msgstr "Aplicativos e bibliotecas"
+
+msgctxt "rust"
+msgid "Data, databases and logs"
+msgstr "Dados, bancos de dados e logs"
+
+msgctxt "rust"
+msgid "Other types"
+msgstr "Outros tipos"
+
+msgctxt "rust"
+msgid "Less than 1 month"
+msgstr "Menos de 1 mês"
+
+msgctxt "rust"
+msgid "1 to 3 months"
+msgstr "1 a 3 meses"
+
+msgctxt "rust"
+msgid "3 to 6 months"
+msgstr "3 a 6 meses"
+
+msgctxt "rust"
+msgid "6 to 12 months"
+msgstr "6 a 12 meses"
+
+msgctxt "rust"
+msgid "1 to 2 years"
+msgstr "1 a 2 anos"
+
+msgctxt "rust"
+msgid "2 to 5 years"
+msgstr "2 a 5 anos"
+
+msgctxt "rust"
+msgid "5 years or more"
+msgstr "5 anos ou mais"
+
+msgctxt "rust"
+msgid "Dated after the scan"
+msgstr "Datado após a análise"
+
+msgctxt "rust"
+msgid "Unknown date"
+msgstr "Data desconhecida"
+
+msgctxt "rust"
+msgid "Owner not collected"
+msgstr "Proprietário não coletado"
+
+msgctxt "rust"
+msgid "Owner not supported"
+msgstr "Proprietário não suportado"
+
+msgctxt "rust"
+msgid "Owner: access denied"
+msgstr "Proprietário: acesso negado"
+
+msgctxt "rust"
+msgid "Unknown owner"
+msgstr "Proprietário desconhecido"
+
+msgctxt "rust"
+msgid "Other owners"
+msgstr "Outros proprietários"
+
+msgctxt "rust"
+msgid "The distribution is calculated when the scan finishes."
+msgstr "A distribuição é calculada ao final da análise."
+
+msgctxt "rust"
+msgid "The distribution could not be calculated."
+msgstr "Não foi possível calcular a distribuição."
+
+msgctxt "rust"
+msgid "{} files · {} known"
+msgstr "{} arquivos · {} conhecidos"
+
+msgctxt "rust"
+msgid "{} files of unknown size are counted but not included in the percentages."
+msgstr "{} arquivos de tamanho desconhecido são contados, mas não entram nas porcentagens."
+
+msgctxt "rust"
+msgid "Age of the last modification, counted from the scan date; months are 30 days, years 365 days."
+msgstr "Idade da última modificação, contada a partir da data da análise; um mês vale 30 dias, um ano 365 dias."
+
+msgctxt "rust"
+msgid "Owners were not collected. Enable \"Collect owners\" before the next scan."
+msgstr "Os proprietários não foram coletados. Ative “Coletar proprietários” antes da próxima análise."
+
+msgctxt "ui"
+msgid "Distribution"
+msgstr "Distribuição"
+
+msgctxt "ui"
+msgid "Distribution of the current folder by type, extension, age or owner"
+msgstr "Distribuição da pasta atual por tipo, extensão, idade ou proprietário"
+
+msgctxt "ui"
+msgid "DISTRIBUTION · "
+msgstr "DISTRIBUIÇÃO · "
+
+msgctxt "ui"
+msgid "By type"
+msgstr "Por tipo"
+
+msgctxt "ui"
+msgid "By extension"
+msgstr "Por extensão"
+
+msgctxt "ui"
+msgid "By age"
+msgstr "Por idade"
+
+msgctxt "ui"
+msgid "By owner"
+msgstr "Por proprietário"
+
+msgctxt "ui"
+msgid "Distribution criterion"
+msgstr "Critério de distribuição"
+
+msgctxt "ui"
+msgid "Pie chart of the known sizes"
+msgstr "Gráfico de pizza dos tamanhos conhecidos"
+
+msgctxt "ui"
+msgid "Share"
+msgstr "Parte"
+
+msgctxt "rust"
+msgid "The results changed. Export again."
+msgstr "Os resultados mudaram. Exporte novamente."
+
+msgctxt "rust"
+msgid "No results to export."
+msgstr "Nenhum resultado para exportar."
+
+msgctxt "rust"
+msgid "Export the results"
+msgstr "Exportar os resultados"
+
+msgctxt "rust"
+msgid "CSV (spreadsheet)"
+msgstr "CSV (planilha)"
+
+msgctxt "rust"
+msgid "JSON Lines"
+msgstr "JSON Lines"
+
+msgctxt "rust"
+msgid "Export in progress…"
+msgstr "Exportação em andamento…"
+
+msgctxt "rust"
+msgid "{} results exported to {}"
+msgstr "{} resultados exportados para {}"
+
+msgctxt "rust"
+msgid "Export failed: {}"
+msgstr "Falha na exportação: {}"
+
+msgctxt "rust"
+msgid "Export the chart"
+msgstr "Exportar o gráfico"
+
+msgctxt "rust"
+msgid "SVG image"
+msgstr "Imagem SVG"
+
+msgctxt "rust"
+msgid "Image saved: {}"
+msgstr "Imagem salva: {}"
+
+msgctxt "ui"
+msgid "Export…"
+msgstr "Exportar…"
+
+msgctxt "ui"
+msgid "Export image…"
+msgstr "Exportar imagem…"
+
+msgctxt "ui"
+msgid "Export the Treemap as an SVG image"
+msgstr "Exportar o Treemap como imagem SVG"
+
+msgctxt "ui"
+msgid "Export the distribution as an SVG image"
+msgstr "Exportar a distribuição como imagem SVG"
+
+msgctxt "rust"
+msgid "Empty temporary folders left by earlier sessions: {}. They take no space and are never reused."
+msgstr "Pastas temporárias vazias deixadas por sessões anteriores: {}. Não ocupam espaço e nunca são reutilizadas."
+
+msgctxt "ui"
+msgid "Export HTML…"
+msgstr "Exportar para HTML…"
+
+msgctxt "ui"
+msgid "Minimum allocated bytes"
+msgstr "Bytes alocados mínimos"
+
+msgctxt "ui"
+msgid "Maximum allocated bytes"
+msgstr "Bytes alocados máximos"
+
+msgctxt "ui"
+msgid "H, S, -R"
+msgstr "H, S, -R"
+
+msgctxt "ui"
+msgid "UID or S-1-…"
+msgstr "UID ou S-1-…"
+
+msgctxt "ui"
+msgid "Letters R read-only, H hidden, S system, A archive, T temporary, P sparse, L reparse point, C compressed, O offline, E encrypted. A minus sign excludes the attribute."
+msgstr "Letras R somente leitura, H oculto, S sistema, A arquivo, T temporário, P esparso, L ponto de nova análise, C compactado, O offline, E criptografado. Um sinal de menos exclui o atributo."
+
+msgctxt "rust"
+msgid "Invalid attributes: type letters among R, H, S, A, T, P, L, C, O, E, each once, with a minus sign to exclude one, such as H, -S."
+msgstr "Atributos inválidos: digite letras entre R, H, S, A, T, P, L, C, O, E, uma vez cada, com um sinal de menos para excluir, por exemplo H, -S."
+
+msgctxt "rust"
+msgid " · Windows attributes not recorded: {}"
+msgstr " · Atributos do Windows não registrados: {}"
+
+msgctxt "rust"
+msgid "Summary"
+msgstr "Resumo"
+
+msgctxt "rust"
+msgid "Section"
+msgstr "Seção"
+
+msgctxt "rust"
+msgid "Records"
+msgstr "Registros"
+
+msgctxt "rust"
+msgid "Yes"
+msgstr "Sim"
+
+msgctxt "rust"
+msgid "No"
+msgstr "Não"
+
+msgctxt "rust"
+msgid "Results"
+msgstr "Resultados"
+
+msgctxt "rust"
+msgid "Export"
+msgstr "Exportação"
+
+msgctxt "rust"
+msgid "Truncated cells"
+msgstr "Células truncadas"
+
+msgctxt "rust"
+msgid "Excel workbook"
+msgstr "Pasta de trabalho do Excel"
+
+msgctxt "ui"
+msgid "Export Excel…"
+msgstr "Exportar para Excel…"
+
+msgctxt "ui"
+msgid "Export all results to a CSV, JSON Lines or Excel file"
+msgstr "Exportar todos os resultados para um arquivo CSV, JSON Lines ou Excel"
+
+msgctxt "rust"
+msgid "This path is incomplete. Click Browse or enter the full path of a folder."
+msgstr "Este caminho está incompleto. Clica em Procurar ou introduz o caminho completo de uma pasta."
+
+msgctxt "rust"
+msgid "Cancelled before any duplicate group was confirmed."
+msgstr "Cancelado antes de ser confirmado qualquer grupo de duplicados."
+
+msgctxt "rust"
+msgid "Cancelled. Groups found before stopping: {}."
+msgstr "Cancelado. Grupos encontrados antes da paragem: {}."
+
+msgctxt "rust"
+msgid "Folder not searched, it could not be opened: {}. Reason: {}"
+msgstr "Pasta não analisada, não foi possível abri-la: {}. Motivo: {}"
+
+msgctxt "rust"
+msgid "Folder not completely searched, it could not be read: {}. Reason: {}"
+msgstr "Pasta analisada apenas em parte, não foi possível lê-la: {}. Motivo: {}"
+
+msgctxt "rust"
+msgid "Folder not searched, it could not be checked: {}. Reason: {}"
+msgstr "Pasta não analisada, não foi possível verificá-la: {}. Motivo: {}"
+
+msgctxt "rust"
+msgid "Item skipped, its details could not be read: {}. Reason: {}"
+msgstr "Elemento ignorado, não foi possível ler os seus dados: {}. Motivo: {}"
+
+msgctxt "rust"
+msgid "Other errors counted but not detailed: {}."
+msgstr "Outros erros contados mas não detalhados: {}."
+
+msgctxt "rust"
+msgid "Access refused: the account running Bunny and Size may not open these folders, for example system folders reserved to administrators. Their contents are not searched, so coverage is incomplete."
+msgstr "Acesso recusado: a conta que executa o Bunny and Size não pode abrir estas pastas, por exemplo pastas de sistema reservadas aos administradores. O seu conteúdo não é analisado, pelo que a cobertura é incompleta."
+
+msgctxt "ui"
+msgid "Simplified view: this inventory is kept in memory only. Distribution, duplicates and saved measures are not available."
+msgstr "Vista simplificada: este inventário é mantido apenas em memória. A distribuição, os duplicados e as medições guardadas não estão disponíveis."
+
+msgctxt "ui"
+msgid "Scan again"
+msgstr "Analisar novamente"
+
+msgctxt "ui"
+msgid "Scan {} again from the beginning"
+msgstr "Analisar novamente {} desde o início"
+
+msgctxt "ui"
+msgid "Show the folders not read"
+msgstr "Ver as pastas não lidas"
+
+msgctxt "ui"
+msgid "Hide the folders not read"
+msgstr "Ocultar as pastas não lidas"
+
+msgctxt "ui"
+msgid "Folders not read"
+msgstr "Pastas não lidas"
+
+msgctxt "ui"
+msgid "These folders are reserved for the system or for other accounts. To read them, run Bunny and Size as an administrator, then scan again."
+msgstr "Estas pastas estão reservadas ao sistema ou a outras contas. Para as ler, execute o Bunny and Size como administrador e analise novamente."
+
+msgctxt "ui"
+msgid "Folder share ↓"
+msgstr "Parte da pasta ↓"
+
+msgctxt "ui"
+msgid "Folder share ↑"
+msgstr "Parte da pasta ↑"
+
+msgctxt "ui"
+msgid "Recursive files ↓"
+msgstr "Ficheiros recursivos ↓"
+
+msgctxt "ui"
+msgid "Recursive files ↑"
+msgstr "Ficheiros recursivos ↑"
+
+msgctxt "ui"
+msgid "Recursive folders ↓"
+msgstr "Pastas recursivas ↓"
+
+msgctxt "ui"
+msgid "Recursive folders ↑"
+msgstr "Pastas recursivas ↑"
+
+msgctxt "ui"
+msgid "Type ↑"
+msgstr "Tipo ↑"
+
+msgctxt "ui"
+msgid "Type ↓"
+msgstr "Tipo ↓"
+
+msgctxt "ui"
+msgid "Full path ↑"
+msgstr "Caminho completo ↑"
+
+msgctxt "ui"
+msgid "Full path ↓"
+msgstr "Caminho completo ↓"
+
+msgctxt "rust"
+msgid "Read error or folder changed during the scan"
+msgstr "Erro de leitura ou pasta alterada durante a análise"
+
+msgctxt "rust"
+msgid "Scan cancelled before this folder was read"
+msgstr "Análise cancelada antes de esta pasta ser lida"
+
+msgctxt "rust"
+msgid "Reason not recorded in this measure"
+msgstr "Motivo não registado nesta medição"
+
+msgctxt "rust"
+msgid "scan cancelled before the end"
+msgstr "análise cancelada antes do fim"
+
+msgctxt "rust"
+msgid "some items could not be read"
+msgstr "alguns elementos não puderam ser lidos"
+
+msgctxt "rust"
+msgid "Partial: {}"
+msgstr "Parcial: {}"
+
+msgctxt "rust"
+msgid "Partial: some folders or files could not be read."
+msgstr "Parcial: algumas pastas ou ficheiros não puderam ser lidos."
+
+msgctxt "rust"
+msgid "Partial: scan cancelled; this folder was read completely."
+msgstr "Parcial: análise cancelada; esta pasta foi lida por completo."
+
+msgctxt "rust"
+msgid "Partial: this folder was read completely; the items not read are elsewhere in the scan."
+msgstr "Parcial: esta pasta foi lida por completo; os elementos não lidos estão noutro ponto da análise."
+
+msgctxt "rust"
+msgid "{n} folder not read (access denied)"
+msgid_plural "{n} folders not read (access denied)"
+msgstr[0] "{n} pasta não lida (acesso negado)"
+msgstr[1] "{n} pastas não lidas (acesso negado)"
+
+msgctxt "rust"
+msgid "{n} folder not read"
+msgid_plural "{n} folders not read"
+msgstr[0] "{n} pasta não lida"
+msgstr[1] "{n} pastas não lidas"
+
+msgctxt "rust"
+msgid "scan cancelled, {n} folder not scanned"
+msgid_plural "scan cancelled, {n} folders not scanned"
+msgstr[0] "análise cancelada, {n} pasta não percorrida"
+msgstr[1] "análise cancelada, {n} pastas não percorridas"
+
+msgctxt "rust"
+msgid "{n} item of unknown size"
+msgid_plural "{n} items of unknown size"
+msgstr[0] "{n} elemento de tamanho desconhecido"
+msgstr[1] "{n} elementos de tamanho desconhecido"
+
+msgctxt "rust"
+msgid "and {n} other folder not read"
+msgid_plural "and {n} other folders not read"
+msgstr[0] "e mais {n} pasta não lida"
+msgstr[1] "e mais {n} pastas não lidas"
+
+msgctxt "rust"
+msgid "Any owner"
+msgstr "Todos os proprietários"
+
+msgctxt "ui"
+msgid "Any owner"
+msgstr "Todos os proprietários"
+
+msgctxt "rust"
+msgid "Invalid date range: the first date is after the second."
+msgstr "Intervalo de datas inválido: a primeira data é posterior à segunda."
+
+msgctxt "rust"
+msgid "Invalid date: choose it in the calendar, or type it as 2026-03-31."
+msgstr "Data inválida: escolha-a no calendário ou escreva-a como 2026-03-31."
+
+msgctxt "rust"
+msgid "Invalid size: type a number, such as 10 or 1.5."
+msgstr "Tamanho inválido: escreva um número, por exemplo 10 ou 1,5."
+
+msgctxt "rust"
+msgid "No owner is recorded in this inventory."
+msgstr "Nenhum proprietário está registado neste inventário."
+
+msgctxt "rust"
+msgid "Not evaluable (value unknown):"
+msgstr "Não avaliáveis (valor desconhecido):"
+
+msgctxt "rust"
+msgid "Only the first {} owners are listed."
+msgstr "Apenas os {} primeiros proprietários são apresentados."
+
+msgctxt "rust"
+msgid "date"
+msgstr "data"
+
+msgctxt "rust"
+msgid "path too long"
+msgstr "caminho demasiado longo"
+
+msgctxt "rust"
+msgid "size"
+msgstr "tamanho"
+
+msgctxt "rust"
+msgid "text not readable"
+msgstr "texto ilegível"
+
+msgctxt "rust"
+msgid "type"
+msgstr "tipo"
+
+msgctxt "rust"
+msgid "{} results among {} entries examined"
+msgstr "{} resultados entre {} elementos examinados"
+
+msgctxt "ui"
+msgid "Advanced condition…"
+msgstr "Condição avançada…"
+
+msgctxt "ui"
+msgid "Age in days…"
+msgstr "Idade em dias…"
+
+msgctxt "ui"
+msgid "Allocated on disk"
+msgstr "Ocupado em disco"
+
+msgctxt "ui"
+msgid "Allocated"
+msgstr "Alocado"
+
+msgctxt "ui"
+msgid "Any date"
+msgstr "Qualquer data"
+
+msgctxt "ui"
+msgid "April"
+msgstr "Abril"
+
+msgctxt "ui"
+msgid "Archive"
+msgstr "Arquivo"
+
+msgctxt "ui"
+msgid "Attributes"
+msgstr "Atributos"
+
+msgctxt "ui"
+msgid "August"
+msgstr "Agosto"
+
+msgctxt "ui"
+msgid "Between two dates"
+msgstr "Entre duas datas"
+
+msgctxt "ui"
+msgid "Choose in a calendar"
+msgstr "Escolher num calendário"
+
+msgctxt "ui"
+msgid "Clear criteria"
+msgstr "Limpar os critérios"
+
+msgctxt "ui"
+msgid "Compares the content of the files found to show identical copies. The files are read; nothing is deleted. Large files only is the fastest; Exhaustive search also compares small files."
+msgstr "Compara o conteúdo dos ficheiros encontrados para mostrar as cópias idênticas. Os ficheiros são lidos; nada é eliminado. «Apenas ficheiros grandes» é o mais rápido; «Pesquisa exaustiva» compara também os ficheiros pequenos."
+
+msgctxt "ui"
+msgid "Compressed"
+msgstr "Comprimido"
+
+msgctxt "ui"
+msgid "Date the period applies to"
+msgstr "Data à qual se aplica o período"
+
+msgctxt "ui"
+msgid "December"
+msgstr "Dezembro"
+
+msgctxt "ui"
+msgid "Duplicates among the results"
+msgstr "Duplicados entre os resultados"
+
+msgctxt "ui"
+msgid "Duplicates among the results…"
+msgstr "Duplicados entre os resultados…"
+
+msgctxt "ui"
+msgid "Either"
+msgstr "Indiferente"
+
+msgctxt "ui"
+msgid "Empty every criterion, advanced conditions included."
+msgstr "Esvazia todos os critérios, incluindo as condições avançadas."
+
+msgctxt "ui"
+msgid "Encrypted"
+msgstr "Encriptado"
+
+msgctxt "ui"
+msgid "Excluded"
+msgstr "Excluído"
+
+msgctxt "ui"
+msgid "Extensions (txt, jpg)"
+msgstr "Extensões (txt, jpg)"
+
+msgctxt "ui"
+msgid "February"
+msgstr "Fevereiro"
+
+msgctxt "ui"
+msgid "Find files and folders of the inventory by name, size, date, owner or attributes. Click a column heading to sort the results."
+msgstr "Procure ficheiros e pastas do inventário por nome, tamanho, data, proprietário ou atributos. Clique no cabeçalho de uma coluna para ordenar os resultados."
+
+msgctxt "ui"
+msgid "Fold the criteria to give the results more room."
+msgstr "Recolhe os critérios para deixar mais espaço aos resultados."
+
+msgctxt "ui"
+msgid "Folder"
+msgstr "Pasta"
+
+msgctxt "ui"
+msgid "Fr"
+msgstr "sex"
+
+msgctxt "ui"
+msgid "From"
+msgstr "De"
+
+msgctxt "ui"
+msgid "Hidden"
+msgstr "Oculto"
+
+msgctxt "ui"
+msgid "Hide criteria"
+msgstr "Ocultar os critérios"
+
+msgctxt "ui"
+msgid "In the last 12 months"
+msgstr "Nos últimos 12 meses"
+
+msgctxt "ui"
+msgid "In the last 30 days"
+msgstr "Nos últimos 30 dias"
+
+msgctxt "ui"
+msgid "In the last 7 days"
+msgstr "Nos últimos 7 dias"
+
+msgctxt "ui"
+msgid "January"
+msgstr "Janeiro"
+
+msgctxt "ui"
+msgid "July"
+msgstr "Julho"
+
+msgctxt "ui"
+msgid "June"
+msgstr "Junho"
+
+msgctxt "ui"
+msgid "March"
+msgstr "Março"
+
+msgctxt "ui"
+msgid "May"
+msgstr "Maio"
+
+msgctxt "ui"
+msgid "Mo"
+msgstr "seg"
+
+msgctxt "ui"
+msgid "More than 3 years ago"
+msgstr "Há mais de 3 anos"
+
+msgctxt "ui"
+msgid "More than 30 days ago"
+msgstr "Há mais de 30 dias"
+
+msgctxt "ui"
+msgid "More than a year ago"
+msgstr "Há mais de um ano"
+
+msgctxt "ui"
+msgid "Name and place"
+msgstr "Nome e localização"
+
+msgctxt "ui"
+msgid "Next month"
+msgstr "Mês seguinte"
+
+msgctxt "ui"
+msgid "November"
+msgstr "Novembro"
+
+msgctxt "ui"
+msgid "October"
+msgstr "Outubro"
+
+msgctxt "ui"
+msgid "Owner and attributes"
+msgstr "Proprietário e atributos"
+
+msgctxt "ui"
+msgid "Period"
+msgstr "Período"
+
+msgctxt "ui"
+msgid "Previous month"
+msgstr "Mês anterior"
+
+msgctxt "ui"
+msgid "Read-only"
+msgstr "Só de leitura"
+
+msgctxt "ui"
+msgid "Relative path pattern (photos/**/*.jpg)"
+msgstr "Padrão de caminho relativo (photos/**/*.jpg)"
+
+msgctxt "ui"
+msgid "Required"
+msgstr "Obrigatório"
+
+msgctxt "ui"
+msgid "Results"
+msgstr "Resultados"
+
+msgctxt "ui"
+msgid "Sa"
+msgstr "sáb"
+
+msgctxt "ui"
+msgid "September"
+msgstr "Setembro"
+
+msgctxt "ui"
+msgid "Show criteria"
+msgstr "Mostrar os critérios"
+
+msgctxt "ui"
+msgid "Su"
+msgstr "dom"
+
+msgctxt "ui"
+msgid "Th"
+msgstr "qui"
+
+msgctxt "ui"
+msgid "Tu"
+msgstr "ter"
+
+msgctxt "ui"
+msgid "Type"
+msgstr "Tipo"
+
+msgctxt "ui"
+msgid "Unit"
+msgstr "Unidade"
+
+msgctxt "ui"
+msgid "We"
+msgstr "qua"
+
+msgctxt "ui"
+msgid "Whole days, local time"
+msgstr "Dias inteiros, hora local"
+
+msgctxt "ui"
+msgid "Windows attribute"
+msgstr "Atributo do Windows"
+
+msgctxt "ui"
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-DD"
+
+msgctxt "ui"
+msgid "at least"
+msgstr "pelo menos"
+
+msgctxt "ui"
+msgid "at most"
+msgstr "no máximo"
+
+msgctxt "ui"
+msgid "bytes"
+msgstr "bytes"
+
+msgctxt "ui"
+msgid "to"
+msgstr "a"

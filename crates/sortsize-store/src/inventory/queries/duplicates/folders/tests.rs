@@ -1,8 +1,8 @@
+use super::super::CONTENT_TESTS as SERIAL;
 use super::*;
 use crate::scheduler::{Session, State};
 use sortsize_core::acquisition::Policy;
 use std::fs;
-static SERIAL: Mutex<()> = Mutex::new(());
 const DISK: u64 = 32 * 1024 * 1024;
 fn acquire(root: &Path, scratch: &Path, id: u128) -> Session {
     let context = AcquisitionContext {

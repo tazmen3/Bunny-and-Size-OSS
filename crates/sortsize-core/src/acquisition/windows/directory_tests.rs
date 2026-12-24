@@ -230,6 +230,15 @@ fn retained_consultation_cursor_never_reads_a_workspace_substitution() {
 
 #[test]
 fn consultation_callback_cannot_insert_an_ancestor_junction_to_the_same_directory() {
+    reject_callback_junction(ScanObservation::DirectoryListing);
+}
+
+#[test]
+fn mft_callback_cannot_insert_an_ancestor_junction_to_the_same_directory() {
+    reject_callback_junction(ScanObservation::NtfsMft);
+}
+
+fn reject_callback_junction(mode: ScanObservation) {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
     if !is_ntfs(root) {
@@ -242,7 +251,7 @@ fn consultation_callback_cannot_insert_an_ancestor_junction_to_the_same_director
     fs::write(leaf.join("entry"), b"same directory identity").unwrap();
     let mut guard = Guard::open(root, Policy::default())
         .unwrap()
-        .with_scan_observation(ScanObservation::DirectoryListing);
+        .with_scan_observation(mode);
     guard.ntfs_directory = true;
     let before = guard.inspect(&leaf).unwrap();
     let result = guard.scan_directory_with(&leaf, |observed| {
@@ -270,6 +279,15 @@ fn consultation_callback_cannot_insert_an_ancestor_junction_to_the_same_director
 
 #[test]
 fn consultation_callback_can_cancel_before_listing_and_sees_non_directory_replacements() {
+    cancel_before_listing(ScanObservation::DirectoryListing);
+}
+
+#[test]
+fn mft_callback_can_cancel_before_volume_access() {
+    cancel_before_listing(ScanObservation::NtfsMft);
+}
+
+fn cancel_before_listing(mode: ScanObservation) {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
     if !is_ntfs(root) {
@@ -279,7 +297,7 @@ fn consultation_callback_can_cancel_before_listing_and_sees_non_directory_replac
     fs::create_dir(&child).unwrap();
     let mut guard = Guard::open(root, Policy::default())
         .unwrap()
-        .with_scan_observation(ScanObservation::DirectoryListing);
+        .with_scan_observation(mode);
     guard.ntfs_directory = true;
     let profile = profile::Profile::start(true);
     let cancelled = guard.scan_directory_with(&child, |_| Err(io::ErrorKind::Interrupted.into()));
@@ -367,4 +385,79 @@ fn consultation_callback_cannot_replace_the_target_with_the_workspace() {
     fs::rename(root.join("old"), &child).unwrap();
     assert!(result.is_err());
     guard.validate_internal_state().unwrap();
+}
+
+#[test]
+fn listed_metadata_distinguishes_native_ntfs_compression_from_sparse() {
+    use std::io::Write;
+    use windows_sys::Win32::System::{
+        IO::DeviceIoControl,
+        Ioctl::{FSCTL_SET_COMPRESSION, FSCTL_SET_SPARSE},
+    };
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    if !is_ntfs(root) {
+        return;
+    }
+    for (name, code) in [
+        ("compressed", FSCTL_SET_COMPRESSION),
+        ("sparse", FSCTL_SET_SPARSE),
+    ] {
+        let mut file = fs::OpenOptions::new()
+            .create_new(true)
+            .read(true)
+            .write(true)
+            .open(root.join(name))
+            .unwrap();
+        let mode = COMPRESSION_FORMAT_LZNT1;
+        let (input, length) = if code == FSCTL_SET_COMPRESSION {
+            ((&mode as *const u16).cast(), 2)
+        } else {
+            (null(), 0)
+        };
+        let mut returned = 0;
+        // SAFETY: this test owns a newly created file and the indicated input
+        // buffer. Both commands use synchronous I/O and have no output buffer.
+        let ok = unsafe {
+            DeviceIoControl(
+                file.as_raw_handle(),
+                code,
+                input,
+                length,
+                null_mut(),
+                0,
+                &mut returned,
+                null_mut(),
+            )
+        };
+        assert_ne!(ok, 0, "test fixture: {}", io::Error::last_os_error());
+        if code == FSCTL_SET_COMPRESSION {
+            file.write_all(&vec![42u8; 1024 * 1024]).unwrap();
+        } else {
+            file.set_len(1024 * 1024).unwrap();
+        }
+        file.sync_all().unwrap();
+    }
+    let mut guard = Guard::open(root, Policy::default()).unwrap();
+    guard.ntfs_directory = true;
+    let guard = guard.with_scan_observation(ScanObservation::DirectoryListing);
+    let mut list = guard.scan_directory(root).unwrap();
+    let rows = list.by_ref().collect::<io::Result<Vec<_>>>().unwrap();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        let stamp = list.observe(&guard, &row, true, false).unwrap();
+        let properties = stamp.properties.windows.unwrap();
+        assert!(stamp.created.is_some());
+        if row.file_name() == "compressed" {
+            assert_ne!(properties.attributes & FILE_ATTRIBUTE_COMPRESSED, 0);
+            assert!(
+                properties
+                    .compressed_bytes
+                    .is_some_and(|bytes| bytes < stamp.length)
+            );
+        } else {
+            assert_ne!(properties.attributes & FILE_ATTRIBUTE_SPARSE_FILE, 0);
+            assert!(properties.compressed_bytes.is_none());
+        }
+    }
 }

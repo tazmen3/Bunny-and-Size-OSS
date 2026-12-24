@@ -10,6 +10,8 @@ description = "Moteur d'analyse en lecture seule de SortSize"
 [dependencies]
 serde.workspace = true
 globset.workspace = true
+# Already used by globset. Linear-time bounded automata for inventory view filters.
+regex-automata = { version = "=0.4.18", default-features = false, features = ["meta", "syntax", "unicode", "nfa-pikevm"] }
 serde_json.workspace = true
 tempfile.workspace = true
 sha2 = "=0.10.9"
@@ -19,11 +21,24 @@ sha2 = "=0.10.9"
 owner-profiling = ["owner-heap-profile"]
 owner-heap-profile = []
 
+[target.'cfg(any(target_os = "linux", windows))'.dependencies]
+base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
+getrandom = "=0.4.3"
+# Already used by Slint; MIT OR Apache-2.0. Namespace-aware DAV multistatus parsing.
+roxmltree = { version = "=0.21.1", default-features = false, features = ["std"] }
+# Same certificate parser as ureq/rustls; validate explicit WebDAV trust anchors at import.
+rustls-webpki = { version = "=0.103.17", default-features = false }
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_System_IO", "Win32_Globalization", "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_NetworkManagement_NetManagement", "Win32_NetworkManagement_WNet"] }
+# MIT, Rust 1.89. Streaming central-directory reader for local OOXML properties.
+zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Microsoft windows-rs (MIT OR Apache-2.0), version already used by the desktop UI.
+windows = { version = "=0.62.2", features = ["Win32_Devices_PortableDevices", "Win32_System_Com"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Ioctl", "Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_SystemServices", "Win32_System_IO", "Win32_Globalization", "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_NetworkManagement_NetManagement", "Win32_NetworkManagement_WNet", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tempfile.workspace = true

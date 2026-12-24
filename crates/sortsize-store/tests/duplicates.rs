@@ -15,6 +15,12 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
+/// The content verifier is global to the process: these tests run one at a
+/// time, a failed one releasing the lock like a passing one (R11).
+static VERIFIER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    VERIFIER.lock().unwrap_or_else(|e| e.into_inner())
+}
 fn acquire(root: &Path, db: &Path) -> Session {
     let c = AcquisitionContext {
         inventory: InventoryId(92),
@@ -42,6 +48,7 @@ fn acquire(root: &Path, db: &Path) -> Session {
 }
 #[test]
 fn disk_groups_verify_content_aliases_budget_mutation_and_offline_preparation() {
+    let _serial = serial();
     let t = tempfile::tempdir().unwrap();
     let root = t.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -129,6 +136,7 @@ fn disk_groups_verify_content_aliases_budget_mutation_and_offline_preparation() 
 }
 #[test]
 fn large_native_empty_bucket_pages_every_member_without_a_ram_group() {
+    let _serial = serial();
     let t = tempfile::tempdir().unwrap();
     let root = t.path().join("source");
     fs::create_dir(&root).unwrap();
@@ -181,6 +189,7 @@ fn large_native_empty_bucket_pages_every_member_without_a_ram_group() {
 
 #[test]
 fn inventory_duplicate_profiles_apply_binary_boundaries_without_changing_the_query() {
+    let _serial = serial();
     use DuplicateFileProfile::{Exhaustive, General, LargeFiles, Optimized};
     const DISK: u64 = 32 * 1024 * 1024;
     let t = tempfile::tempdir().unwrap();
@@ -237,6 +246,7 @@ fn inventory_duplicate_profiles_apply_binary_boundaries_without_changing_the_que
 
 #[test]
 fn profiled_groups_rank_independent_logical_gain_and_page_both_ways() {
+    let _serial = serial();
     const DISK: u64 = 32 * 1024 * 1024;
     let t = tempfile::tempdir().unwrap();
     let root = t.path().join("source");

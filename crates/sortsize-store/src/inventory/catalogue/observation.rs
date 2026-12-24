@@ -416,6 +416,7 @@ mod tests {
             metadata_known: true,
         };
         let properties = NodeProperties {
+            windows: None,
             allocated: MetadataValue::Unknown,
             accessed: if variant == 2 {
                 MetadataValue::NotCollected

@@ -29,6 +29,22 @@ fn setup() -> (tempfile::TempDir, Store) {
     s.enable_evidence().unwrap();
     (t, s)
 }
+#[test]
+fn report_scratch_grows_on_demand_and_refuses_extents_above_the_ceiling() {
+    const MIB: u64 = 1024 * 1024;
+    let (temp, store) = setup();
+    let space = Workspace::derived_growing(&store, temp.path(), 8 * MIB).unwrap();
+    assert_eq!(space.prepaid_bytes(), MIB / 4);
+    let mut file = space.file().unwrap();
+    file.grow(2 * MIB).unwrap();
+    file.write(&vec![0; 2 * MIB as usize]).unwrap();
+    assert!((2 * MIB..4 * MIB).contains(&space.prepaid_bytes()));
+    let usage = space.usage();
+    assert_eq!(usage.limit, 8 * MIB);
+    assert!(!space.charge(file.path(), 8 * MIB + 1));
+    assert_eq!(space.usage().charged, usage.charged);
+}
+
 fn finish(s: &mut Store, g: u64) {
     fold(s, g);
     s.seal(context_id(g)).unwrap();

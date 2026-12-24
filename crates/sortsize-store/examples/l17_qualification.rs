@@ -135,6 +135,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .iter()
                     .enumerate()
                     .map(|(j, o)| NodeProperties {
+                        windows: None,
                         allocated: exact(o.allocated.unwrap()),
                         accessed: MetadataValue::Known {
                             value: std::time::UNIX_EPOCH
@@ -198,6 +199,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("rare|absent|broad".into());
     }
     let scratch = PathBuf::from(args.next().ok_or("new result scratch directory")?);
+    if let Some(limit_mib) = args.next() {
+        let bytes = limit_mib
+            .parse::<u64>()?
+            .checked_mul(1024 * 1024)
+            .filter(|&bytes| bytes > 0)
+            .ok_or("invalid L17 memory limit in MiB")?;
+        governor.set_byte_limit(Some(bytes));
+    }
     std::fs::create_dir(&scratch)?;
     let all = Instant::now();
     let store = Store::reopen(&dir.join("inventory"), Durability::Retained)?;

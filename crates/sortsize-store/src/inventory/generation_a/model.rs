@@ -309,9 +309,16 @@ pub(super) fn validate_semantics(
 ) -> Result<()> {
     let semantic_rows = Phase::CertifySemanticRows.start();
     let mut paths = queries::paths::Paths::new(512 * 1024);
-    let mut stmt = store.db.prepare("SELECT id,kind,logical,modified_s,modified_ns,parent,name,present FROM entries WHERE generation=?1 ORDER BY id")?;
+    // Let SQLite run the identity lookups in the scan, without resetting a
+    // second statement for each canonical row. A LEFT JOIN preserves missing
+    // model rows so an intact but incomplete index still fails certification.
+    let mut stmt = store.db.prepare(
+        "SELECT e.id,e.kind,e.logical,e.modified_s,e.modified_ns,e.parent,e.name,e.present,
+                m.rank,m.path,m.kind,m.logical,m.modified_s,m.modified_ns,m.ext_cs,m.ext_ci
+         FROM entries e LEFT JOIN generation_a_rows m INDEXED BY generation_a_id ON m.id=e.id
+         WHERE e.generation=?1 ORDER BY e.id",
+    )?;
     let mut source = stmt.query([unsigned(generation.0)])?;
-    let mut lookup = store.db.prepare("SELECT rank,path,kind,logical,modified_s,modified_ns,ext_cs,ext_ci FROM generation_a_rows WHERE id=?1")?;
     let mut total = 0;
     let mut oversized = 0;
     while let Some(row) = source.next()? {
@@ -326,30 +333,28 @@ pub(super) fn validate_semantics(
             }
             Err(error) => return Err(error),
         };
-        let actual = lookup.query_row([unsigned(id.0)], |r| {
-            Ok((
-                count(r, 0)?,
-                r.get::<_, Vec<u8>>(1)?,
-                r.get::<_, i64>(2)?,
-                r.get::<_, Option<Vec<u8>>>(3)?,
-                r.get::<_, Option<i64>>(4)?,
-                r.get::<_, Option<u32>>(5)?,
-                r.get::<_, Option<String>>(6)?,
-                r.get::<_, Option<String>>(7)?,
-            ))
-        })?;
+        if row.get::<_, Option<i64>>(8)?.is_none() {
+            return Err(Error::Contract("generation A missing semantic index row"));
+        }
         let extension = path.extension().unwrap_or_default().to_str();
-        let expected = (
-            actual.0,
-            queries::native_path(path).encode(),
-            row.get::<_, i64>(1)?,
-            row.get::<_, Option<Vec<u8>>>(2)?,
-            row.get::<_, Option<i64>>(3)?,
-            row.get::<_, Option<u32>>(4)?,
-            extension.map(str::to_owned),
-            extension.map(str::to_lowercase),
-        );
-        if actual != expected {
+        let as_blob = |index| {
+            row.get_ref(index)?
+                .as_blob_or_null()
+                .map_err(rusqlite::Error::from)
+        };
+        let as_str = |index| {
+            row.get_ref(index)?
+                .as_str_or_null()
+                .map_err(rusqlite::Error::from)
+        };
+        if as_blob(9)? != Some(queries::native_path(path).encode().as_slice())
+            || row.get::<_, i64>(10)? != row.get::<_, i64>(1)?
+            || as_blob(11)? != as_blob(2)?
+            || row.get::<_, Option<i64>>(12)? != row.get::<_, Option<i64>>(3)?
+            || row.get::<_, Option<u32>>(13)? != row.get::<_, Option<u32>>(4)?
+            || as_str(14)? != extension
+            || as_str(15)? != extension.map(str::to_lowercase).as_deref()
+        {
             return Err(Error::Contract("generation A semantic index mismatch"));
         }
         total += 1;
@@ -387,19 +392,19 @@ pub(super) fn validate_semantics(
     }
     drop(rank_order);
     let _population_counts = Phase::CertifyPopulationCounts.start();
-    let indexed: u64 = store
-        .db
-        .query_row("SELECT count(*) FROM generation_a_rows", [], |r| {
-            count(r, 0)
-        })?;
-    let discrepancy:u64=store.db.query_row("SELECT count(*) FROM (SELECT kind,count(*) AS count,sum(logical IS NULL) AS unknown_size,sum(ext_cs IS NULL) AS unknown_extension FROM generation_a_rows GROUP BY kind EXCEPT SELECT kind,count,unknown_size,unknown_extension FROM generation_a_counts)",[],|r|count(r,0))?;
-    let extra:u64=store.db.query_row("SELECT count(*) FROM (SELECT kind,count,unknown_size,unknown_extension FROM generation_a_counts EXCEPT SELECT kind,count(*),sum(logical IS NULL),sum(ext_cs IS NULL) FROM generation_a_rows GROUP BY kind)",[],|r|count(r,0))?;
-    if total != expected_rows
-        || total != indexed
-        || oversized != expected_oversized
-        || discrepancy != 0
-        || extra != 0
-    {
+    let differs: bool = store.db.query_row(
+        "WITH observed AS MATERIALIZED (
+           SELECT kind,count(*),sum(logical IS NULL),sum(ext_cs IS NULL)
+           FROM generation_a_rows GROUP BY kind
+         ), recorded AS (
+           SELECT kind,count,unknown_size,unknown_extension FROM generation_a_counts
+         )
+         SELECT EXISTS(SELECT * FROM observed EXCEPT SELECT * FROM recorded)
+             OR EXISTS(SELECT * FROM recorded EXCEPT SELECT * FROM observed)",
+        [],
+        |r| r.get(0),
+    )?;
+    if total != expected_rows || oversized != expected_oversized || differs {
         return Err(Error::Contract("generation A semantic population mismatch"));
     }
     Ok(())
