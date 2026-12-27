@@ -3,7 +3,7 @@ use crate::{Durability, inventory::Error};
 use rusqlite::{Connection, OptionalExtension, params};
 use sortsize_core::{
     CancellationToken,
-    storage_connectors::{RemoteError, RemoteKind, RemoteSource},
+    storage_connectors::{RemoteEntry, RemoteError, RemoteKind, RemoteSource},
 };
 use std::path::Path;
 
@@ -11,6 +11,11 @@ const FOLDER: i64 = 1;
 const FILE: i64 = 2;
 const UNKNOWN: i64 = 3;
 const KEY_LIMIT: usize = 32768;
+const ENTRIES_PER_PAGE: usize = 4096;
+/// Pages in a row that bring nothing new before a listing counts as endless.
+const EMPTY_PAGES: u32 = 32;
+/// A cursor over a whole tree grows with the number of folders.
+const TREE_CURSOR_LIMIT: usize = 1 << 20;
 pub const BROWSE_PAGE: u32 = 200;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -25,6 +30,21 @@ pub struct Summary {
 impl Summary {
     pub fn complete(&self) -> bool {
         self.incomplete == 0 && self.unknown == 0
+    }
+
+    fn add(&mut self, kind: i64, bytes: Option<u64>) {
+        match (kind, bytes) {
+            (FOLDER, _) => self.directories += 1,
+            (FILE, Some(bytes)) => {
+                self.files += 1;
+                self.known_bytes += u128::from(bytes);
+            }
+            (FILE, None) => {
+                self.files += 1;
+                self.unknown += 1;
+            }
+            _ => self.unknown += 1,
+        }
     }
 }
 
@@ -135,6 +155,26 @@ impl Inventory {
             .map_err(Into::into)
     }
 
+    /// Names of the folders that could not be read completely, from the root,
+    /// at most `limit`. Inventories saved before 0.7 only keep their count.
+    pub fn unread(&self, limit: u32) -> Result<Vec<String>, Error> {
+        let mut query = self.0.prepare(
+            "WITH RECURSIVE path(start, parent, name) AS (
+                 SELECT * FROM (SELECT id, parent, name FROM entries
+                                WHERE kind=1 AND pending=2 ORDER BY id LIMIT ?1)
+                 UNION ALL
+                 SELECT path.start, up.parent, up.name || '/' || path.name
+                 FROM path JOIN entries up ON up.id=path.parent WHERE up.parent IS NOT NULL
+             )
+             SELECT path.name FROM path LEFT JOIN entries up ON up.id=path.parent
+             WHERE up.parent IS NULL ORDER BY path.start",
+        )?;
+        let names = query
+            .query_map([limit], |row| row.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(names)
+    }
+
     pub fn browse(&self, folder: Option<&str>, offset: u32) -> Result<Option<FolderPage>, Error> {
         let locator = match folder {
             Some(id) => id.to_owned(),
@@ -186,7 +226,8 @@ impl Inventory {
         }))
     }
 
-    /// Lists folders incrementally. The pending queue lives on disk. Cancellation,
+    /// Reads the whole tree when the provider can, or else lists folders
+    /// incrementally. The pending queue lives on disk. Cancellation,
     /// authentication failure and root-list failure roll the new measure back.
     pub fn scan(
         &mut self,
@@ -206,7 +247,8 @@ impl Inventory {
             "INSERT INTO entries VALUES (1,?1,NULL,?2,1,NULL,1)",
             params![root, label],
         )?;
-        let mut summary = Summary::default();
+        let whole = read_tree(&tx, provider, root, sizes, cancel)?;
+        let mut summary = whole.unwrap_or_default();
         loop {
             check_cancelled(cancel)?;
             let pending = tx
@@ -221,6 +263,7 @@ impl Inventory {
             };
             let mut cursor: Option<String> = None;
             let mut stalled = 0;
+            let before = summary.incomplete;
             loop {
                 check_cancelled(cancel)?;
                 let page = match provider.list(&folder, cursor.as_deref()) {
@@ -242,7 +285,7 @@ impl Inventory {
                         break;
                     }
                 };
-                if page.entries.len() > 4096 {
+                if page.entries.len() > ENTRIES_PER_PAGE {
                     return Err(ScanError::Source(RemoteError::InvalidResponse));
                 }
                 let mut insert = tx.prepare(
@@ -259,13 +302,7 @@ impl Inventory {
                         summary.incomplete += 1;
                         continue;
                     }
-                    let (kind, bytes) = match child.kind {
-                        RemoteKind::Directory => (FOLDER, None),
-                        RemoteKind::File { logical_bytes } => {
-                            (FILE, logical_bytes.filter(|_| sizes))
-                        }
-                        RemoteKind::Unavailable => (UNKNOWN, None),
-                    };
+                    let (kind, bytes) = stored(child.kind, sizes);
                     let encoded = bytes.map(u64::to_be_bytes);
                     if insert.execute(params![
                         child.id,
@@ -280,35 +317,29 @@ impl Inventory {
                         continue;
                     }
                     added = true;
-                    match kind {
-                        FOLDER => summary.directories += 1,
-                        FILE => {
-                            summary.files += 1;
-                            if let Some(bytes) = bytes {
-                                summary.known_bytes += u128::from(bytes);
-                            } else {
-                                summary.unknown += 1;
-                            }
-                        }
-                        _ => summary.unknown += 1,
-                    }
+                    summary.add(kind, bytes);
                 }
                 let Some(next) = page.next else { break };
                 stalled = if added { 0 } else { stalled + 1 };
                 if next.is_empty()
                     || next.len() > KEY_LIMIT
                     || cursor.as_ref() == Some(&next)
-                    || stalled > 32
+                    || stalled > EMPTY_PAGES
                 {
                     summary.incomplete += 1;
                     break;
                 }
                 cursor = Some(next);
             }
-            tx.execute("UPDATE entries SET pending=0 WHERE id=?1", [parent])?;
+            // 0: read, 1: waiting, 2: not read completely.
+            let state = if summary.incomplete > before { 2 } else { 0 };
+            tx.execute(
+                "UPDATE entries SET pending=?2 WHERE id=?1",
+                params![parent, state],
+            )?;
             if interrupted {
                 summary.incomplete +=
-                    tx.execute("UPDATE entries SET pending=0 WHERE pending=1", [])? as i64;
+                    tx.execute("UPDATE entries SET pending=2 WHERE pending=1", [])? as i64;
                 break;
             }
         }
@@ -329,6 +360,151 @@ impl Inventory {
     }
 }
 
+fn stored(kind: RemoteKind, sizes: bool) -> (i64, Option<u64>) {
+    match kind {
+        RemoteKind::Directory => (FOLDER, None),
+        RemoteKind::File { logical_bytes } => (FILE, logical_bytes.filter(|_| sizes)),
+        RemoteKind::Unavailable => (UNKNOWN, None),
+    }
+}
+
+/// Fills the entries from a listing of the whole tree. Entries come in any
+/// order and may change on the way, so they are placed once all are known.
+/// Returns nothing, and leaves the root waiting, when folders must be listed
+/// one by one: the provider cannot do better, or its answer does not hold.
+fn read_tree(
+    tx: &Connection,
+    provider: &mut impl RemoteSource,
+    root: &str,
+    sizes: bool,
+    cancel: &CancellationToken,
+) -> Result<Option<Summary>, ScanError> {
+    tx.execute_batch(
+        "DROP TABLE IF EXISTS temp.tree;
+         CREATE TEMP TABLE tree(
+             id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, parent TEXT NOT NULL,
+             remote TEXT NOT NULL UNIQUE, name TEXT NOT NULL, kind INTEGER NOT NULL,
+             bytes BLOB, unread INTEGER NOT NULL
+         );",
+    )?;
+    let summary = if gather_tree(tx, provider, root, sizes, cancel)? {
+        place_tree(tx)?
+    } else {
+        None
+    };
+    tx.execute_batch("DROP TABLE temp.tree;")?;
+    Ok(summary)
+}
+
+fn gather_tree(
+    tx: &Connection,
+    provider: &mut impl RemoteSource,
+    root: &str,
+    sizes: bool,
+    cancel: &CancellationToken,
+) -> Result<bool, ScanError> {
+    let mut insert = tx.prepare(
+        "INSERT OR REPLACE INTO temp.tree(path,parent,remote,name,kind,bytes,unread)
+         VALUES (?1,?2,?3,?4,?5,?6,?7)",
+    )?;
+    // '0' follows '/', so the range holds everything below the folder.
+    let mut remove =
+        tx.prepare("DELETE FROM temp.tree WHERE path=?1 OR (path>?1||'/' AND path<?1||'0')")?;
+    let mut cursor: Option<String> = None;
+    let mut stalled = 0;
+    loop {
+        check_cancelled(cancel)?;
+        let page = match provider.tree(root, cursor.as_deref()) {
+            None => return Ok(false),
+            Some(Ok(page)) => page,
+            Some(Err(
+                error @ (RemoteError::Cancelled
+                | RemoteError::Authentication
+                | RemoteError::RateLimited { .. }),
+            )) => return Err(ScanError::Source(error)),
+            // A large tree may be too much for the provider.
+            Some(Err(_)) => return Ok(false),
+        };
+        if page.entries.len() > ENTRIES_PER_PAGE {
+            return Ok(false);
+        }
+        stalled = if page.entries.is_empty() {
+            stalled + 1
+        } else {
+            0
+        };
+        for entry in page.entries {
+            let Some((parent, _)) = entry.path.rsplit_once('/') else {
+                return Ok(false);
+            };
+            let Some(RemoteEntry { id, name, kind }) = entry.item else {
+                remove.execute([&entry.path])?;
+                continue;
+            };
+            if [&entry.path, &id, &name]
+                .iter()
+                .any(|key| key.is_empty() || key.len() > KEY_LIMIT)
+            {
+                return Ok(false);
+            }
+            let (kind, bytes) = stored(kind, sizes);
+            let encoded = bytes.map(u64::to_be_bytes);
+            insert.execute(params![
+                entry.path,
+                parent,
+                id,
+                name,
+                kind,
+                encoded,
+                entry.unread
+            ])?;
+        }
+        let Some(next) = page.next else {
+            return Ok(true);
+        };
+        if next.is_empty()
+            || next.len() > TREE_CURSOR_LIMIT
+            || cursor.as_ref() == Some(&next)
+            || stalled > EMPTY_PAGES
+        {
+            return Ok(false);
+        }
+        cursor = Some(next);
+    }
+}
+
+/// Moves a gathered tree under the root, unless a folder is missing in it.
+fn place_tree(tx: &Connection) -> Result<Option<Summary>, ScanError> {
+    let orphans: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM temp.tree child
+             LEFT JOIN temp.tree up ON up.path=child.parent AND up.kind=1
+             WHERE child.parent<>'' AND up.id IS NULL)",
+        [],
+        |row| row.get(0),
+    )?;
+    if orphans {
+        return Ok(None);
+    }
+    // The root holds number 1.
+    tx.execute_batch(
+        "INSERT INTO entries(id,remote,parent,name,kind,bytes,pending)
+             SELECT child.id+1, child.remote, coalesce(up.id+1, 1), child.name, child.kind,
+                    child.bytes, 2*child.unread
+             FROM temp.tree child LEFT JOIN temp.tree up ON up.path=child.parent
+             ORDER BY child.id;
+         UPDATE entries SET pending=0 WHERE id=1;",
+    )?;
+    let mut summary = Summary::default();
+    let mut query = tx.prepare("SELECT kind, bytes, unread FROM temp.tree")?;
+    let mut rows = query.query([])?;
+    while let Some(row) = rows.next()? {
+        let bytes: Option<[u8; 8]> = row.get(1)?;
+        summary.add(row.get(0)?, bytes.map(u64::from_be_bytes));
+        summary.incomplete += row.get::<_, i64>(2)?;
+    }
+    Ok(Some(summary))
+}
+
 fn check_cancelled(cancel: &CancellationToken) -> Result<(), ScanError> {
     if cancel.is_cancelled() {
         return Err(ScanError::Source(RemoteError::Cancelled));
@@ -339,7 +515,7 @@ fn check_cancelled(cancel: &CancellationToken) -> Result<(), ScanError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sortsize_core::storage_connectors::{Capabilities, Page, RemoteEntry};
+    use sortsize_core::storage_connectors::{Capabilities, Page, TreeEntry, TreePage};
 
     struct Fixture {
         calls: Vec<(String, Option<String>)>,
@@ -451,6 +627,7 @@ mod tests {
 
         let store = Inventory::open(&db).unwrap();
         assert_eq!(store.summary().unwrap().unwrap().1, summary);
+        assert_eq!(store.unread(8).unwrap(), ["restricted"]);
         let root = store.browse(None, 0).unwrap().unwrap();
         assert_eq!(root.folder, "Dropbox");
         assert_eq!(root.parent, None);
@@ -463,6 +640,42 @@ mod tests {
             == RemoteKind::File {
                 logical_bytes: None
             }));
+    }
+
+    #[test]
+    fn unread_folders_are_named_from_the_root_after_an_interruption() {
+        struct Nested;
+        impl RemoteSource for Nested {
+            fn capabilities(&self) -> Capabilities {
+                Capabilities::default()
+            }
+            fn list(&mut self, folder: &str, _: Option<&str>) -> Result<Page, RemoteError> {
+                let entries = match folder {
+                    "/" => vec![
+                        item("/a", "a", RemoteKind::Directory),
+                        item("/b", "b", RemoteKind::Directory),
+                    ],
+                    "/a" => vec![
+                        item("/a/x", "x", RemoteKind::Directory),
+                        item("/a/y", "y", RemoteKind::Directory),
+                    ],
+                    "/b" => vec![],
+                    "/a/x" => return Err(RemoteError::Unavailable),
+                    _ => panic!("listed after the interruption"),
+                };
+                Ok(Page {
+                    entries,
+                    next: None,
+                })
+            }
+        }
+        let directory = tempfile::tempdir().unwrap();
+        let mut store = Inventory::open(&directory.path().join("remote.sqlite")).unwrap();
+        let cancel = CancellationToken::default();
+        let summary = store.scan(&mut Nested, "/", "NAS", &cancel).unwrap();
+        assert_eq!(summary.incomplete, 2);
+        assert_eq!(store.unread(8).unwrap(), ["a/x", "a/y"]);
+        assert_eq!(store.unread(1).unwrap(), ["a/x"]);
     }
 
     #[test]
@@ -491,5 +704,180 @@ mod tests {
         ));
         assert_eq!(fixture.calls.len(), count);
         assert_eq!(store.browse(None, 0).unwrap().unwrap().folder, "original");
+    }
+
+    /// Answers with whole-tree pages first, then folder by folder.
+    #[derive(Default)]
+    struct Forest {
+        pages: Vec<Result<Vec<TreeEntry>, RemoteError>>,
+        asked: usize,
+        folders: Vec<String>,
+    }
+
+    impl RemoteSource for Forest {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities {
+                logical_sizes: true,
+            }
+        }
+        fn list(&mut self, folder: &str, _: Option<&str>) -> Result<Page, RemoteError> {
+            self.folders.push(folder.into());
+            let entries = match folder {
+                "" => vec![item("id:a", "A", RemoteKind::Directory)],
+                "id:a" => vec![item("id:f", "f", file(7))],
+                _ => panic!("unexpected listing"),
+            };
+            Ok(Page {
+                entries,
+                next: None,
+            })
+        }
+        fn tree(&mut self, _: &str, cursor: Option<&str>) -> Option<Result<TreePage, RemoteError>> {
+            let expected = (self.asked > 0).then(|| self.asked.to_string());
+            assert_eq!(cursor, expected.as_deref());
+            self.asked += 1;
+            let entries = self.pages.remove(0);
+            let next = (!self.pages.is_empty()).then(|| self.asked.to_string());
+            Some(entries.map(|entries| TreePage { entries, next }))
+        }
+    }
+
+    fn file(bytes: u64) -> RemoteKind {
+        RemoteKind::File {
+            logical_bytes: Some(bytes),
+        }
+    }
+
+    fn at(path: &str, id: &str, kind: RemoteKind) -> TreeEntry {
+        TreeEntry {
+            path: path.into(),
+            item: Some(item(id, path.rsplit('/').next().unwrap(), kind)),
+            unread: false,
+        }
+    }
+
+    fn gone(path: &str) -> TreeEntry {
+        TreeEntry {
+            path: path.into(),
+            item: None,
+            unread: false,
+        }
+    }
+
+    fn scan_forest(forest: &mut Forest) -> (tempfile::TempDir, Inventory, Summary) {
+        let directory = tempfile::tempdir().unwrap();
+        let mut store = Inventory::open(&directory.path().join("remote.sqlite")).unwrap();
+        let summary = store
+            .scan(forest, "", "Dropbox", &CancellationToken::default())
+            .unwrap();
+        (directory, store, summary)
+    }
+
+    #[test]
+    fn a_whole_tree_is_placed_whatever_the_order_and_the_changes() {
+        let hidden = TreeEntry {
+            unread: true,
+            ..at("/a/hidden", "id:hidden", RemoteKind::Directory)
+        };
+        let mut forest = Forest {
+            pages: vec![
+                Ok(vec![
+                    // Before its folder, then changed, moved or removed.
+                    at("/a/b/deep", "id:deep", file(10)),
+                    at("/a/b/moved", "id:moved", file(5)),
+                    at("/old", "id:old", RemoteKind::Directory),
+                    at("/old/x/lost", "id:lost", file(99)),
+                    at("/old/x", "id:x", RemoteKind::Directory),
+                    // Same prefix as a removed folder, yet not below it.
+                    at("/old-kept", "id:kept", file(1)),
+                    at("/old0", "id:zero", file(1)),
+                ]),
+                Ok(vec![]),
+                Ok(vec![
+                    at("/a", "id:a", RemoteKind::Directory),
+                    at("/a/b", "id:b", RemoteKind::Directory),
+                    at("/a/b/deep", "id:deep", file(20)),
+                    at("/moved", "id:moved", file(5)),
+                    gone("/old"),
+                    gone("/never-seen"),
+                    hidden,
+                ]),
+            ],
+            ..Forest::default()
+        };
+        let (_directory, store, summary) = scan_forest(&mut forest);
+        assert_eq!((forest.asked, forest.folders.len()), (3, 0));
+        assert_eq!(
+            summary,
+            Summary {
+                known_bytes: 27,
+                files: 4,
+                directories: 3,
+                unknown: 0,
+                incomplete: 1,
+            }
+        );
+        assert_eq!(store.summary().unwrap().unwrap(), (String::new(), summary));
+        assert_eq!(store.unread(8).unwrap(), ["a/hidden"]);
+        let root = store.browse(None, 0).unwrap().unwrap();
+        let names: Vec<_> = root.entries.iter().map(|entry| &*entry.name).collect();
+        assert_eq!(names, ["a", "moved", "old-kept", "old0"]);
+        let folder = store.browse(Some("id:b"), 0).unwrap().unwrap();
+        assert_eq!(folder.parent.as_deref(), Some("id:a"));
+        assert_eq!(folder.entries.len(), 1);
+        assert_eq!(folder.entries[0].kind, file(20));
+    }
+
+    #[test]
+    fn folders_are_listed_one_by_one_when_the_tree_fails_or_does_not_hold() {
+        let start = || Ok(vec![at("/a", "id:a", RemoteKind::Directory)]);
+        for last in [
+            Err(RemoteError::Unavailable),
+            Err(RemoteError::InvalidResponse),
+            // A file without its folder, then a place that is no path.
+            Ok(vec![at("/missing/f", "id:f", file(7))]),
+            Ok(vec![at("f", "id:f", file(7))]),
+        ] {
+            let mut forest = Forest {
+                pages: vec![start(), last],
+                ..Forest::default()
+            };
+            let (_directory, store, summary) = scan_forest(&mut forest);
+            assert_eq!(forest.folders, ["", "id:a"]);
+            assert!(summary.complete());
+            assert_eq!(
+                (summary.files, summary.directories, summary.known_bytes),
+                (1, 1, 7)
+            );
+            assert_eq!(store.browse(None, 0).unwrap().unwrap().entries.len(), 1);
+        }
+    }
+
+    #[test]
+    fn a_tree_refused_midway_keeps_the_saved_inventory() {
+        let mut saved = Forest {
+            pages: vec![Ok(vec![at("/kept", "id:kept", file(3))])],
+            ..Forest::default()
+        };
+        let (_directory, mut store, summary) = scan_forest(&mut saved);
+        for refusal in [
+            RemoteError::Authentication,
+            RemoteError::Cancelled,
+            RemoteError::RateLimited {
+                retry_after_seconds: Some(900),
+            },
+        ] {
+            let mut forest = Forest {
+                pages: vec![Ok(vec![at("/new", "id:new", file(4))]), Err(refusal)],
+                ..Forest::default()
+            };
+            assert!(matches!(
+                store.scan(&mut forest, "", "Dropbox", &CancellationToken::default()),
+                Err(ScanError::Source(error)) if error == refusal
+            ));
+            assert!(forest.folders.is_empty());
+            assert_eq!(store.summary().unwrap().unwrap().1, summary);
+            assert!(store.browse(Some("id:new"), 0).unwrap().is_none());
+        }
     }
 }

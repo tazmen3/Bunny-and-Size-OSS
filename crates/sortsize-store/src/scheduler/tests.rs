@@ -1521,3 +1521,26 @@ fn revoked_quantum_does_not_open_a_pending_native_directory() {
     // Opening the nonexistent directory would have recorded NotFound instead.
     assert_eq!(done.errors.count, 0);
 }
+
+#[test]
+fn a_batch_names_its_first_failures_and_counts_them_all() {
+    let mut errors = AcquisitionErrors::default();
+    let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+    for index in 0..NAMED_ERRORS + 3 {
+        let path = PathBuf::from(format!("refused-{index}"));
+        errors.record(&path, AcquisitionOperation::Metadata, &denied);
+    }
+    assert_eq!(errors.count, NAMED_ERRORS as u64 + 3);
+    assert_eq!(errors.denied, errors.count);
+    assert_eq!(errors.named.len(), NAMED_ERRORS);
+    assert_eq!(errors.named[0].path, PathBuf::from("refused-0"));
+    assert_eq!(errors.named[1].path, PathBuf::from("refused-1"));
+    let last = format!("refused-{}", NAMED_ERRORS + 2);
+    assert_eq!(errors.last.unwrap().path, PathBuf::from(last));
+
+    // An oversized path is counted, never retained in the sample.
+    let mut errors = AcquisitionErrors::default();
+    let long = PathBuf::from("x".repeat(NAMED_ERROR_PATH + 1));
+    errors.record(&long, AcquisitionOperation::Metadata, &denied);
+    assert_eq!((errors.count, errors.named.len()), (1, 0));
+}

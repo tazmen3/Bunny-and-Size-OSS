@@ -1,26 +1,18 @@
-//! Presentation only: Gregorian dates, in UTC except `format_local_minute`.
+//! Presentation only: Gregorian dates, in local time except `sortable_utc`.
 use sortsize_core::MetadataValue;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// The date of a file in the tables and the reports: to the second, in local
+/// time (0.7). The machine exports keep the exact UTC instant.
 pub(crate) fn format_date(date: MetadataValue<SystemTime>) -> String {
-    let value = match known(date) {
-        Ok(value) => value,
-        Err(label) => return label,
-    };
-    // Signed nanoseconds plus Euclidean division preserve fractional instants
-    // before 1970 (e.g. epoch - 1 ns is in the preceding calendar second).
-    let ns = unix_ns(value);
-    let seconds = ns.div_euclid(1_000_000_000);
-    let nanos = ns.rem_euclid(1_000_000_000);
-    let time = seconds.rem_euclid(86_400);
-    let decimal = crate::number_format::decimal_separator();
-    format!(
-        "{} {:02}:{:02}:{:02}{decimal}{nanos:09} UTC",
-        day_label(seconds.div_euclid(86_400)),
-        time / 3600,
-        time / 60 % 60,
-        time % 60,
-    )
+    match known(date) {
+        Ok(value) => {
+            // Euclidean division: epoch - 1 ns is in the preceding second.
+            let seconds = unix_ns(value).div_euclid(1_000_000_000);
+            second_label(seconds + i128::from(local_offset(seconds)))
+        }
+        Err(label) => label,
+    }
 }
 
 /// The same date to the minute, in local time, for the search results. The
@@ -33,6 +25,32 @@ pub(crate) fn format_local_minute(date: MetadataValue<SystemTime>) -> String {
         }
         Err(label) => label,
     }
+}
+
+/// A date recorded to the second, in local time: the saved measures (0.7).
+pub(crate) fn local_second(seconds: i64) -> String {
+    second_label(local_seconds(seconds))
+}
+
+/// Seconds since the epoch as a local clock would count them, to compare days.
+pub(crate) fn local_seconds(seconds: i64) -> i128 {
+    let seconds = i128::from(seconds);
+    seconds + i128::from(local_offset(seconds))
+}
+
+/// `UTC+01:00`, the offset in force at that instant: a report is read elsewhere.
+pub(crate) fn zone_label(seconds: i64) -> String {
+    offset_label(local_offset(i128::from(seconds)))
+}
+
+fn offset_label(offset: i32) -> String {
+    let minutes = offset.unsigned_abs() / 60;
+    let sign = if offset < 0 { '-' } else { '+' };
+    format!("UTC{sign}{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
+fn second_label(seconds: i128) -> String {
+    format!("{}:{:02}", minute_label(seconds), seconds.rem_euclid(60))
 }
 
 fn minute_label(seconds: i128) -> String {
@@ -147,27 +165,21 @@ mod tests {
     }
 
     #[test]
-    fn dates_keep_pre_epoch_fraction_precision_leap_centuries_and_utc() {
-        assert_eq!(label(UNIX_EPOCH), "01 janv. 1970 00:00:00,000000000 UTC");
-        assert_eq!(
-            label(UNIX_EPOCH - Duration::from_nanos(100)),
-            "31 déc. 1969 23:59:59,999999900 UTC"
-        );
-        #[cfg(unix)]
-        assert_eq!(
-            label(UNIX_EPOCH - Duration::from_nanos(1)),
-            "31 déc. 1969 23:59:59,999999999 UTC"
-        );
-        assert_eq!(
-            label(
-                UNIX_EPOCH - Duration::from_secs(315_619_200) + Duration::from_nanos(123_456_700)
-            ),
-            "01 janv. 1960 00:00:00,123456700 UTC"
-        );
-        assert_eq!(
-            label(UNIX_EPOCH + Duration::new(951_827_696, 765_432_100)),
-            "29 févr. 2000 12:34:56,765432100 UTC"
-        );
+    fn dates_stop_at_the_second_in_local_time_even_before_the_epoch() {
+        assert_eq!(second_label(0), "01 janv. 1970 00:00:00");
+        assert_eq!(second_label(-1), "31 déc. 1969 23:59:59");
+        assert_eq!(second_label(-315_619_200), "01 janv. 1960 00:00:00");
+        assert_eq!(second_label(951_827_696), "29 févr. 2000 12:34:56");
+        // The fraction is dropped towards the past, never rounded to the next
+        // second; the offset is the one of the date shown.
+        for (value, seconds) in [
+            (UNIX_EPOCH - Duration::from_nanos(100), -1),
+            (UNIX_EPOCH + Duration::new(951_827_696, 765_432_100), 951_827_696),
+            (UNIX_EPOCH + Duration::new(1_784_116_800, 999_999_900), 1_784_116_800),
+        ] {
+            assert_eq!(label(value), local_second(seconds));
+            assert!(!label(value).contains("UTC"));
+        }
         for (days, expected) in [
             (-719_528, (0, 1, 1)),
             (-25_567, (1900, 1, 1)),
@@ -182,19 +194,18 @@ mod tests {
     #[test]
     fn effective_locale_policy_is_unambiguous_for_fr_us_and_gb() {
         use crate::{locale::LanguagePreference, presentation::Context};
-        let value = UNIX_EPOCH + Duration::new(951_827_696, 765_432_100);
         for (system, expected) in [
-            ("fr_FR", "29 févr. 2000 12:34:56,765432100 UTC"),
-            ("fr_CA", "29 févr. 2000 12:34:56,765432100 UTC"),
-            ("en_US", "29 Feb 2000 12:34:56.765432100 UTC"),
-            ("en_GB", "29 Feb 2000 12:34:56.765432100 UTC"),
-            ("de_DE", "29 Feb. 2000 12:34:56,765432100 UTC"),
-            ("de_CH", "29 Feb. 2000 12:34:56,765432100 UTC"),
-            ("es_ES", "29 feb 2000 12:34:56,765432100 UTC"),
-            ("es_MX", "29 feb 2000 12:34:56,765432100 UTC"),
-            ("pt_PT", "29 fev. 2000 12:34:56,765432100 UTC"),
-            ("pt_BR", "29 fev. 2000 12:34:56,765432100 UTC"),
-            ("ja_JP", "29 Feb 2000 12:34:56.765432100 UTC"),
+            ("fr_FR", "29 févr. 2000 12:34:56"),
+            ("fr_CA", "29 févr. 2000 12:34:56"),
+            ("en_US", "29 Feb 2000 12:34:56"),
+            ("en_GB", "29 Feb 2000 12:34:56"),
+            ("de_DE", "29 Feb. 2000 12:34:56"),
+            ("de_CH", "29 Feb. 2000 12:34:56"),
+            ("es_ES", "29 feb 2000 12:34:56"),
+            ("es_MX", "29 feb 2000 12:34:56"),
+            ("pt_PT", "29 fev. 2000 12:34:56"),
+            ("pt_BR", "29 fev. 2000 12:34:56"),
+            ("ja_JP", "29 Feb 2000 12:34:56"),
         ] {
             let language = LanguagePreference::Automatic.resolve(Some(system));
 
@@ -203,11 +214,7 @@ mod tests {
                 generation: 1,
             }
             .enter();
-            assert_eq!(label(value), expected);
-            assert_eq!(
-                value.duration_since(UNIX_EPOCH).unwrap(),
-                Duration::new(951_827_696, 765_432_100)
-            );
+            assert_eq!(second_label(951_827_696), expected);
         }
     }
 
@@ -228,6 +235,23 @@ mod tests {
         }
         assert_eq!(local_offset(i128::MAX), 0);
     }
+
+    #[test]
+    fn measures_are_dated_to_the_second_in_the_zone_of_their_date() {
+        for seconds in [1_768_478_407_i64, 1_784_116_859, -1] {
+            let offset = i128::from(local_offset(i128::from(seconds)));
+            let shown = i128::from(seconds) + offset;
+            assert_eq!(local_seconds(seconds), shown);
+            assert_eq!(
+                local_second(seconds),
+                format!("{}:{:02}", minute_label(shown), shown.rem_euclid(60))
+            );
+        }
+        assert_eq!(offset_label(0), "UTC+00:00");
+        assert_eq!(offset_label(7_200), "UTC+02:00");
+        assert_eq!(offset_label(-12_600), "UTC-03:30");
+    }
+
     #[test]
     fn unavailable_dates_are_explicit_and_never_epoch_substitutes() {
         for (value, text) in [

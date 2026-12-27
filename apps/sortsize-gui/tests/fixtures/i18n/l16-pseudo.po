@@ -229,10 +229,6 @@ msgid "Start a scan to explore a folder."
 msgstr "⟦Start a scan to explore a folder. ··············⟧"
 
 msgctxt "ui"
-msgid "Last accessed (UTC)"
-msgstr "⟦Last accessed (UTC) ········⟧"
-
-msgctxt "ui"
 msgid "Start a scan to display the Top 100."
 msgstr "⟦Start a scan to display the Top 100. ···············⟧"
 

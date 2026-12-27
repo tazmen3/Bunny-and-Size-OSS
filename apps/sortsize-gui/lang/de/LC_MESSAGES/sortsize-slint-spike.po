@@ -438,10 +438,6 @@ msgid "Last accessed"
 msgstr "Letzter Zugriff"
 
 msgctxt "ui"
-msgid "Last accessed (UTC)"
-msgstr "Letzter Zugriff (UTC)"
-
-msgctxt "ui"
 msgid "Last modified"
 msgstr "Zuletzt geändert"
 
@@ -5272,3 +5268,127 @@ msgstr "Byte"
 msgctxt "ui"
 msgid "to"
 msgstr "bis"
+
+msgctxt "ui"
+msgid "Resume the scan of {}: read only the remaining folders"
+msgstr "Scan von {} fortsetzen: nur die verbleibenden Ordner lesen"
+
+msgctxt "rust"
+msgid "Scan interrupted on {} and resumed on {}: folders read before were not read again."
+msgstr "Scan am {} unterbrochen und am {} fortgesetzt: Bereits gelesene Ordner wurden nicht erneut gelesen."
+
+msgctxt "rust"
+msgid "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})"
+msgstr "Der Scan kann nicht fortgesetzt werden: Die Quelle hat sich geändert oder ist nicht mehr verfügbar. Scannen Sie erneut. ({})"
+
+msgctxt "rust"
+msgid "{} (bytes)"
+msgstr "{} (Byte)"
+
+msgctxt "rust"
+msgid "Other entries ({})"
+msgstr "Weitere Einträge ({})"
+
+msgctxt "rust"
+msgid "Complete, based on the saved sizes"
+msgstr "Vollständig, gemäß den gespeicherten Größen"
+
+msgctxt "ui"
+msgid "Enter the DSM address and an account allowed to use File Station. The scan is read-only."
+msgstr "Gib die DSM-Adresse und ein Konto mit Zugriff auf File Station ein. Die Untersuchung ist schreibgeschützt."
+
+msgctxt "ui"
+msgid "DSM address"
+msgstr "DSM-Adresse"
+
+msgctxt "ui"
+msgid "DSM account"
+msgstr "DSM-Konto"
+
+msgctxt "ui"
+msgid "Password (saved)"
+msgstr "Passwort (gespeichert)"
+
+msgctxt "ui"
+msgid "Shared folder (optional)"
+msgstr "Freigegebener Ordner (optional)"
+
+msgctxt "ui"
+msgid "One-time code (if required)"
+msgstr "Einmalcode (falls erforderlich)"
+
+msgctxt "ui"
+msgid "Remember this connection in the system vault"
+msgstr "Diese Verbindung im System-Anmeldedatenspeicher merken"
+
+msgctxt "ui"
+msgid "Certificate fingerprint (SHA-256)"
+msgstr "Fingerabdruck des Zertifikats (SHA-256)"
+
+msgctxt "ui"
+msgid "I have checked this certificate"
+msgstr "Ich habe dieses Zertifikat geprüft"
+
+msgctxt "rust"
+msgid "Use the HTTPS address of DSM, for example https://nas:5001."
+msgstr "Verwende die HTTPS-Adresse von DSM, zum Beispiel https://nas:5001."
+
+msgctxt "rust"
+msgid "Compare this fingerprint with the certificate shown in DSM, then confirm it."
+msgstr "Vergleiche diesen Fingerabdruck mit dem in DSM angezeigten Zertifikat und bestätige ihn dann."
+
+msgctxt "rust"
+msgid "The NAS certificate has changed. Confirm it only if you expected this change."
+msgstr "Das Zertifikat des NAS hat sich geändert. Bestätige es nur, wenn du diese Änderung erwartet hast."
+
+msgctxt "rust"
+msgid "This DSM account is disabled."
+msgstr "Dieses DSM-Konto ist deaktiviert."
+
+msgctxt "rust"
+msgid "This account is not allowed to use File Station."
+msgstr "Dieses Konto darf File Station nicht verwenden."
+
+msgctxt "rust"
+msgid "Enter the one-time code of this account."
+msgstr "Gib den Einmalcode dieses Kontos ein."
+
+msgctxt "rust"
+msgid "The one-time code was rejected."
+msgstr "Der Einmalcode wurde abgelehnt."
+
+msgctxt "rust"
+msgid "DSM requires two-factor sign-in. Set it up in DSM for this account first."
+msgstr "DSM verlangt die Zwei-Faktor-Anmeldung. Richte sie zuerst in DSM für dieses Konto ein."
+
+msgctxt "rust"
+msgid "DSM has blocked this computer after several failed sign-ins."
+msgstr "DSM hat diesen Computer nach mehreren fehlgeschlagenen Anmeldungen gesperrt."
+
+msgctxt "rust"
+msgid "The password has expired. Change it in DSM."
+msgstr "Das Passwort ist abgelaufen. Ändere es in DSM."
+
+msgctxt "rust"
+msgid "This NAS does not offer the required File Station services."
+msgstr "Dieses NAS bietet die erforderlichen File-Station-Dienste nicht an."
+
+msgctxt "ui"
+msgid "Scan a Synology NAS or a Dropbox account, read-only."
+msgstr "Untersuche ein Synology-NAS oder ein Dropbox-Konto, schreibgeschützt."
+
+msgctxt "rust"
+msgid "Folders not read: {}"
+msgstr "Nicht gelesene Ordner: {}"
+
+msgctxt "ui"
+msgid "Forget on this computer"
+msgstr "Auf diesem Computer vergessen"
+
+msgctxt "rust"
+msgid "Dropbox asked to wait. The scan will resume by itself."
+msgstr "Dropbox verlangt eine Wartezeit. Die Analyse wird automatisch fortgesetzt."
+
+msgctxt "rust"
+msgid "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account."
+msgstr "Verbindung auf diesem Computer vergessen. Um auch den Zugriff zu entziehen, widerrufen Sie ihn in Ihrem Dropbox-Konto."

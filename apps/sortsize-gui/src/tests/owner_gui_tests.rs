@@ -131,7 +131,7 @@ fn owner_gui_off_native_single_scan_and_explicit_resolution() {
     assert!(row.owner.starts_with("S-1-"));
     #[cfg(target_os = "linux")]
     assert!(row.owner.as_str().parse::<u32>().is_ok());
-    assert!(!row.allocated.is_empty() && row.modified.ends_with(" UTC"));
+    assert!(!row.allocated.is_empty() && row.modified.matches(':').count() == 2);
     assert!(controller.borrow().owner_task.is_none());
     window.invoke_sort_owner();
     assert_eq!(window.get_sort_order(), 6);

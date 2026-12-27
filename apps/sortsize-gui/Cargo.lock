@@ -4104,7 +4104,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64",
  "getrandom 0.4.3",
@@ -4112,12 +4112,14 @@ dependencies = [
  "libc",
  "regex-automata",
  "roxmltree",
+ "rustls",
  "rustls-webpki",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
  "ureq",
+ "webpki-roots",
  "windows",
  "windows-sys 0.61.2",
  "zip",
@@ -4125,7 +4127,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-owner-resolution"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "libc",
  "sortsize-core",
@@ -4134,7 +4136,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-slint-spike"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "chrono",
  "i-slint-backend-winit",
@@ -4158,7 +4160,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-store"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "libsqlite3-sys",
  "rusqlite",

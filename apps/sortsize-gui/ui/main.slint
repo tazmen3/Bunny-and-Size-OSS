@@ -176,7 +176,8 @@ export component AddSourceWindow inherits Window {
         @tr("ui" => "Access has not been checked.");
     callback input-changed();
     callback type-changed();
-    callback open-provider(bool);
+    // 0: WebDAV, 1: MTP, 2: Synology DSM
+    callback open-provider(int);
     callback check-access();
     callback add-source();
     callback reconnect-source(int);
@@ -243,8 +244,10 @@ export component AddSourceWindow inherits Window {
                 Text { text: @tr("ui" => "Source type"); color: WorkshopTheme.ink; }
                 HorizontalLayout {
                     spacing: 6px;
-                    Button { text: "WebDAV…"; enabled: !root.busy; clicked => { root.open-provider(false); } }
-                    if root.windows-platform: Button { text: @tr("ui" => "Phone (MTP)…"); enabled: !root.busy; clicked => { root.open-provider(true); } }
+                    Button { text: "WebDAV…"; enabled: !root.busy; clicked => { root.open-provider(0); } }
+                    if root.windows-platform: Button { text: @tr("ui" => "Phone (MTP)…"); enabled: !root.busy; clicked => { root.open-provider(1); } }
+                    Button { text: "Synology (DSM)…"; enabled: !root.busy; clicked => { root.open-provider(2); } }
+                    Button { text: "Dropbox…"; enabled: !root.busy; clicked => { root.open-provider(3); } }
                     Rectangle { horizontal-stretch: 1; }
                 }
                 source-type := ComboBox { model: root.source-kinds; current-index <=> root.source-kind; selected => { root.type-changed(); } enabled: !root.busy; accessible-label: @tr("ui" => "Source type"); }
@@ -824,8 +827,8 @@ component SizeRange inherits HorizontalLayout {
     SizeBound { label: @tr("ui" => "at least"); text <=> root.min-text; unit <=> root.min-unit; busy: root.busy; submit => { root.submit(); } }
     SizeBound { label: @tr("ui" => "at most"); text <=> root.max-text; unit <=> root.max-unit; busy: root.busy; submit => { root.submit(); } }
 }
-// A month of days, Monday first. Dates are whole days, as the tables show
-// them in UTC.
+// A month of days, Monday first. Dates are whole days in local time, as the
+// tables show them.
 component SearchCalendar inherits PopupWindow {
     in-out property <int> year: 2026;
     in-out property <int> month: 1;
@@ -1857,9 +1860,10 @@ component RibbonTab inherits Rectangle {
 }
 
 export struct DiffRow { change:string,old-path:string,new-path:string }
-export struct HistoryRow { title: string, state: string, value: string, exact: string, direction: int, fraction: float }
+// `bytes`: plain signed number for the Excel report, empty when unknown.
+export struct HistoryRow { title: string, state: string, value: string, exact: string, bytes: string, direction: int, fraction: float }
 export struct EvolutionRow {
-    date: string, size: string, coverage: string,
+    date: string, size: string, bytes: string, coverage: string,
     x: float, y: float, previous-x: float, previous-y: float, connect: bool, gap: bool,
 }
 
@@ -2972,6 +2976,7 @@ export component SortSizeWindow inherits Window {
     out property <float> sidebar-tree-height: folders-pane.height / 1px;
     out property <float> sidebar-source-height: sources-pane.height / 1px;
     callback show-add-source();
+    callback show-synology();
     callback show-dropbox();
     callback refresh-volumes(bool);
     callback select-volume(int);
@@ -2983,6 +2988,11 @@ export component SortSizeWindow inherits Window {
     in property <bool> scan-relaunch-available: false;
     in property <string> scan-relaunch-path: "";
     callback relaunch-scan();
+    // The cancelled scan is still in memory and can go on.
+    in property <bool> scan-resume-available: false;
+    callback resume-scan();
+    property <bool> scan-resume-offered: root.scan-resume-available && !root.busy && !root.cancelling
+        && root.scan-relaunch-path != "" && root.scan-path == root.scan-relaunch-path;
     out property <float> top-cancel-x: top-cancel.absolute-position.x / 1px;
     out property <float> top-cancel-y: top-cancel.absolute-position.y / 1px;
     out property <float> top-cancel-width: top-cancel.width / 1px;
@@ -3033,7 +3043,7 @@ export component SortSizeWindow inherits Window {
     // first sort index of the column; a second click selects the reverse.
     callback sort-column(int);
     in property <string> modified-heading: @tr("ui" => "Last modified") + (root.sort-order == 8 ? " ↓" : root.sort-order == 9 ? " ↑" : "");
-    in property <string> accessed-heading: @tr("ui" => "Last accessed (UTC)") + (root.sort-order == 10 ? " ↓" : root.sort-order == 11 ? " ↑" : "");
+    in property <string> accessed-heading: @tr("ui" => "Last accessed") + (root.sort-order == 10 ? " ↓" : root.sort-order == 11 ? " ↑" : "");
     in-out property <bool> top-visible: false;
     in property <[TopRow]> top-rows;
     in property <string> top-note: @tr("ui" => "Start a scan to display the Top 100.");
@@ -3182,8 +3192,16 @@ export component SortSizeWindow inherits Window {
                 clicked => { root.cancel-scan(); }
             }
             // RC4 (bilan 7): after a cancelled scan, the place of Cancel offers
-            // a new scan of the same location. It starts again from the
-            // beginning: an interrupted scan is never resumed.
+            // the same location again: Resume reads only the folders left,
+            // Scan again starts from the beginning.
+            top-resume := Button {
+                visible: root.scan-resume-offered && root.ribbon-tab != 0;
+                min-width: 0px; max-width: self.visible ? 100000px : 0px;
+                text: @tr("ui" => "Resume");
+                accessible-label: @tr("ui" => "Resume the scan of {}: read only the remaining folders", root.scan-relaunch-path);
+                enabled: root.scan-enabled && !root.choosing-folder;
+                clicked => { root.resume-scan(); }
+            }
             top-relaunch := Button {
                 visible: root.scan-relaunch-available && !root.busy && !root.cancelling && root.ribbon-tab != 0
                     && root.scan-relaunch-path != "" && root.scan-path == root.scan-relaunch-path;
@@ -3354,7 +3372,10 @@ export component SortSizeWindow inherits Window {
             clip: true;
             extensions-commands := HorizontalLayout {
                 width: 100%; height: 100%;
-                Text {text:@tr("ui"=>"Extensions are not available yet. Local disks remain in Navigation.");wrap:word-wrap;color:WorkshopTheme.ink;}
+                spacing: 6px;
+                if root.workshop-live && !root.touch-mode: Button { text: "Synology (DSM)…"; clicked => { root.show-synology(); } }
+                if root.workshop-live && !root.touch-mode: Button { text: "Dropbox…"; clicked => { root.show-dropbox(); } }
+                Text { text: root.workshop-live && !root.touch-mode ? @tr("ui" => "Scan a Synology NAS or a Dropbox account, read-only.") : @tr("ui" => "Extensions are not available yet. Local disks remain in Navigation."); wrap: word-wrap; color: WorkshopTheme.ink; vertical-alignment: center; horizontal-stretch: 1; }
             }
         }
         Rectangle {
@@ -3412,6 +3433,13 @@ export component SortSizeWindow inherits Window {
                     text: @tr("ui" => "Scan with NTFS MFT");
                     enabled: !root.busy && !root.smb-server-visible && !root.choosing-folder && root.scan-enabled;
                     clicked => { root.start-mft-scan(); }
+                }
+                // Scan already starts from the beginning in this row.
+                if root.scan-resume-offered: Button {
+                    text: @tr("ui" => "Resume");
+                    accessible-label: @tr("ui" => "Resume the scan of {}: read only the remaining folders", root.scan-relaunch-path);
+                    enabled: root.scan-enabled && !root.choosing-folder;
+                    clicked => { root.resume-scan(); }
                 }
                 scan-cancel := Button { text: root.cancelling ? @tr("ui" => "Cancelling…") : @tr("ui" => "Cancel"); accessible-label: @tr("ui" => "Cancel the scan or owner resolution"); enabled: (root.busy || root.resolve-owner) && !root.cancelling; clicked => { root.cancel-scan(); } }
             }
@@ -6186,13 +6214,16 @@ export component DropboxWindow inherits Window {
     in property <bool> has-next;
     in property <bool> has-previous;
     in property <[CloudRow]> rows;
-    in-out property <string> app-key <=> key-input.text;
+    in-out property <string> app-key;
+    // This build has its own app key: nothing to type before connecting.
+    in property <bool> built-in-key;
     in-out property <string> authorization-code <=> code-input.text;
     in-out property <string> folder-path <=> folder-input.text;
 
     callback connect();
     callback authorize();
     callback revoke();
+    callback forget();
     callback scan();
     callback cancel-scan();
     callback open-row(int);
@@ -6205,8 +6236,8 @@ export component DropboxWindow inherits Window {
         spacing: 8px;
         Text { text: @tr("ui" => "Dropbox · Read-only source"); font-size: 19px; font-weight: 600; }
         if !root.connected: Text { text: @tr("ui" => "Connect Dropbox in your browser and paste the authorization code."); wrap: word-wrap; }
-        key-input := LineEdit {
-            visible: !root.connected && !root.awaiting-code;
+        if !root.connected && !root.awaiting-code && !root.built-in-key: LineEdit {
+            text <=> root.app-key;
             placeholder-text: @tr("ui" => "Dropbox app key");
             accessible-label: self.placeholder-text;
             enabled: !root.busy;
@@ -6221,7 +6252,7 @@ export component DropboxWindow inherits Window {
         }
         if !root.connected && !root.awaiting-code: Button {
             text: @tr("ui" => "Connect Dropbox");
-            enabled: !root.busy && root.app-key != "";
+            enabled: !root.busy && (root.built-in-key || root.app-key != "");
             clicked => { root.connect(); }
         }
         if root.awaiting-code: Button {
@@ -6234,10 +6265,18 @@ export component DropboxWindow inherits Window {
             enabled: !root.busy && root.authorization-code != "";
             clicked => { root.authorize(); }
         }
-        if root.connected: Button {
-            text: @tr("ui" => "Revoke Dropbox access");
-            enabled: !root.busy;
-            clicked => { root.revoke(); }
+        if root.connected: HorizontalLayout {
+            spacing: 6px;
+            Button {
+                text: @tr("ui" => "Revoke Dropbox access");
+                enabled: !root.busy;
+                clicked => { root.revoke(); }
+            }
+            Button {
+                text: @tr("ui" => "Forget on this computer");
+                enabled: !root.busy;
+                clicked => { root.forget(); }
+            }
         }
         HorizontalLayout {
             visible: root.connected;
@@ -6265,7 +6304,19 @@ export component DropboxWindow inherits Window {
 
 export component PortableSourceWindow inherits Window {
     in property <bool> phone;
-    title: (root.phone ? @tr("ui" => "Portable device (MTP)") : "WebDAV") + " · Bunny and Size";
+    in property <bool> dsm;
+    in-out property <string> folder;
+    in-out property <string> code;
+    in-out property <string> certificate;
+    in-out property <bool> trust-certificate;
+    in-out property <bool> remember;
+    in property <bool> saved-password;
+    callback forget-connection();
+    public function clear-certificate() {
+        root.certificate = "";
+        root.trust-certificate = false;
+    }
+    title: (root.phone ? @tr("ui" => "Portable device (MTP)") : root.dsm ? "Synology (DSM)" : "WebDAV") + " · Bunny and Size";
     preferred-width: 660px; preferred-height: 580px;
     min-width: 460px; min-height: 400px;
     in property <[string]> devices;
@@ -6300,7 +6351,7 @@ export component PortableSourceWindow inherits Window {
 
     VerticalLayout {
         padding: 14px; spacing: 7px;
-        Text { text: root.phone ? @tr("ui" => "Unlock the phone and select file transfer on the device.") : @tr("ui" => "Enter the HTTPS address of the WebDAV folder to scan."); wrap: word-wrap; }
+        Text { text: root.phone ? @tr("ui" => "Unlock the phone and select file transfer on the device.") : root.dsm ? @tr("ui" => "Enter the DSM address and an account allowed to use File Station. The scan is read-only.") : @tr("ui" => "Enter the HTTPS address of the WebDAV folder to scan."); wrap: word-wrap; }
         if root.phone: HorizontalLayout {
             spacing: 6px;
             Button { text: @tr("ui" => "Find devices"); enabled: !root.busy; clicked => { root.discover(); } }
@@ -6308,16 +6359,36 @@ export component PortableSourceWindow inherits Window {
         }
         if !root.phone: LineEdit {
             text <=> root.endpoint;
-            edited => { root.clear-authority(); root.username = ""; root.password = ""; }
-            placeholder-text: "https://…"; accessible-label: @tr("ui" => "WebDAV folder URL");
+            edited => { root.clear-authority(); root.clear-certificate(); root.username = ""; root.password = ""; root.code = ""; }
+            placeholder-text: root.dsm ? "https://nas:5001" : "https://…"; accessible-label: root.dsm ? @tr("ui" => "DSM address") : @tr("ui" => "WebDAV folder URL");
             enabled: !root.busy;
         }
         if !root.phone: HorizontalLayout {
             spacing: 6px;
-            LineEdit { text <=> root.username; placeholder-text: @tr("ui" => "Username (optional)"); accessible-label: self.placeholder-text; enabled: !root.busy; }
-            LineEdit { text <=> root.password; input-type: InputType.password; placeholder-text: @tr("ui" => "Password"); accessible-label: self.placeholder-text; enabled: !root.busy; }
+            LineEdit { text <=> root.username; placeholder-text: root.dsm ? @tr("ui" => "DSM account") : @tr("ui" => "Username (optional)"); accessible-label: self.placeholder-text; enabled: !root.busy; }
+            LineEdit { text <=> root.password; input-type: InputType.password; placeholder-text: root.dsm && root.saved-password ? @tr("ui" => "Password (saved)") : @tr("ui" => "Password"); accessible-label: self.placeholder-text; enabled: !root.busy; }
         }
-        if !root.phone: CheckBox {
+        if root.dsm: HorizontalLayout {
+            spacing: 6px;
+            LineEdit { text <=> root.folder; placeholder-text: @tr("ui" => "Shared folder (optional)"); accessible-label: self.placeholder-text; enabled: !root.busy; }
+            LineEdit { text <=> root.code; placeholder-text: @tr("ui" => "One-time code (if required)"); accessible-label: self.placeholder-text; enabled: !root.busy; }
+        }
+        if root.dsm: CheckBox {
+            text: @tr("ui" => "Remember this connection in the system vault");
+            checked <=> root.remember;
+            enabled: !root.busy;
+            toggled => { if !self.checked && root.saved-password { root.forget-connection(); } }
+        }
+        if root.dsm && root.certificate != "": VerticalLayout {
+            spacing: 2px;
+            Text { text: @tr("ui" => "Certificate fingerprint (SHA-256)"); wrap: word-wrap; }
+            Text { text: root.certificate; wrap: char-wrap; font-family: "monospace"; accessible-label: root.certificate; }
+            CheckBox {
+                text: @tr("ui" => "I have checked this certificate");
+                checked <=> root.trust-certificate; enabled: !root.busy;
+            }
+        }
+        if !root.phone && !root.dsm: CheckBox {
             text: @tr("ui" => "Use a private CA for this URL");
             checked <=> root.private-ca;
             enabled: !root.busy && root.endpoint != "";
@@ -6325,7 +6396,7 @@ export component PortableSourceWindow inherits Window {
                 if self.checked { root.ca-endpoint = root.endpoint; } else { root.clear-authority(); }
             }
         }
-        if !root.phone && root.private-ca: VerticalLayout {
+        if !root.phone && !root.dsm && root.private-ca: VerticalLayout {
             spacing: 2px;
             Text { text: @tr("ui" => "Paste the public CA certificate (PEM)."); wrap: word-wrap; }
             TextEdit {
@@ -6335,7 +6406,7 @@ export component PortableSourceWindow inherits Window {
         }
         HorizontalLayout {
             spacing: 6px;
-            Button { text: @tr("ui" => "Scan"); enabled: !root.busy && (root.phone ? root.selected-device >= 0 && root.selected-device < root.devices.length : root.endpoint != "" && (!root.private-ca || (root.ca-endpoint == root.endpoint && root.ca-pem != ""))); clicked => { root.scan(); } }
+            Button { text: @tr("ui" => "Scan"); enabled: !root.busy && (root.phone ? root.selected-device >= 0 && root.selected-device < root.devices.length : root.dsm ? root.endpoint != "" && root.username != "" && (root.password != "" || root.saved-password) && (root.certificate == "" || root.trust-certificate) : root.endpoint != "" && (!root.private-ca || (root.ca-endpoint == root.endpoint && root.ca-pem != ""))); clicked => { root.scan(); } }
             if root.scanning: Button { text: @tr("ui" => "Cancel"); clicked => { root.cancel-scan(); } }
             Text { text: root.status; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
         }

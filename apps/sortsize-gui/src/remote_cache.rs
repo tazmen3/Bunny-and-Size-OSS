@@ -1,16 +1,51 @@
 //! Local files for read-only provider inventories. Provider IDs never become paths.
 use crate::{CloudRow, units::Units};
 use slint::{ModelRc, VecModel};
-use sortsize_core::storage_connectors::RemoteKind;
+use sortsize_core::storage_connectors::{
+    Capabilities, Page, RemoteError, RemoteKind, RemoteSource, TreePage,
+};
 use sortsize_store::remote_inventory::{Entry, Inventory, Summary};
 use std::{
     fs,
     io::{Read, Write},
     path::Path,
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 #[derive(Debug)]
 pub(super) struct Disk;
+
+/// Counts what a provider returns, so that a long scan shows its progress.
+pub(super) struct Counted<'a, S> {
+    pub(super) source: &'a mut S,
+    pub(super) seen: &'a AtomicU64,
+}
+
+impl<S: RemoteSource> RemoteSource for Counted<'_, S> {
+    fn capabilities(&self) -> Capabilities {
+        self.source.capabilities()
+    }
+
+    fn list(&mut self, folder: &str, cursor: Option<&str>) -> Result<Page, RemoteError> {
+        let page = self.source.list(folder, cursor)?;
+        self.seen
+            .fetch_add(page.entries.len() as u64, Ordering::Relaxed);
+        Ok(page)
+    }
+
+    fn tree(&mut self, root: &str, cursor: Option<&str>) -> Option<Result<TreePage, RemoteError>> {
+        let page = self.source.tree(root, cursor)?;
+        match &page {
+            Ok(page) => {
+                self.seen
+                    .fetch_add(page.entries.len() as u64, Ordering::Relaxed);
+            }
+            // Folders may be listed one by one from here: count them again.
+            Err(_) => self.seen.store(0, Ordering::Relaxed),
+        }
+        Some(page)
+    }
+}
 
 pub(super) fn valid_namespace(namespace: &str) -> bool {
     namespace.len() == 64 && namespace.bytes().all(|byte| byte.is_ascii_hexdigit())
@@ -89,6 +124,23 @@ pub(super) fn measurement(summary: Option<Summary>, units: Units) -> String {
         text
     })
 }
+
+/// Names the first folders that were not read, so that a partial total can be explained.
+pub(super) fn with_unread(mut text: String, names: &[String]) -> String {
+    const SHOWN: usize = 5;
+    if !names.is_empty() {
+        let mut list = names[..names.len().min(SHOWN)].join(", ");
+        if names.len() > SHOWN {
+            list.push_str(", …");
+        }
+        text.push('\n');
+        text.push_str(&tr_format!("Folders not read: {}", list));
+    }
+    text
+}
+
+/// One more than shown, to know whether the list is cut.
+pub(super) const UNREAD_LIMIT: u32 = 6;
 
 pub(super) fn rows(rows: &[Entry], units: Units) -> ModelRc<CloudRow> {
     let rows_model = rows

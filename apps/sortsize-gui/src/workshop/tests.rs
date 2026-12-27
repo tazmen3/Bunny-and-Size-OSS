@@ -1739,7 +1739,7 @@ fn atelier_metadata_twelve_global_sorts_offline_and_explicit_duplicates() {
         w.get_search_status()
     );
     assert_eq!(
-        w.get_search_status().contains("Incomplete coverage"),
+        w.get_search_status().contains("Complete, based on the saved sizes"),
         cfg!(windows)
     );
     assert_eq!(

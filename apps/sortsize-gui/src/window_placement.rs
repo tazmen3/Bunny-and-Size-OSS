@@ -51,7 +51,7 @@ fn placement(
     let (ow, oh) = outer.size()?;
     let (ww, wh) = work.size()?;
     let frame = (ow.checked_sub(client.0)?, oh.checked_sub(client.1)?);
-    // Keep the product's 960x600 logical minimum, even on a smaller desktop.
+    // Keep the window's own logical minimum, even on a smaller desktop.
     let width = ow.min(ww).max(minimum.0.checked_add(frame.0)?);
     let height = oh.min(wh).max(minimum.1.checked_add(frame.1)?);
     let left = i64::from(outer.left).clamp(
@@ -68,7 +68,8 @@ fn placement(
     })
 }
 
-pub(super) fn fit_to_work_area(window: &slint::Window) -> bool {
+/// `minimum` is the smallest logical client size the window accepts.
+pub(super) fn fit_to_work_area(window: &slint::Window, minimum: (f32, f32)) -> bool {
     let owner = window.window_handle();
     let Ok(handle) = owner.window_handle() else {
         return false;
@@ -98,7 +99,10 @@ pub(super) fn fit_to_work_area(window: &slint::Window) -> bool {
     if !scale.is_finite() || scale <= 0.0 {
         return false;
     }
-    let minimum = ((960.0 * scale).ceil() as u32, (600.0 * scale).ceil() as u32);
+    let minimum = (
+        (minimum.0 * scale).ceil() as u32,
+        (minimum.1 * scale).ceil() as u32,
+    );
     let Some(client_size) = client.size() else {
         return false;
     };

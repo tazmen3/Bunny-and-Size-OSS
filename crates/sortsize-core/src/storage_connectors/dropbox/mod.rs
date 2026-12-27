@@ -1,6 +1,7 @@
 //! Dropbox API v2, limited to OAuth and read-only file metadata.
 
 mod oauth;
+mod session;
 #[cfg(test)]
 mod tests;
 
@@ -10,22 +11,41 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use ureq::http::{Response, StatusCode, header};
 use ureq::{Agent, Body};
 
-use super::{Capabilities, Page, RemoteEntry, RemoteError, RemoteKind, RemoteSource};
+use super::{
+    Capabilities, Page, RemoteEntry, RemoteError, RemoteKind, RemoteSource, TreeEntry, TreePage,
+};
 
 pub use oauth::{DropboxAuthorization, DropboxOAuth, DropboxTokens};
+pub use session::DropboxSession;
 
 const API_ORIGIN: &str = "https://api.dropboxapi.com";
 const LIST_FOLDER: &str = "/2/files/list_folder";
 const CONTINUE_LIST: &str = "/2/files/list_folder/continue";
 const REVOKE: &str = "/2/auth/token/revoke";
 const PAGE_LIMIT: u32 = 500;
+const TREE_PAGE_LIMIT: u32 = 2000;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
+/// Dropbox prepares a page of a whole tree for longer than one folder.
+const TREE_TIMEOUT: Duration = Duration::from_secs(30);
 const PAGE_BODY_BYTES: u64 = 8 * 1024 * 1024;
 const ERROR_BODY_BYTES: u64 = 64 * 1024;
 
 /// Dropbox represents the account root by an empty locator.
 pub const ROOT_FOLDER: &str = "";
 
-/// A client for one authorized Dropbox account. The caller manages renewal.
+/// The locator of a typed folder. Dropbox wants a leading slash, no trailing
+/// one, and an empty path for the whole account.
+pub fn folder_path(typed: &str) -> String {
+    let inner = typed.trim().trim_matches('/');
+    if inner.is_empty() {
+        ROOT_FOLDER.to_owned()
+    } else {
+        format!("/{inner}")
+    }
+}
+
+/// A client for one authorized Dropbox account, one attempt per request.
+/// [`DropboxSession`] adds renewal and waits for a whole scan.
 pub struct DropboxClient {
     transport: Transport,
     authorization: String,
@@ -37,14 +57,20 @@ impl DropboxClient {
     }
 
     fn with_transport(access_token: &str, transport: Transport) -> Result<Self, RemoteError> {
+        let mut client = Self {
+            transport,
+            authorization: String::new(),
+        };
+        client.authorize(access_token)?;
+        Ok(client)
+    }
+
+    fn authorize(&mut self, access_token: &str) -> Result<(), RemoteError> {
         if !valid_secret(access_token) {
             return Err(RemoteError::Authentication);
         }
-
-        Ok(Self {
-            transport,
-            authorization: format!("Bearer {access_token}"),
-        })
+        self.authorization = format!("Bearer {access_token}");
+        Ok(())
     }
 
     /// Revoke this OAuth grant with Dropbox, including its associated refresh token.
@@ -61,16 +87,53 @@ impl DropboxClient {
         Ok(())
     }
 
-    fn list_request(
+    /// One page of a listing. `next` is empty on the last one.
+    fn list_request<T: DeserializeOwned>(
+        &self,
+        folder: &str,
+        cursor: Option<&str>,
+        recursive: bool,
+    ) -> Result<(Vec<T>, Option<String>), RemoteError> {
+        let (limit, timeout) = if recursive {
+            (TREE_PAGE_LIMIT, TREE_TIMEOUT)
+        } else {
+            (PAGE_LIMIT, REQUEST_TIMEOUT)
+        };
+        let result: ListResult<T> = match cursor {
+            Some("") => return Err(RemoteError::InvalidResponse),
+            Some(cursor) => self.post(CONTINUE_LIST, ContinueList { cursor }, timeout)?,
+            None => self.post(
+                LIST_FOLDER,
+                StartList {
+                    path: folder,
+                    recursive,
+                    include_deleted: false,
+                    include_non_downloadable_files: true,
+                    limit,
+                },
+                timeout,
+            )?,
+        };
+        if result.has_more && result.cursor.is_empty() {
+            return Err(RemoteError::InvalidResponse);
+        }
+        Ok((result.entries, result.has_more.then_some(result.cursor)))
+    }
+
+    fn post<T: DeserializeOwned>(
         &self,
         endpoint: &str,
         body: impl Serialize,
-    ) -> Result<ListResult, RemoteError> {
+        timeout: Duration,
+    ) -> Result<T, RemoteError> {
         let body = serde_json::to_vec(&body).map_err(|_| RemoteError::InvalidResponse)?;
         let response = self
             .transport
             .agent
             .post(self.transport.endpoint(endpoint))
+            .config()
+            .timeout_global(Some(timeout))
+            .build()
             .header(header::AUTHORIZATION, self.authorization.as_str())
             .header(header::CONTENT_TYPE, "application/json")
             .send(body.as_slice())
@@ -87,39 +150,24 @@ impl RemoteSource for DropboxClient {
     }
 
     fn list(&mut self, folder: &str, cursor: Option<&str>) -> Result<Page, RemoteError> {
-        let result = match cursor {
-            Some(cursor) if !cursor.is_empty() => {
-                self.list_request(CONTINUE_LIST, ContinueList { cursor })?
-            }
-            Some(_) => return Err(RemoteError::InvalidResponse),
-            None => self.list_request(
-                LIST_FOLDER,
-                StartList {
-                    path: folder,
-                    recursive: false,
-                    include_deleted: false,
-                    include_non_downloadable_files: true,
-                    limit: PAGE_LIMIT,
-                },
-            )?,
-        };
-
-        let next = if result.has_more {
-            if result.cursor.is_empty() {
-                return Err(RemoteError::InvalidResponse);
-            }
-            Some(result.cursor)
-        } else {
-            None
-        };
-
-        let entries = result
-            .entries
+        let (entries, next) = self.list_request::<ListEntry>(folder, cursor, false)?;
+        let entries = entries
             .into_iter()
             .map(ListEntry::into_remote_entry)
             .collect::<Result<_, _>>()?;
-
         Ok(Page { entries, next })
+    }
+
+    fn tree(&mut self, root: &str, cursor: Option<&str>) -> Option<Result<TreePage, RemoteError>> {
+        let page = self.list_request::<PlacedEntry>(root, cursor, true);
+        Some(page.and_then(|(entries, next)| {
+            let root = root.to_lowercase();
+            let entries = entries
+                .into_iter()
+                .filter_map(|entry| entry.into_tree_entry(&root).transpose())
+                .collect::<Result<_, _>>()?;
+            Ok(TreePage { entries, next })
+        }))
     }
 }
 
@@ -138,8 +186,8 @@ struct ContinueList<'a> {
 }
 
 #[derive(Deserialize)]
-struct ListResult {
-    entries: Vec<ListEntry>,
+struct ListResult<T> {
+    entries: Vec<T>,
     cursor: String,
     has_more: bool,
 }
@@ -174,6 +222,60 @@ impl ListEntry {
     }
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct SharingInfo {
+    no_access: bool,
+    traverse_only: bool,
+}
+
+/// An entry of a recursive listing. A deleted one has no identifier.
+#[derive(Deserialize)]
+struct PlacedEntry {
+    #[serde(rename = ".tag")]
+    tag: String,
+    #[serde(default)]
+    id: String,
+    name: String,
+    size: Option<u64>,
+    path_lower: Option<String>,
+    sharing_info: Option<SharingInfo>,
+}
+
+impl PlacedEntry {
+    /// Nothing for the root, which Dropbox lists among its own content.
+    fn into_tree_entry(self, root: &str) -> Result<Option<TreeEntry>, RemoteError> {
+        let path = self
+            .path_lower
+            .as_deref()
+            .and_then(|path| path.strip_prefix(root))
+            .ok_or(RemoteError::InvalidResponse)?
+            .to_owned();
+        if path.is_empty() && self.tag == "folder" {
+            return Ok(None);
+        }
+        if !path.starts_with('/') {
+            return Err(RemoteError::InvalidResponse);
+        }
+        let unread = self.tag == "folder"
+            && self
+                .sharing_info
+                .is_some_and(|info| info.no_access || info.traverse_only);
+        let item = if self.tag == "deleted" {
+            None
+        } else {
+            let entry = ListEntry {
+                id: self.id,
+                name: self.name,
+                tag: self.tag,
+                size: self.size,
+            };
+            Some(entry.into_remote_entry()?)
+        };
+        Ok(Some(TreeEntry { path, item, unread }))
+    }
+}
+
 struct Transport {
     agent: Agent,
     origin: String,
@@ -192,7 +294,7 @@ impl Transport {
             .max_response_header_size(32 * 1024)
             .http_status_as_error(false)
             .timeout_connect(Some(Duration::from_secs(5)))
-            .timeout_global(Some(Duration::from_secs(15)));
+            .timeout_global(Some(REQUEST_TIMEOUT));
         #[cfg(test)]
         let config = if https_only {
             config

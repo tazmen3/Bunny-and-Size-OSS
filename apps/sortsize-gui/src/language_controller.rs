@@ -215,6 +215,8 @@ impl Controller {
         let _scope = self.presentation.enter();
         self.show_language(window);
         self.show_preferences(window);
+        crate::workshop::work_folder_ui::retranslate(window, self.preferences.units);
+        crate::workshop::export_ui::retranslate(window);
         if !window.get_workshop_live() {
             window.set_status(self.status.render().into());
             window.set_errors(self.diagnostic.render().into());

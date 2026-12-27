@@ -120,7 +120,7 @@ impl Workspace {
     /// Lists the leftovers of earlier processes. Removes the lock files of
     /// processes that ended without doing it. Never removes anything else.
     pub fn residues(&self) -> crate::inventory::Result<Residues> {
-        if self.other_process_active()? {
+        if other_process_active(&self.root)? {
             return Ok(Residues::Busy);
         }
         let since = self.held_since();
@@ -151,7 +151,7 @@ impl Workspace {
         let journal = Journal::open(&self.root.join(JOURNAL))?;
         journal.record(&format!("request {}", listed.len()))?;
         let result = (|| {
-            if self.other_process_active()? {
+            if other_process_active(&self.root)? {
                 return Err(Error::Contract("another process uses the working folder"));
             }
             let current = match self.residues()? {
@@ -197,48 +197,84 @@ impl Workspace {
             .find(|(root, _, _)| root == &self.root)
             .map(|(_, _, since)| *since)
     }
+}
 
-    /// Another process holds a lock file. Stale lock files, whose process
-    /// ended, are removed on the way.
-    fn other_process_active(&self) -> crate::inventory::Result<bool> {
-        let directory = self.root.join(ACTIVITY);
-        let entries = match fs::read_dir(&directory) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
-            Err(error) => return Err(error.into()),
-        };
-        let holds = HOLDS.lock().unwrap();
-        let own: HashMap<_, _> = holds
-            .iter()
-            .filter(|(root, _, _)| root == &self.root)
-            .filter_map(|(_, file, _)| identity(file).map(|id| (id, ())))
-            .collect();
-        let mut active = false;
-        for entry in entries {
-            let entry = entry?;
-            let path = entry.path();
-            if !entry.file_type()?.is_file()
-                || path.extension().and_then(|e| e.to_str()) != Some("lock")
-            {
-                continue;
-            }
-            let Ok(file) = OpenOptions::new().read(true).write(true).open(&path) else {
-                active = true;
-                continue;
-            };
-            if identity(&file).is_some_and(|id| own.contains_key(&id)) {
-                continue;
-            }
-            match file.try_lock() {
-                Ok(()) => {
-                    // Its process ended: the lock file is a leftover itself.
-                    drop(file);
-                    let _ = fs::remove_file(&path);
-                }
-                Err(_) => active = true,
-            }
+/// Another process holds a lock file. Stale lock files, whose process
+/// ended, are removed on the way.
+fn other_process_active(own_root: &Path) -> crate::inventory::Result<bool> {
+    let directory = own_root.join(ACTIVITY);
+    let entries = match fs::read_dir(&directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error.into()),
+    };
+    let holds = HOLDS.lock().unwrap();
+    let own: HashMap<_, _> = holds
+        .iter()
+        .filter(|(root, _, _)| root == own_root)
+        .filter_map(|(_, file, _)| identity(file).map(|id| (id, ())))
+        .collect();
+    let mut active = false;
+    for entry in entries {
+        let entry = entry?;
+        let path = entry.path();
+        if !entry.file_type()?.is_file()
+            || path.extension().and_then(|e| e.to_str()) != Some("lock")
+        {
+            continue;
         }
-        Ok(active)
+        let Ok(file) = OpenOptions::new().read(true).write(true).open(&path) else {
+            active = true;
+            continue;
+        };
+        if identity(&file).is_some_and(|id| own.contains_key(&id)) {
+            continue;
+        }
+        match file.try_lock() {
+            Ok(()) => {
+                // Its process ended: the lock file is a leftover itself.
+                drop(file);
+                let _ = fs::remove_file(&path);
+            }
+            Err(_) => active = true,
+        }
+    }
+    Ok(active)
+}
+
+/// Waits, at most `limit`, until the threads of this process have removed
+/// the temporary folders it created. A process that exits at once stops them
+/// halfway and leaves the folders to the next session. Returns whether none
+/// is left. Another process using the same folder ends the wait: its own
+/// folders cannot be told apart.
+pub fn wait_for_own_folders(limit: std::time::Duration) -> bool {
+    let holds: Vec<_> = HOLDS
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(root, _, since)| (root.clone(), *since))
+        .collect();
+    let deadline = std::time::Instant::now() + limit;
+    holds
+        .iter()
+        .all(|(root, since)| own_folders_gone(root, *since, deadline))
+}
+
+fn own_folders_gone(root: &Path, since: SystemTime, deadline: std::time::Instant) -> bool {
+    loop {
+        let left = candidates(root).is_ok_and(|paths| {
+            paths
+                .iter()
+                .any(|path| folder_time(path).is_some_and(|created| created >= since))
+        });
+        if !left {
+            return true;
+        }
+        if std::time::Instant::now() >= deadline || !matches!(other_process_active(root), Ok(false))
+        {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
 
@@ -406,6 +442,28 @@ mod tests {
     fn folder(path: &Path, bytes: usize) {
         fs::create_dir_all(path).unwrap();
         fs::write(path.join("data"), vec![0; bytes]).unwrap();
+    }
+
+    #[test]
+    fn waits_for_its_own_folders_and_never_for_older_ones() {
+        let fixture = tempfile::tempdir().unwrap();
+        let work = Workspace::open(fixture.path(), true).unwrap();
+        folder(&work.path().join("bunny-direct-view-old"), 1);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        work.hold_activity().unwrap();
+        let since = work.held_since().unwrap();
+        let after = |ms| std::time::Instant::now() + std::time::Duration::from_millis(ms);
+        assert!(own_folders_gone(work.path(), since, after(0)));
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let own = work.temporary("bunny-direct-view-").unwrap();
+        assert!(!own_folders_gone(work.path(), since, after(60)));
+        let closing = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            drop(own);
+        });
+        assert!(own_folders_gone(work.path(), since, after(10_000)));
+        closing.join().unwrap();
+        assert!(work.path().join("bunny-direct-view-old").exists());
     }
 
     #[test]

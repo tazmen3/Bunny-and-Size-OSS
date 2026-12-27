@@ -1,4 +1,4 @@
-Bunny and Size 0.6.0 - Ubuntu x86_64
+Bunny and Size 0.7.0 - Ubuntu x86_64
 
 Les textes ci-dessous, repris de la version 0.5.0, restent applicables. Les composants
 ajoutés depuis, leurs licences et leurs sources sont dans distribution-legal/linux-extra-0.6/
@@ -15,5 +15,5 @@ The inherited notices are retained verbatim as historical evidence: their former
 The eight reviewed V0.5 additions select MIT; SQLite public-domain notices are retained.
 Native enabled-feature reconciliation, binary qualification and publication approval remain separate; packaging does not certify them.
 
-Ajouts de la version Windows 0.6.0 : distribution-legal/windows-extra/
+Ajouts de la version Windows 0.7.0 : distribution-legal/windows-extra/
 Sources des composants, dans cette archive : cargo-vendor/

@@ -136,10 +136,53 @@ pub fn main_entry() -> ExitCode {
     match run(Cli::parse()) {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
-            eprintln!("Bunny and Size : {}", error.to_string().escape_debug());
+            eprintln!(
+                "Bunny and Size : {}",
+                readable(&explained(&error.to_string()))
+            );
             ExitCode::FAILURE
         }
     }
+}
+
+/// Texte pour un terminal : les caractères de contrôle ou invisibles sont
+/// échappés, mais apostrophes, guillemets et barres obliques inverses restent
+/// tels quels. Le JSON garde les chemins exacts.
+fn readable(text: &str) -> String {
+    let mut shown = String::with_capacity(text.len());
+    for piece in text.split_inclusive(['\'', '"', '\\']) {
+        let plain = piece.trim_end_matches(['\'', '"', '\\']);
+        shown.extend(plain.escape_debug());
+        shown.push_str(&piece[plain.len()..]);
+    }
+    shown
+}
+
+/// Refus de sécurité en clair, avec l'emplacement réseau en cause quand un
+/// argument le désigne. Les autres messages restent tels quels.
+#[cfg(any(target_os = "linux", windows))]
+fn explained(message: &str) -> String {
+    use sortsize_core::acquisition::{REFUSED, SourceClass, source_class};
+    if !message.contains(REFUSED) {
+        return message.into();
+    }
+    // Classer un chemin lit la table des montages, jamais l'emplacement.
+    let distant = std::env::args_os()
+        .skip(1)
+        .map(std::path::PathBuf::from)
+        .find(|path| source_class(path).is_ok_and(|class| class != SourceClass::Local));
+    let reason = match distant {
+        Some(path) => format!(
+            "{} est sur un partage réseau ou un support qui n'est pas reconnu comme disque local ; la ligne de commande refuse cet emplacement. Pour analyser un partage, utilisez l'application ; pour ranger des mesures, choisissez un dossier d'un disque local",
+            path.display()
+        ),
+        None => "emplacement refusé par sécurité : le chemin passe par un lien, une jonction ou un autre volume, ou il a changé pendant la lecture".into(),
+    };
+    message.replace(REFUSED, &reason)
+}
+#[cfg(not(any(target_os = "linux", windows)))]
+fn explained(message: &str) -> String {
+    message.into()
 }
 
 fn run(cli: Cli) -> Result<u8, Box<dyn std::error::Error>> {
@@ -341,7 +384,7 @@ fn write_report(writer: &mut impl Write, report: &ScanReport, format: Format) ->
             writeln!(writer)
         }
         Format::Text => {
-            writeln!(writer, "Source : {}", report.root.display.escape_debug())?;
+            writeln!(writer, "Source : {}", readable(&report.root.display))?;
             writeln!(writer, "État : {:?}", report.coverage)?;
             writeln!(writer, "Fichiers : {}", report.files)?;
             writeln!(writer, "Dossiers (racine incluse) : {}", report.directories)?;
@@ -397,11 +440,28 @@ fn write_report(writer: &mut impl Write, report: &ScanReport, format: Format) ->
                 writeln!(
                     writer,
                     "  {} : {}",
-                    error.path.display.escape_debug(),
-                    error.message.escape_debug()
+                    readable(&error.path.display),
+                    readable(&error.message)
                 )?;
             }
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::readable;
+
+    #[test]
+    fn messages_keep_quotes_and_backslashes_but_no_control_character() {
+        let message = r#"Impossible d'accéder à \\nas\été "2026" : refusé"#;
+        assert_eq!(readable(message), message);
+        assert_eq!(readable(r"C:\"), r"C:\");
+        assert_eq!(
+            readable("a'\nb\u{1b}[31m\\\u{202e}"),
+            r"a'\nb\u{1b}[31m\\u{202e}"
+        );
+        assert_eq!(readable(""), "");
     }
 }

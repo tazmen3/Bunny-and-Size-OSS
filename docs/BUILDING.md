@@ -1,4 +1,4 @@
-# Build Bunny and Size 0.6.0
+# Build Bunny and Size 0.7.0
 
 Use Rust 1.99.0. The source tree includes Cargo lockfiles and a local dependency mirror (`cargo-vendor`) for offline builds. On Windows, install Visual Studio Build Tools with C++ and the Windows SDK, then use an x64 Developer Shell. On Ubuntu, install `build-essential`, `pkg-config` and `libfontconfig1-dev`.
 

@@ -15,9 +15,12 @@ const CELL_CHARS: usize = 32_767;
 /// Caractères d'un nom de feuille.
 const SHEET_NAME_CHARS: usize = 31;
 
+#[derive(Debug, PartialEq)]
 pub(super) enum Cell<'a> {
     Text(&'a str),
     Number(u64),
+    /// A byte count, signed for a variation, shown with thousands separators.
+    Bytes(i128),
     Empty,
 }
 
@@ -29,6 +32,7 @@ pub(super) fn error(error: XlsxError) -> io::Error {
 pub(super) struct Book {
     workbook: Workbook,
     bold: Format,
+    bytes: Format,
     names: Vec<String>,
     /// Current table: name, headings, widths, sheet index, next row.
     table: Option<Table>,
@@ -52,6 +56,7 @@ impl Book {
         Ok(Self {
             workbook,
             bold: Format::new().set_bold(),
+            bytes: Format::new().set_num_format("#,##0"),
             names: Vec::new(),
             table: None,
             truncated_cells: 0,
@@ -162,6 +167,11 @@ impl Book {
                 Cell::Number(n) => {
                     sheet
                         .write_number(table.row, col, *n as f64)
+                        .map_err(error)?;
+                }
+                Cell::Bytes(n) => {
+                    sheet
+                        .write_number_with_format(table.row, col, *n as f64, &self.bytes)
                         .map_err(error)?;
                 }
                 Cell::Empty => {}

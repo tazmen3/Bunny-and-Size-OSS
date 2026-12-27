@@ -929,6 +929,10 @@ fn results(
                     "{} {}",
                     if s.complete {
                         tr!("Complete")
+                    } else if s.limited_to_saved_sizes() {
+                        // Every retained file was read; the sentence on the
+                        // saved sizes, in the statistics, says what remains.
+                        tr!("Complete, based on the saved sizes")
                     } else {
                         tr!("Incomplete coverage")
                     },
@@ -983,10 +987,11 @@ fn results(
                     .collect();
                 // RC4: groups numbered 1, 2, 3… in order, not by internal id.
                 let numbers = super::duplicates::page_group_numbers(dp, duplicate_first);
-                for (index, (cell, ((_, copy, alias), group))) in p
+                let copies = job.copy_numbers(dp)?;
+                for (index, (cell, (((_, _, alias), group), copy))) in p
                     .columns
                     .iter_mut()
-                    .zip(dp.labels.iter().zip(&numbers))
+                    .zip(dp.labels.iter().zip(&numbers).zip(&copies))
                     .enumerate()
                 {
                     let label = if s.unverified_sources > 0 {
@@ -1003,8 +1008,8 @@ fn results(
                     .into();
                     cell.first = p.duplicate_group_first.get(index).copied().unwrap_or(false);
                 }
-                for (row, ((_, copy, alias), group)) in
-                    p.model.iter_mut().zip(dp.labels.iter().zip(&numbers))
+                for (row, (((_, _, alias), group), copy)) in
+                    p.model.iter_mut().zip(dp.labels.iter().zip(&numbers).zip(&copies))
                 {
                     row.label = format!(
                         "{} {}{}",
@@ -1041,37 +1046,11 @@ impl Host {
         self.close_empty_analysis(w);
         self.cancel_duplicate_task();
         self.reset_duplicate_review(w, true);
-        self.search_cancel.cancel();
-        self.search_id += 1;
-        self.search_current = None;
-        self.search_pending = None;
-        let mut l = self.service.lane.lock().unwrap();
-        l.search = None;
-        l.search_current = None;
-        l.search_page = None;
-        l.search_statistics = None;
-        l.search_duplicates = None;
-        l.search_sort = None;
+        self.drop_search(w);
+        // A line about results that are gone would sit above an empty table.
+        w.set_search_status("".into());
         w.set_search_visible(false);
-        w.set_search_busy(false);
         w.set_duplicate_waiting_for_scan(false);
-        w.set_search_token(0);
-        w.set_search_scope("".into());
-        w.set_search_age_reference("".into());
-        w.set_search_statistics("".into());
-        w.set_search_export_note("".into());
-        w.set_search_complete(false);
-        w.set_search_duplicates_visible(false);
-        w.set_search_order(0);
-        w.set_search_matches("".into());
-        w.set_search_scroll_y(0.);
-        w.set_search_statistics_visible(false);
-        w.set_search_results(ModelRc::default());
-        w.set_search_rows(ModelRc::default());
-        w.set_search_selected(-1);
-        w.set_search_full_path("".into());
-        w.set_search_previous(false);
-        w.set_search_next(false);
         w.set_duplicate_rows(ModelRc::default());
         w.set_duplicate_folder_view(false);
         w.set_duplicate_folder_detail(false);
@@ -1136,6 +1115,40 @@ impl Host {
         );
         self.begin_search(w);
     }
+    /// Stops the current search and empties its results; the panel stays open.
+    fn drop_search(&mut self, w: &SortSizeWindow) {
+        self.search_cancel.cancel();
+        self.search_id += 1;
+        self.search_current = None;
+        self.search_pending = None;
+        {
+            let mut l = self.service.lane.lock().unwrap();
+            l.search = None;
+            l.search_current = None;
+            l.search_page = None;
+            l.search_statistics = None;
+            l.search_duplicates = None;
+            l.search_sort = None;
+        }
+        w.set_search_busy(false);
+        w.set_search_token(0);
+        w.set_search_scope("".into());
+        w.set_search_age_reference("".into());
+        w.set_search_statistics("".into());
+        w.set_search_export_note("".into());
+        w.set_search_complete(false);
+        w.set_search_duplicates_visible(false);
+        w.set_search_order(0);
+        w.set_search_matches("".into());
+        w.set_search_scroll_y(0.);
+        w.set_search_statistics_visible(false);
+        w.set_search_results(ModelRc::default());
+        w.set_search_rows(ModelRc::default());
+        w.set_search_selected(-1);
+        w.set_search_full_path("".into());
+        w.set_search_previous(false);
+        w.set_search_next(false);
+    }
     fn begin_search(&mut self, w: &SortSizeWindow) {
         // Any other action drops a pending Replace or Confirm deletion.
         w.set_search_template_pending(0);
@@ -1158,6 +1171,8 @@ impl Host {
         let query = match read_panel(w).query() {
             Ok(query) => query,
             Err(error) => {
+                // The rows of the previous search do not answer this request.
+                self.drop_search(w);
                 w.set_search_status(panel_message(error).into());
                 return;
             }
@@ -1166,11 +1181,8 @@ impl Host {
             w.set_search_status(tr!("Choose a source and start an inventory first.").into());
             return;
         }
-        self.search_cancel.cancel();
+        self.drop_search(w);
         self.search_cancel = Default::default();
-        self.search_id += 1;
-        self.search_current = None;
-        self.search_pending = None;
         let mut l = self.service.lane.lock().unwrap();
         l.search_current = Some(self.search_id);
         l.search = Some(Request {
@@ -1178,30 +1190,7 @@ impl Host {
             query,
             cancel: self.search_cancel.clone(),
         });
-        l.search_page = None;
-        l.search_statistics = None;
-        l.search_duplicates = None;
-        l.search_sort = None;
-        w.set_search_token(0);
-        w.set_search_scope("".into());
-        w.set_search_age_reference("".into());
-        w.set_search_statistics("".into());
-        w.set_search_export_note("".into());
-        w.set_search_complete(false);
-        w.set_search_duplicates_visible(false);
-        w.set_search_order(0);
-        w.set_search_matches("".into());
-        w.set_search_scroll_y(0.);
-        w.set_search_statistics_visible(false);
-        w.set_search_results(ModelRc::default());
-        w.set_search_rows(ModelRc::default());
-        w.set_search_statistics("".into());
-        w.set_search_export_note("".into());
-        w.set_search_selected(-1);
-        w.set_search_full_path("".into());
         w.set_search_busy(true);
-        w.set_search_previous(false);
-        w.set_search_next(false);
         w.set_search_status(
             tr!("Waiting for the frozen inventory; cancelling search leaves the scan running.")
                 .into(),

@@ -292,18 +292,18 @@ fn preview_descriptor(saved: &Saved) -> String {
     )
 }
 fn date(t: i64) -> String {
-    let Ok(time) = system_time(t) else {
+    if system_time(t).is_err() {
         return tr!("Unknown").into();
-    };
-    date_label(time)
+    }
+    crate::date_label::local_second(t)
 }
-fn date_label(time: SystemTime) -> String {
-    crate::date_label::format_date(sortsize_core::MetadataValue::Known {
-        value: time,
-        accuracy: sortsize_core::ValueAccuracy::Exact,
-    })
-    .replace(".000000000", "")
-    .replace(",000000000", "")
+/// A report is dated to the second and names its zone.
+pub(super) fn date_label(time: SystemTime) -> String {
+    let seconds = crate::date_label::unix_ns(time).div_euclid(1_000_000_000);
+    i64::try_from(seconds).map_or_else(
+        |_| tr!("Unknown").into(),
+        |t| format!("{} {}", crate::date_label::local_second(t), crate::date_label::zone_label(t)),
+    )
 }
 fn clipped(p: &Path) -> String {
     label(p).chars().take(160).collect()
@@ -1375,32 +1375,41 @@ pub(super) fn run(
 impl Host {
     pub(super) fn output_report(&self, w: &SortSizeWindow, saved: bool, mode: i32) {
         let mode = printable::Output::from_ui(mode);
-        let doc = if saved {
-            let Some(p) = self
+        if let Some(doc) = self.report(w, saved) {
+            printable::output(
+                doc,
+                mode,
+                rfd::FileDialog::new().set_parent(&w.window().window_handle()),
+            );
+        }
+    }
+
+    fn report(&self, w: &SortSizeWindow, saved: bool) -> Option<printable::Document> {
+        if saved {
+            let p = self
                 .evolution_catalogue(w)
-                .filter(|p| !p.history.heading.is_empty())
-            else {
-                return;
-            };
-            printable::saved(&p.history, &p.summary)
-        } else {
-            let Some(p) = self
-                .current
-                .as_deref()
-                .filter(|p| p.epoch == self.epoch && p.token == w.get_workshop_token())
-            else {
-                return;
-            };
-            let Some(root) = self.requested.as_deref() else {
-                return;
-            };
-            printable::occupation(root, p, w)
-        };
-        printable::output(
-            doc,
-            mode,
-            rfd::FileDialog::new().set_parent(&w.window().window_handle()),
-        );
+                .filter(|p| !p.history.heading.is_empty())?;
+            return Some(printable::saved(&p.history, &p.summary));
+        }
+        let p = self
+            .current
+            .as_deref()
+            .filter(|p| p.epoch == self.epoch && p.token == w.get_workshop_token())?;
+        Some(printable::occupation(self.requested.as_deref()?, p, w))
+    }
+
+    /// Writes the Excel report without its save dialog; returns the title and
+    /// the sum of each numeric column.
+    #[cfg(test)]
+    pub(super) fn test_excel_report(
+        &self,
+        w: &SortSizeWindow,
+        saved: bool,
+        path: &Path,
+    ) -> Vec<(String, i128)> {
+        let doc = self.report(w, saved).unwrap();
+        printable::save_xlsx(&doc, path).unwrap();
+        doc.byte_sums()
     }
 
     fn evolution_catalogue(&self, w: &SortSizeWindow) -> Option<&Prepared> {
@@ -1529,7 +1538,7 @@ impl Host {
             .window
             .set_scope_path(panel.series.root.as_str().into());
         let selected = panel.publish(controller.preferences.units);
-        if panel.window.show().is_err() {
+        if crate::dialog_placement::show_near(&panel.window, w.window()).is_err() {
             let _ = panel.window.hide();
             self.evolution = None;
             w.set_cache_status(tr!("Could not open the evolution window.").into());

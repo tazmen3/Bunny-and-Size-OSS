@@ -758,7 +758,7 @@ pub(crate) fn connect(window: &SortSizeWindow, state: &Rc<RefCell<Controller>>) 
         let _scope = state.presentation.enter();
         if state.analysis.receiver.is_some() {
             if let Some(panel) = &state.analysis.window {
-                let _ = panel.show();
+                let _ = crate::dialog_placement::show_near(panel, window.window());
             }
             state.analysis.retranslate(state.presentation);
             return;
@@ -914,7 +914,7 @@ pub(crate) fn connect(window: &SortSizeWindow, state: &Rc<RefCell<Controller>>) 
         state.analysis.units = state.preferences.units;
         state.analysis.snapshot = Some(snapshot);
         if let Some(panel) = &state.analysis.window {
-            let _ = panel.show();
+            let _ = crate::dialog_placement::show_near(panel, window.window());
         }
         state.analysis.start(false);
     });

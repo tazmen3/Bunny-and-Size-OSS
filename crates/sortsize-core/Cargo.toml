@@ -26,6 +26,9 @@ base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
 getrandom = "=0.4.3"
 # Already used by Slint; MIT OR Apache-2.0. Namespace-aware DAV multistatus parsing.
 roxmltree = { version = "=0.21.1", default-features = false, features = ["std"] }
+# TLS stack of ureq. Direct use: certificate fingerprints confirmed by the user for DSM.
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "=1.0.12"
 # Same certificate parser as ureq/rustls; validate explicit WebDAV trust anchors at import.
 rustls-webpki = { version = "=0.103.17", default-features = false }
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }

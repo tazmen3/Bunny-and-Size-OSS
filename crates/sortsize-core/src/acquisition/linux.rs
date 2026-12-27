@@ -6,7 +6,9 @@ use std::{
     os::unix::{ffi::OsStringExt, fs::MetadataExt},
 };
 mod directory;
+mod listing;
 pub(super) use directory::Directory;
+pub(crate) use listing::ListingScope;
 
 fn decode(bytes: &[u8]) -> io::Result<PathBuf> {
     let mut result = Vec::new();
@@ -128,16 +130,17 @@ fn gvfs_scope(table: &[Boundary], path: &Path) -> io::Result<()> {
     }
 }
 pub(super) fn boundaries(path: &Path) -> io::Result<Vec<Boundary>> {
+    let table = parse(&read_table(&mut fs::File::open("/proc/self/mountinfo")?)?)?;
+    gvfs_scope(&table, path)?;
+    Ok(table)
+}
+fn read_table(source: &mut fs::File) -> io::Result<Vec<u8>> {
     let mut data = Vec::new();
-    fs::File::open("/proc/self/mountinfo")?
-        .take(16 * 1024 * 1024 + 1)
-        .read_to_end(&mut data)?;
+    source.take(16 * 1024 * 1024 + 1).read_to_end(&mut data)?;
     if data.len() > 16 * 1024 * 1024 {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    let table = parse(&data)?;
-    gvfs_scope(&table, path)?;
-    Ok(table)
+    Ok(data)
 }
 pub(super) fn stamp(_: &Path, m: &fs::Metadata) -> io::Result<Stamp> {
     Ok(Stamp {

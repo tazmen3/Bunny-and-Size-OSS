@@ -1,4 +1,4 @@
-Bunny and Size 0.6.0 - Ubuntu x86_64
+Bunny and Size 0.7.0 - Ubuntu x86_64
 
 Les textes ci-dessous, repris de la version 0.5.0, restent applicables. Les composants
 ajoutés depuis, leurs licences et leurs sources sont dans distribution-legal/linux-extra-0.6/
@@ -17,7 +17,7 @@ Native enabled-feature reconciliation, binary qualification and publication appr
 
 Full inherited copyrights and texts: distribution-legal/.
 
-Ajouts de la version Ubuntu 0.6.0
+Ajouts de la version Ubuntu 0.7.0
 
 - bumpalo 3.20.3 : MIT OR Apache-2.0
 - bytes 1.12.1 : MIT
@@ -46,5 +46,5 @@ Ajouts de la version Ubuntu 0.6.0
 
 Textes complets et sources : distribution-legal/linux-extra-0.6/
 
-Ajouts de la version Windows 0.6.0 : distribution-legal/windows-extra/
+Ajouts de la version Windows 0.7.0 : distribution-legal/windows-extra/
 Sources des composants, dans cette archive : cargo-vendor/

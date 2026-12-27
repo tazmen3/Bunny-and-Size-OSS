@@ -47,6 +47,12 @@ pub(crate) struct PendingDirectory {
     pub(crate) depth: usize,
 }
 
+/// Boundary evidence kept for the entries of one open listing.
+#[cfg(target_os = "linux")]
+pub(crate) type Scope = crate::acquisition::ListingScope;
+#[cfg(not(target_os = "linux"))]
+pub(crate) type Scope = ();
+
 pub(crate) struct LocalSource {
     root: PathBuf,
     #[cfg(any(target_os = "linux", windows))]
@@ -62,7 +68,7 @@ pub(crate) struct LocalWalker {
     root_pending: bool,
     pending: Vec<PendingDirectory>,
     pending_bytes: usize,
-    current: Option<(PendingDirectory, ReadDir)>,
+    current: Option<(PendingDirectory, ReadDir, Scope)>,
     limits: TraversalLimits,
     pub(crate) stats: TraversalStats,
     cancellation: CancellationToken,
@@ -142,15 +148,38 @@ impl LocalSource {
             Ok(())
         }
     }
-    pub(crate) fn entry_kind(&self, entry: &std::fs::DirEntry) -> std::io::Result<FileType> {
+    fn check_entry(&self, scope: &mut Scope, path: &Path) -> std::io::Result<()> {
+        #[cfg(target_os = "linux")]
+        return self.boundary.authorize_entry(scope, path);
+        #[cfg(not(target_os = "linux"))]
+        {
+            let () = scope;
+            self.check_boundary(path)
+        }
+    }
+    fn entry_kind(
+        &self,
+        scope: &mut Scope,
+        entry: &std::fs::DirEntry,
+    ) -> std::io::Result<FileType> {
         // DirEntry::file_type may itself stat on a filesystem without d_type.
-        self.check_boundary(&entry.path())?;
+        self.check_entry(scope, &entry.path())?;
         entry.file_type()
     }
-    pub(crate) fn open_directory(&self, path: &Path) -> Result<ReadDir, ScanIssue> {
-        self.check_boundary(path)
-            .map_err(|error| ScanIssue::io(path, "boundary", &error))?;
-        open_directory(path)
+    pub(crate) fn open_directory(&self, path: &Path) -> Result<(ReadDir, Scope), ScanIssue> {
+        let boundary = |error| ScanIssue::io(path, "boundary", &error);
+        #[cfg(target_os = "linux")]
+        {
+            let mut scope = self.boundary.listing_scope(path).map_err(boundary)?;
+            let (listing, metadata) = open_directory(path)?;
+            scope.set_directory(&metadata);
+            Ok((listing, scope))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            self.check_boundary(path).map_err(boundary)?;
+            Ok((open_directory(path)?.0, ()))
+        }
     }
     pub(crate) fn root_observation(&self) -> Observation {
         if let Err(error) = self.check_boundary(&self.root) {
@@ -180,7 +209,9 @@ impl LocalSource {
         false
     }
     pub(crate) fn observe(&self, path: &Path, depth: usize, expected: FileType) -> Observation {
-        self.observe_with(path, depth, expected, || std::fs::symlink_metadata(path))
+        self.observe_with(path, depth, expected, None, || {
+            std::fs::symlink_metadata(path)
+        })
     }
 
     pub(crate) fn observe_entry(
@@ -188,12 +219,13 @@ impl LocalSource {
         path: &Path,
         depth: usize,
         entry: &std::fs::DirEntry,
+        scope: &mut Scope,
     ) -> Observation {
-        let expected = match self.entry_kind(entry) {
+        let expected = match self.entry_kind(scope, entry) {
             Ok(kind) => kind,
             Err(error) => return Observation::Error(ScanIssue::io(path, "metadata", &error)),
         };
-        self.observe_with(path, depth, expected, || {
+        self.observe_with(path, depth, expected, Some(scope), || {
             // Windows returns enumeration metadata without another path query.
             // It may already be stale (including NTFS hardlink index metadata).
             // The type comparison below is NOT an independent freshness check.
@@ -211,18 +243,29 @@ impl LocalSource {
         path: &Path,
         depth: usize,
         expected: FileType,
+        mut scope: Option<&mut Scope>,
         metadata: impl FnOnce() -> std::io::Result<std::fs::Metadata>,
     ) -> Observation {
         if depth > 0 && self.excluded(path, expected.is_dir()) {
             return Observation::Excluded;
         }
-        if let Err(error) = self.check_boundary(path) {
+        let checked = match &mut scope {
+            Some(scope) => self.check_entry(scope, path),
+            None => self.check_boundary(path),
+        };
+        if let Err(error) = checked {
             return Observation::Error(ScanIssue::io(path, "boundary", &error));
         }
         let metadata = match metadata() {
             Ok(metadata) => metadata,
             Err(error) => return Observation::Error(ScanIssue::io(path, "metadata", &error)),
         };
+        #[cfg(target_os = "linux")]
+        if let Some(scope) = scope
+            && let Err(error) = self.boundary.confirm_entry(scope, path, &metadata)
+        {
+            return Observation::Error(ScanIssue::io(path, "boundary", &error));
+        }
         let kind = metadata.file_type();
         if kind != expected {
             return changed(path);
@@ -351,8 +394,7 @@ impl LocalWalker {
         true
     }
 
-    fn observe(&mut self, path: &Path, depth: usize, entry: &std::fs::DirEntry) -> Observation {
-        let mut observation = self.source.observe_entry(path, depth, entry);
+    fn deferred(&mut self, path: &Path, depth: usize, mut observation: Observation) -> Observation {
         if let Observation::Directory {
             depth_limited: false,
             resource_limited,
@@ -365,10 +407,12 @@ impl LocalWalker {
     }
 }
 
-pub(crate) fn open_directory(path: &Path) -> Result<ReadDir, ScanIssue> {
+fn open_directory(path: &Path) -> Result<(ReadDir, std::fs::Metadata), ScanIssue> {
     match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_dir() && !is_link_or_reparse(&metadata) => {
-            std::fs::read_dir(path).map_err(|error| ScanIssue::io(path, "list", &error))
+            std::fs::read_dir(path)
+                .map(|listing| (listing, metadata))
+                .map_err(|error| ScanIssue::io(path, "list", &error))
         }
         Ok(_) => Err(changed_issue(path)),
         Err(error) => Err(ScanIssue::io(path, "list", &error)),
@@ -431,13 +475,14 @@ impl Iterator for LocalWalker {
                 }
                 return Some((path, observation));
             }
-            if let Some((directory, listing)) = &mut self.current {
+            if let Some((directory, listing, scope)) = &mut self.current {
                 let item = listing.next();
                 let depth = directory.depth + 1;
                 match item {
                     Some(Ok(entry)) => {
                         let path = entry.path();
-                        let observation = self.observe(&path, depth, &entry);
+                        let observation = self.source.observe_entry(&path, depth, &entry, scope);
+                        let observation = self.deferred(&path, depth, observation);
                         return Some((path, observation));
                     }
                     Some(Err(error)) => {
@@ -456,8 +501,8 @@ impl Iterator for LocalWalker {
             // symlink must not be followed. This is not an atomic filesystem snapshot.
             let listing = self.source.open_directory(&directory.path);
             match listing {
-                Ok(listing) => {
-                    self.current = Some((directory, listing));
+                Ok((listing, scope)) => {
+                    self.current = Some((directory, listing, scope));
                     self.stats.peak_open_directories = 1;
                 }
                 Err(issue) => {

@@ -281,14 +281,20 @@ fn add_source_dialog_seven_languages_states_render_and_keyboard_actions_are_sepa
     // Reach each provider with the keyboard, then continue to the native path.
     let provider = Rc::new(Cell::new(None));
     let selected = provider.clone();
-    dialog.on_open_provider(move |phone| selected.set(Some(phone)));
+    dialog.on_open_provider(move |index| selected.set(Some(index)));
     key(&dialog, Key::Tab.into()); // Disconnected sources
     key(&dialog, Key::Tab.into()); // WebDAV
     key(&dialog, Key::Return.into());
-    assert_eq!(provider.get(), Some(false));
+    assert_eq!(provider.get(), Some(0));
     key(&dialog, Key::Tab.into()); // MTP
     key(&dialog, Key::Return.into());
-    assert_eq!(provider.get(), Some(true));
+    assert_eq!(provider.get(), Some(1));
+    key(&dialog, Key::Tab.into()); // DSM
+    key(&dialog, Key::Return.into());
+    assert_eq!(provider.get(), Some(2));
+    key(&dialog, Key::Tab.into()); // Dropbox
+    key(&dialog, Key::Return.into());
+    assert_eq!(provider.get(), Some(3));
     key(&dialog, Key::Tab.into()); // Source type
     key(&dialog, Key::Tab.into()); // Path
     key(&dialog, "x".into());

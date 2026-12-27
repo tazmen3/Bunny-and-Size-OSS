@@ -2276,6 +2276,7 @@ fn show_results(
             p.folder_view = !matches!(view, View::Files);
             p.folder_detail = matches!(view, View::Folder(_));
             let numbers = page_group_numbers(&page, file_first);
+            let copies = job.copy_numbers(&page)?;
             p.duplicate_model = page
                 .rows
                 .iter()
@@ -2309,8 +2310,8 @@ fn show_results(
                 .iter()
                 .zip(&page.labels)
                 .zip(&page.sides)
-                .zip(&numbers)
-                .map(|(((row, (_, representative, alias)), side), group)| {
+                .zip(numbers.iter().zip(&copies))
+                .map(|(((row, (_, _, alias)), side), (group, copy))| {
                     let provenance = if context.single() {
                         String::new()
                     } else {
@@ -2321,9 +2322,9 @@ fn show_results(
                         label: format!(
                             "{provenance}{} {} {} · {}",
                             if s.unverified_sources > 0 {
-                                tr_format!("Group {} · location {} ·", group, representative)
+                                tr_format!("Group {} · location {} ·", group, copy)
                             } else {
-                                tr_format!("Group {} · copy {} ·", group, representative)
+                                tr_format!("Group {} · copy {} ·", group, copy)
                             },
                             tr!("Verified exact"),
                             if *alias { tr!("Hardlink alias") } else { "" },
@@ -2746,12 +2747,21 @@ fn export_duplicates(
             number += 1;
             writer.group(group, number)?;
             let mut member_after = None;
+            // Paths come in order: a new copy follows the last one.
+            let (mut copies, mut numbered) = (0u64, (0u64, 0u64));
             loop {
                 let members = job.members(group.id, member_after).map_err(error)?;
                 let Some(last) = members.last() else { break };
                 member_after = Some(last.cursor);
                 for member in &members {
-                    writer.member(member)?;
+                    if member.cursor == member.representative {
+                        copies += 1;
+                        numbered = (member.representative, copies);
+                    } else if numbered.0 != member.representative {
+                        let copy = job.copy_number(group.id, member.representative);
+                        numbered = (member.representative, copy.map_err(error)?);
+                    }
+                    writer.member(member, numbered.1)?;
                 }
             }
         }
@@ -4017,6 +4027,7 @@ mod tests {
             std::fs::write(root.join("x-first"), b"first identical content").unwrap();
             std::fs::write(root.join("y-second"), b"second identical").unwrap();
         }
+        std::fs::hard_link(a.join("x-first"), a.join("x-first-link")).unwrap();
         let ai = inventory(&a, &t.path().join("inventory-a"), 771);
         let bi = inventory(&b, &t.path().join("inventory-b"), 772);
         let lane = Arc::new(Shared::detached(service::Lane::default()));
@@ -4047,7 +4058,7 @@ mod tests {
             .iter()
             .map(|row| row.group.to_string())
             .collect();
-        assert_eq!(column, ["1", "1", "2", "2"]);
+        assert_eq!(column, ["1", "1", "1", "2", "2"]);
         let export = |name: &str| {
             let path = t.path().join(name);
             let outcome = Arc::new(Mutex::new(None));
@@ -4070,6 +4081,13 @@ mod tests {
             .map(|line| line.split(',').next().unwrap().to_owned())
             .collect();
         assert_eq!(exported, column, "{csv}");
+        // The hardlink of a copy carries its number, not one of its own.
+        let copies: Vec<_> = csv
+            .lines()
+            .skip(1)
+            .map(|line| line.rsplit(',').next().unwrap())
+            .collect();
+        assert_eq!(copies, ["1", "1", "2", "1", "2"], "{csv}");
         let jsonl = export("groups.jsonl");
         let groups: Vec<(String, String)> = jsonl
             .lines()

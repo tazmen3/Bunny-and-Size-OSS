@@ -221,7 +221,7 @@ fn cancellation_and_partial_coverage_do_not_hide_exact_node_dates() {
         }
         assert_eq!(report.coverage, Coverage::Partial);
         assert!(tree.nodes[0].incomplete);
-        assert!(tree.details().0[0].modified.ends_with(" UTC"));
+        assert!(tree.details().0[0].modified.matches(':').count() == 2);
         let token = CancellationToken::default();
         opts.max_depth = None;
         let result = scan_inventory_with_dates(

@@ -1,10 +1,10 @@
 {
   "methode": "cargo tree --offline --locked --target x86_64-unknown-linux-gnu -e normal,build ; GUI par défaut, CLI avec --features inventory-report ; crates de macros comprises, comme dans l'inventaire Ubuntu 0.5.0. Union des deux graphes à cf69c1cf, moins celle de la 0.5.0.",
   "lockfiles_sha256": {
-    "Cargo.lock": "b2e33bdd368245105277b7350a7c30f4588b8ddf124aa6f07b21331fe4154ce0",
-    "apps/sortsize-gui/Cargo.lock": "62da0ca6d91c207af3e325460b464c167f89e3e27359c5eac3d11d9d3b1f136c"
+    "Cargo.lock": "67764a196535d56069ce09f6258d9a2ea6618f9bae472005b0ac8857b6405f54",
+    "apps/sortsize-gui/Cargo.lock": "59fe2b8e263c3ebc41bc1d259b0578dde464371684a2618a4eea05596216d326"
   },
-  "lockfiles_revision": "cf69c1cfcb670d7063825f892a33daea55f98c60",
+  "lockfiles_revision": "f851202f6379dfca377a80e500083e7736ffb2ef",
   "ajouts": [
     {
       "name": "bumpalo",

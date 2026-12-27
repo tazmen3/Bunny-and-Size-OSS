@@ -587,7 +587,7 @@ impl<'db> CandidateSink<'db> {
     ) -> Result<Vec<direct::ObservedDirectory>> {
         let batch = event.batch;
         self.progress.errors += batch.errors;
-        if let Some(error) = event.last_error {
+        for error in event.named_errors {
             self.issue(error.clone());
         }
         if batch.end.is_some() {
@@ -726,6 +726,66 @@ impl<'db> CandidateSink<'db> {
                 issues: self.issues,
             },
         ))
+    }
+}
+
+#[cfg(test)]
+mod named_error_tests {
+    use super::*;
+    use crate::scheduler::AcquisitionOperation;
+
+    /// The root of a Windows drive refuses several folders in one listing.
+    #[test]
+    fn every_failure_of_one_batch_reaches_the_details() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE candidates(id,scope,guard,side,source,inventory,generation,entry,
+             path UNIQUE,size,modified_s,modified_ns,acquired);",
+        )
+        .unwrap();
+        let mut sink = CandidateSink::new(&db, SourceId(1), GenerationId(1), None).unwrap();
+        let named = ["found.000", "System Volume Information"].map(|name| AcquisitionError {
+            path: PathBuf::from(name),
+            operation: AcquisitionOperation::Metadata,
+            kind: io::ErrorKind::PermissionDenied,
+            raw_os_error: None,
+        });
+        sink.accept(
+            direct::DirectBatch {
+                batch: direct::ObservationBatch {
+                    parent: EntryId(0),
+                    sequence: 0,
+                    end: Some(ListingEnd::Exhausted),
+                    observations: &[],
+                    evidence: &[],
+                    properties: &[],
+                    directory: None,
+                    detached: false,
+                    errors: 2,
+                    denied: 2,
+                },
+                entries_seen: 2,
+                parent_path: Path::new("drive"),
+                named_errors: &named,
+                ntfs: Default::default(),
+                frontier_bytes: 0,
+            },
+            &CancellationToken::default(),
+        )
+        .unwrap();
+        assert_eq!(sink.progress.errors, 2);
+        let paths: Vec<_> = sink
+            .issues
+            .iter()
+            .map(|issue| issue.path.as_path())
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                Path::new("found.000"),
+                Path::new("System Volume Information")
+            ]
+        );
     }
 }
 

@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: sortsize-slint-spike 0.6.0-rc.2\n"
+"Project-Id-Version: sortsize-slint-spike 0.6.0\n"
 "POT-Creation-Date: 1970-01-01 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -48,7 +48,7 @@ msgctxt "ui"
 msgid "Notices, rights and warranty disclaimer"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:116 apps/sortsize-gui/ui/main.slint:198
+#: apps/sortsize-gui/ui/main.slint:116 apps/sortsize-gui/ui/main.slint:199
 msgctxt "ui"
 msgid "Add a source"
 msgstr ""
@@ -59,8 +59,8 @@ msgid "Source reconnected. No scan has been started."
 msgstr ""
 
 #. The controller prepends this non-source row to the discovered shares.
-#: apps/sortsize-gui/ui/main.slint:138 apps/sortsize-gui/ui/main.slint:271
-#: apps/sortsize-gui/ui/main.slint:138 apps/sortsize-gui/ui/main.slint:271
+#: apps/sortsize-gui/ui/main.slint:138 apps/sortsize-gui/ui/main.slint:274
+#: apps/sortsize-gui/ui/main.slint:138 apps/sortsize-gui/ui/main.slint:274
 msgctxt "ui"
 msgid "Shares on this server"
 msgstr ""
@@ -95,7 +95,7 @@ msgctxt "ui"
 msgid "Enter an SMB address with a share, for example smb://nas/Share."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:153 apps/sortsize-gui/ui/main.slint:502
+#: apps/sortsize-gui/ui/main.slint:153 apps/sortsize-gui/ui/main.slint:505
 msgctxt "ui"
 msgid "Looking for shares on this server…"
 msgstr ""
@@ -331,569 +331,569 @@ msgctxt "ui"
 msgid "Access has not been checked."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:203 apps/sortsize-gui/ui/main.slint:219
+#: apps/sortsize-gui/ui/main.slint:204 apps/sortsize-gui/ui/main.slint:220
 msgctxt "ui"
 msgid "Disconnected sources"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:212
+#: apps/sortsize-gui/ui/main.slint:213
 msgctxt "ui"
 msgid ""
 "Reconnect a source to restore it to the active lists. No scan will be "
 "started."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:222
+#: apps/sortsize-gui/ui/main.slint:223
 msgctxt "ui"
 msgid "No disconnected sources."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:233 apps/sortsize-gui/ui/main.slint:1982
-#: apps/sortsize-gui/ui/main.slint:233 apps/sortsize-gui/ui/main.slint:1982 apps/sortsize-gui/ui/main.slint:4915
-#: apps/sortsize-gui/ui/main.slint:233 apps/sortsize-gui/ui/main.slint:1982 apps/sortsize-gui/ui/main.slint:4915 apps/sortsize-gui/ui/main.slint:6103
+#: apps/sortsize-gui/ui/main.slint:234 apps/sortsize-gui/ui/main.slint:1988
+#: apps/sortsize-gui/ui/main.slint:234 apps/sortsize-gui/ui/main.slint:1988 apps/sortsize-gui/ui/main.slint:4953
+#: apps/sortsize-gui/ui/main.slint:234 apps/sortsize-gui/ui/main.slint:1988 apps/sortsize-gui/ui/main.slint:4953 apps/sortsize-gui/ui/main.slint:6144
 msgctxt "ui"
 msgid "Close"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:235 apps/sortsize-gui/ui/main.slint:404
-#: apps/sortsize-gui/ui/main.slint:235 apps/sortsize-gui/ui/main.slint:404 apps/sortsize-gui/ui/main.slint:3862
-#: apps/sortsize-gui/ui/main.slint:235 apps/sortsize-gui/ui/main.slint:404 apps/sortsize-gui/ui/main.slint:3862 apps/sortsize-gui/ui/main.slint:3991
+#: apps/sortsize-gui/ui/main.slint:236 apps/sortsize-gui/ui/main.slint:407
+#: apps/sortsize-gui/ui/main.slint:236 apps/sortsize-gui/ui/main.slint:407 apps/sortsize-gui/ui/main.slint:3896
+#: apps/sortsize-gui/ui/main.slint:236 apps/sortsize-gui/ui/main.slint:407 apps/sortsize-gui/ui/main.slint:3896 apps/sortsize-gui/ui/main.slint:4025
 msgctxt "ui"
 msgid "Reconnect"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:243 apps/sortsize-gui/ui/main.slint:250
+#: apps/sortsize-gui/ui/main.slint:244 apps/sortsize-gui/ui/main.slint:253
 msgctxt "ui"
 msgid "Source type"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:247
+#: apps/sortsize-gui/ui/main.slint:248
 msgctxt "ui"
 msgid "Phone (MTP)…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:251 apps/sortsize-gui/ui/main.slint:257
+#: apps/sortsize-gui/ui/main.slint:254 apps/sortsize-gui/ui/main.slint:260
 msgctxt "ui"
 msgid "Server or share"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:251 apps/sortsize-gui/ui/main.slint:257
+#: apps/sortsize-gui/ui/main.slint:254 apps/sortsize-gui/ui/main.slint:260
 msgctxt "ui"
 msgid "Native path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:256
+#: apps/sortsize-gui/ui/main.slint:259
 msgctxt "ui"
 msgid "Server name, IP address or smb://server/share"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:256
+#: apps/sortsize-gui/ui/main.slint:259
 msgctxt "ui"
 msgid "Server name, IP address or full UNC share"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:260 apps/sortsize-gui/ui/main.slint:1313
-#: apps/sortsize-gui/ui/main.slint:260 apps/sortsize-gui/ui/main.slint:1313 apps/sortsize-gui/ui/main.slint:1464
-#: apps/sortsize-gui/ui/main.slint:260 apps/sortsize-gui/ui/main.slint:1313 apps/sortsize-gui/ui/main.slint:1464 apps/sortsize-gui/ui/main.slint:4034
-#: apps/sortsize-gui/ui/main.slint:260 apps/sortsize-gui/ui/main.slint:1313 apps/sortsize-gui/ui/main.slint:1464 apps/sortsize-gui/ui/main.slint:4034
+#: apps/sortsize-gui/ui/main.slint:263 apps/sortsize-gui/ui/main.slint:1318
+#: apps/sortsize-gui/ui/main.slint:263 apps/sortsize-gui/ui/main.slint:1318 apps/sortsize-gui/ui/main.slint:1469
+#: apps/sortsize-gui/ui/main.slint:263 apps/sortsize-gui/ui/main.slint:1318 apps/sortsize-gui/ui/main.slint:1469 apps/sortsize-gui/ui/main.slint:4068
+#: apps/sortsize-gui/ui/main.slint:263 apps/sortsize-gui/ui/main.slint:1318 apps/sortsize-gui/ui/main.slint:1469 apps/sortsize-gui/ui/main.slint:4068
 msgctxt "ui"
 msgid "Browse…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:263
+#: apps/sortsize-gui/ui/main.slint:266
 msgctxt "ui"
 msgid ""
 "Add the server as a logical source. No share discovery or scan is required "
 "to save it."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:263
+#: apps/sortsize-gui/ui/main.slint:266
 msgctxt "ui"
 msgid ""
 "Enter a server name, IP or smb://server/share. An existing SMB mount can "
 "also be used."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:263
+#: apps/sortsize-gui/ui/main.slint:266
 msgctxt "ui"
 msgid ""
 "Enter a server name or IP, then search its shares; or enter a full UNC share "
 "path."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:263
+#: apps/sortsize-gui/ui/main.slint:266
 msgctxt "ui"
 msgid "Choose an existing local folder."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:263
+#: apps/sortsize-gui/ui/main.slint:266
 msgctxt "ui"
 msgid ""
 "Choose an existing system mount. The application does not mount network "
 "shares."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:268 apps/sortsize-gui/ui/main.slint:3961
+#: apps/sortsize-gui/ui/main.slint:271 apps/sortsize-gui/ui/main.slint:3995
 msgctxt "ui"
 msgid "Find shares"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:269
+#: apps/sortsize-gui/ui/main.slint:272
 msgctxt "ui"
 msgid "Connect with Ubuntu"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:269
+#: apps/sortsize-gui/ui/main.slint:272
 msgctxt "ui"
 msgid "Connect with Windows"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:277
+#: apps/sortsize-gui/ui/main.slint:280
 msgctxt "ui"
 msgid ""
 "The share list is limited. You can also enter smb://server/share manually."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:277
+#: apps/sortsize-gui/ui/main.slint:280
 msgctxt "ui"
 msgid ""
 "The share list is limited. You can also enter a full UNC share path manually."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:278 apps/sortsize-gui/ui/main.slint:279
+#: apps/sortsize-gui/ui/main.slint:281 apps/sortsize-gui/ui/main.slint:282
 msgctxt "ui"
 msgid "Display name (optional)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:280
+#: apps/sortsize-gui/ui/main.slint:283
 msgctxt "ui"
 msgid ""
 "Adding or connecting a source never starts a scan. Ubuntu handles "
 "credentials; Bunny and Size does not store passwords."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:280
+#: apps/sortsize-gui/ui/main.slint:283
 msgctxt "ui"
 msgid ""
 "Adding or connecting a source never starts a scan. Windows handles "
 "credentials; Bunny and Size does not store passwords."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:280
+#: apps/sortsize-gui/ui/main.slint:283
 msgctxt "ui"
 msgid "Adding a source never starts a scan. No password is requested or stored."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:286
+#: apps/sortsize-gui/ui/main.slint:289
 msgctxt "ui"
 msgid "Check access"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410 apps/sortsize-gui/ui/main.slint:4191
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410 apps/sortsize-gui/ui/main.slint:4191 apps/sortsize-gui/ui/main.slint:4577
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410 apps/sortsize-gui/ui/main.slint:4191 apps/sortsize-gui/ui/main.slint:4577 apps/sortsize-gui/ui/main.slint:6038
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410 apps/sortsize-gui/ui/main.slint:4191 apps/sortsize-gui/ui/main.slint:4577 apps/sortsize-gui/ui/main.slint:6038 apps/sortsize-gui/ui/main.slint:6239
-#: apps/sortsize-gui/ui/main.slint:288 apps/sortsize-gui/ui/main.slint:319 apps/sortsize-gui/ui/main.slint:1597 apps/sortsize-gui/ui/main.slint:3410 apps/sortsize-gui/ui/main.slint:4191 apps/sortsize-gui/ui/main.slint:4577 apps/sortsize-gui/ui/main.slint:6038 apps/sortsize-gui/ui/main.slint:6239
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444 apps/sortsize-gui/ui/main.slint:4230
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444 apps/sortsize-gui/ui/main.slint:4230 apps/sortsize-gui/ui/main.slint:4615
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444 apps/sortsize-gui/ui/main.slint:4230 apps/sortsize-gui/ui/main.slint:4615 apps/sortsize-gui/ui/main.slint:6079
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444 apps/sortsize-gui/ui/main.slint:4230 apps/sortsize-gui/ui/main.slint:4615 apps/sortsize-gui/ui/main.slint:6079 apps/sortsize-gui/ui/main.slint:6291
+#: apps/sortsize-gui/ui/main.slint:291 apps/sortsize-gui/ui/main.slint:322 apps/sortsize-gui/ui/main.slint:1602 apps/sortsize-gui/ui/main.slint:3444 apps/sortsize-gui/ui/main.slint:4230 apps/sortsize-gui/ui/main.slint:4615 apps/sortsize-gui/ui/main.slint:6079 apps/sortsize-gui/ui/main.slint:6291
 msgctxt "ui"
 msgid "Cancel"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:289
+#: apps/sortsize-gui/ui/main.slint:292
 msgctxt "ui"
 msgid "Add source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:301 apps/sortsize-gui/ui/main.slint:320
+#: apps/sortsize-gui/ui/main.slint:304 apps/sortsize-gui/ui/main.slint:323
 msgctxt "ui"
 msgid "Confirm disconnection"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:318
+#: apps/sortsize-gui/ui/main.slint:321
 msgctxt "ui"
 msgid "Do you really want to disconnect the source {}?"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:335
+#: apps/sortsize-gui/ui/main.slint:338
 msgctxt "ui"
 msgid ""
 "Known shares affected: {}. Newly discovered shares will also remain "
 "disconnected."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:338
+#: apps/sortsize-gui/ui/main.slint:341
 msgctxt "ui"
 msgid "The current scan will be stopped and pending operations cancelled."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:339
+#: apps/sortsize-gui/ui/main.slint:342
 msgctxt "ui"
 msgid ""
 "This source will be excluded from future scans until you explicitly "
 "reconnect it. Saved inventories will be kept."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:341
+#: apps/sortsize-gui/ui/main.slint:344
 msgctxt "ui"
 msgid "Also disconnect the network connection in Windows"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:346
+#: apps/sortsize-gui/ui/main.slint:349
 msgctxt "ui"
 msgid ""
 "Windows disconnection is unavailable for this source: its effects on other "
 "connections cannot be safely limited."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:350
+#: apps/sortsize-gui/ui/main.slint:353
 msgctxt "ui"
 msgid "Also disconnect the mount in Ubuntu"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:355
+#: apps/sortsize-gui/ui/main.slint:358
 msgctxt "ui"
 msgid ""
 "The system mount stays connected. Only an exact user mount can be safely "
 "disconnected here; other applications may use this mount."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:404 apps/sortsize-gui/ui/main.slint:409
+#: apps/sortsize-gui/ui/main.slint:407 apps/sortsize-gui/ui/main.slint:412
 msgctxt "ui"
 msgid "Disconnect"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:455
+#: apps/sortsize-gui/ui/main.slint:458
 msgctxt "ui"
 msgid "Confirm server scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:479
+#: apps/sortsize-gui/ui/main.slint:482
 msgctxt "ui"
 msgid ""
 "Choose the shares for this operation. New shares will not be added during "
 "the scan."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:480
+#: apps/sortsize-gui/ui/main.slint:483
 msgctxt "ui"
 msgid "A server scan may process large amounts of data. You can cancel it."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:481
+#: apps/sortsize-gui/ui/main.slint:484
 msgctxt "ui"
 msgid ""
 "Totals are observed logical sizes, not physical NAS usage. Shares can "
 "overlap and count the same data more than once."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:482
+#: apps/sortsize-gui/ui/main.slint:485
 msgctxt "ui"
 msgid ""
 "Share discovery is limited or uncertain. The server coverage will remain "
 "partial or unknown."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:485
+#: apps/sortsize-gui/ui/main.slint:488
 msgctxt "ui"
 msgid "Select all"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:486
+#: apps/sortsize-gui/ui/main.slint:489
 msgctxt "ui"
 msgid "Deselect all"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:487
+#: apps/sortsize-gui/ui/main.slint:490
 msgctxt "ui"
 msgid "Selected shares: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:494 apps/sortsize-gui/ui/main.slint:496
+#: apps/sortsize-gui/ui/main.slint:497 apps/sortsize-gui/ui/main.slint:499
 msgctxt "ui"
 msgid "Disconnected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:508
+#: apps/sortsize-gui/ui/main.slint:511
 msgctxt "ui"
 msgid "Confirm scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:568 apps/sortsize-gui/ui/main.slint:725
-#: apps/sortsize-gui/ui/main.slint:568 apps/sortsize-gui/ui/main.slint:725
+#: apps/sortsize-gui/ui/main.slint:571 apps/sortsize-gui/ui/main.slint:728
+#: apps/sortsize-gui/ui/main.slint:571 apps/sortsize-gui/ui/main.slint:728
 msgctxt "ui"
 msgid "Name contains"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:575 apps/sortsize-gui/ui/main.slint:725
-#: apps/sortsize-gui/ui/main.slint:575 apps/sortsize-gui/ui/main.slint:725
+#: apps/sortsize-gui/ui/main.slint:578 apps/sortsize-gui/ui/main.slint:728
+#: apps/sortsize-gui/ui/main.slint:578 apps/sortsize-gui/ui/main.slint:728
 msgctxt "ui"
 msgid "Path contains"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:582
+#: apps/sortsize-gui/ui/main.slint:585
 msgctxt "ui"
 msgid "Extension"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:589 apps/sortsize-gui/ui/main.slint:726
-#: apps/sortsize-gui/ui/main.slint:589 apps/sortsize-gui/ui/main.slint:726
+#: apps/sortsize-gui/ui/main.slint:592 apps/sortsize-gui/ui/main.slint:729
+#: apps/sortsize-gui/ui/main.slint:592 apps/sortsize-gui/ui/main.slint:729
 msgctxt "ui"
 msgid "Relative path glob"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:596 apps/sortsize-gui/ui/main.slint:726
+#: apps/sortsize-gui/ui/main.slint:599 apps/sortsize-gui/ui/main.slint:729
 msgctxt "ui"
 msgid "Minimum bytes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:603 apps/sortsize-gui/ui/main.slint:726
+#: apps/sortsize-gui/ui/main.slint:606 apps/sortsize-gui/ui/main.slint:729
 msgctxt "ui"
 msgid "Maximum bytes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:609 apps/sortsize-gui/ui/main.slint:727
-#: apps/sortsize-gui/ui/main.slint:609 apps/sortsize-gui/ui/main.slint:727
+#: apps/sortsize-gui/ui/main.slint:612 apps/sortsize-gui/ui/main.slint:730
+#: apps/sortsize-gui/ui/main.slint:612 apps/sortsize-gui/ui/main.slint:730
 msgctxt "ui"
 msgid "Path length at least"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:615 apps/sortsize-gui/ui/main.slint:1058
+#: apps/sortsize-gui/ui/main.slint:618 apps/sortsize-gui/ui/main.slint:1063
 msgctxt "ui"
 msgid "Long paths"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:616 apps/sortsize-gui/ui/main.slint:1059
+#: apps/sortsize-gui/ui/main.slint:619 apps/sortsize-gui/ui/main.slint:1064
 msgctxt "ui"
 msgid "Search for paths at least as long as the proposed threshold."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:625 apps/sortsize-gui/ui/main.slint:1128
-#: apps/sortsize-gui/ui/main.slint:625 apps/sortsize-gui/ui/main.slint:1128
+#: apps/sortsize-gui/ui/main.slint:628 apps/sortsize-gui/ui/main.slint:1133
+#: apps/sortsize-gui/ui/main.slint:628 apps/sortsize-gui/ui/main.slint:1133
 msgctxt "ui"
 msgid "At least (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:626 apps/sortsize-gui/ui/main.slint:636
+#: apps/sortsize-gui/ui/main.slint:629 apps/sortsize-gui/ui/main.slint:639
 msgctxt "ui"
 msgid ""
 "Ages count back from the measurement date of the inventory, not from today."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:635 apps/sortsize-gui/ui/main.slint:1132
-#: apps/sortsize-gui/ui/main.slint:635 apps/sortsize-gui/ui/main.slint:1132
+#: apps/sortsize-gui/ui/main.slint:638 apps/sortsize-gui/ui/main.slint:1137
+#: apps/sortsize-gui/ui/main.slint:638 apps/sortsize-gui/ui/main.slint:1137
 msgctxt "ui"
 msgid "At most (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
 msgctxt "ui"
 msgid "All types"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027 apps/sortsize-gui/ui/main.slint:4944
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032 apps/sortsize-gui/ui/main.slint:4982
 msgctxt "ui"
 msgid "Files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027 apps/sortsize-gui/ui/main.slint:3116
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027 apps/sortsize-gui/ui/main.slint:3116
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032 apps/sortsize-gui/ui/main.slint:3132
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032 apps/sortsize-gui/ui/main.slint:3132
 msgctxt "ui"
 msgid "Folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
 msgctxt "ui"
 msgid "Links"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
-#: apps/sortsize-gui/ui/main.slint:644 apps/sortsize-gui/ui/main.slint:1027
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
+#: apps/sortsize-gui/ui/main.slint:647 apps/sortsize-gui/ui/main.slint:1032
 msgctxt "ui"
 msgid "Other types"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:646 apps/sortsize-gui/ui/main.slint:1028
-#: apps/sortsize-gui/ui/main.slint:646 apps/sortsize-gui/ui/main.slint:1028
+#: apps/sortsize-gui/ui/main.slint:649 apps/sortsize-gui/ui/main.slint:1033
+#: apps/sortsize-gui/ui/main.slint:649 apps/sortsize-gui/ui/main.slint:1033
 msgctxt "ui"
 msgid "Entry type"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:654 apps/sortsize-gui/ui/main.slint:1103
+#: apps/sortsize-gui/ui/main.slint:657 apps/sortsize-gui/ui/main.slint:1108
 msgctxt "ui"
 msgid "Modification date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:654 apps/sortsize-gui/ui/main.slint:1103
+#: apps/sortsize-gui/ui/main.slint:657 apps/sortsize-gui/ui/main.slint:1108
 msgctxt "ui"
 msgid "Creation date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:654 apps/sortsize-gui/ui/main.slint:1103
+#: apps/sortsize-gui/ui/main.slint:657 apps/sortsize-gui/ui/main.slint:1108
 msgctxt "ui"
 msgid "Access date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:656
+#: apps/sortsize-gui/ui/main.slint:659
 msgctxt "ui"
 msgid "Date the ages apply to"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:662 apps/sortsize-gui/ui/main.slint:1030
-#: apps/sortsize-gui/ui/main.slint:662 apps/sortsize-gui/ui/main.slint:1030
+#: apps/sortsize-gui/ui/main.slint:665 apps/sortsize-gui/ui/main.slint:1035
+#: apps/sortsize-gui/ui/main.slint:665 apps/sortsize-gui/ui/main.slint:1035
 msgctxt "ui"
 msgid "Case sensitive"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:670 apps/sortsize-gui/ui/main.slint:1136
+#: apps/sortsize-gui/ui/main.slint:673 apps/sortsize-gui/ui/main.slint:1141
 msgctxt "ui"
 msgid "Ages from the measurement date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:692
+#: apps/sortsize-gui/ui/main.slint:695
 msgctxt "ui"
 msgid "Additional conditions"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:695 apps/sortsize-gui/ui/main.slint:715
+#: apps/sortsize-gui/ui/main.slint:698 apps/sortsize-gui/ui/main.slint:718
 msgctxt "ui"
 msgid "All of them"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:695 apps/sortsize-gui/ui/main.slint:715
+#: apps/sortsize-gui/ui/main.slint:698 apps/sortsize-gui/ui/main.slint:718
 msgctxt "ui"
 msgid "At least one"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:697
+#: apps/sortsize-gui/ui/main.slint:700
 msgctxt "ui"
 msgid "How the additional conditions combine"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:700
+#: apps/sortsize-gui/ui/main.slint:703
 msgctxt "ui"
 msgid "Add group"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:701
+#: apps/sortsize-gui/ui/main.slint:704
 msgctxt "ui"
 msgid ""
 "Add a group of conditions with its own choice between all and at least one."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:710 apps/sortsize-gui/ui/main.slint:4617
-#: apps/sortsize-gui/ui/main.slint:710 apps/sortsize-gui/ui/main.slint:4617 apps/sortsize-gui/ui/main.slint:4940
+#: apps/sortsize-gui/ui/main.slint:713 apps/sortsize-gui/ui/main.slint:4655
+#: apps/sortsize-gui/ui/main.slint:713 apps/sortsize-gui/ui/main.slint:4655 apps/sortsize-gui/ui/main.slint:4978
 msgctxt "ui"
 msgid "Group"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:717
+#: apps/sortsize-gui/ui/main.slint:720
 msgctxt "ui"
 msgid "How the conditions of this group combine"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:720
+#: apps/sortsize-gui/ui/main.slint:723
 msgctxt "ui"
 msgid "Add to group"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:725 apps/sortsize-gui/ui/main.slint:3148
-#: apps/sortsize-gui/ui/main.slint:725 apps/sortsize-gui/ui/main.slint:3148
+#: apps/sortsize-gui/ui/main.slint:728 apps/sortsize-gui/ui/main.slint:3164
+#: apps/sortsize-gui/ui/main.slint:728 apps/sortsize-gui/ui/main.slint:3164
 msgctxt "ui"
 msgid "Extensions"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:728
+#: apps/sortsize-gui/ui/main.slint:731
 msgctxt "ui"
 msgid "Modified at least (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:728
+#: apps/sortsize-gui/ui/main.slint:731
 msgctxt "ui"
 msgid "Modified at most (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:729
+#: apps/sortsize-gui/ui/main.slint:732
 msgctxt "ui"
 msgid "Created at least (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:729
+#: apps/sortsize-gui/ui/main.slint:732
 msgctxt "ui"
 msgid "Created at most (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:730
+#: apps/sortsize-gui/ui/main.slint:733
 msgctxt "ui"
 msgid "Accessed at least (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:730
+#: apps/sortsize-gui/ui/main.slint:733
 msgctxt "ui"
 msgid "Accessed at most (days ago)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:731
+#: apps/sortsize-gui/ui/main.slint:734
 msgctxt "ui"
 msgid "Owner (UID or SID)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:732
+#: apps/sortsize-gui/ui/main.slint:735
 msgctxt "ui"
 msgid "Minimum allocated bytes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:732
+#: apps/sortsize-gui/ui/main.slint:735
 msgctxt "ui"
 msgid "Maximum allocated bytes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:733 apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:736 apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Windows attributes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:735
+#: apps/sortsize-gui/ui/main.slint:738
 msgctxt "ui"
 msgid "Condition"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:740
+#: apps/sortsize-gui/ui/main.slint:743
 msgctxt "ui"
 msgid "txt, jpg"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:740
+#: apps/sortsize-gui/ui/main.slint:743
 msgctxt "ui"
 msgid "H, S, -R"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:741
+#: apps/sortsize-gui/ui/main.slint:744
 msgctxt "ui"
 msgid "UID or S-1-…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:741 apps/sortsize-gui/ui/main.slint:742
+#: apps/sortsize-gui/ui/main.slint:744 apps/sortsize-gui/ui/main.slint:745
 msgctxt "ui"
 msgid "Number"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:742
+#: apps/sortsize-gui/ui/main.slint:745
 msgctxt "ui"
 msgid "Days"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:742
+#: apps/sortsize-gui/ui/main.slint:745
 msgctxt "ui"
 msgid "Text"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:743
+#: apps/sortsize-gui/ui/main.slint:746
 msgctxt "ui"
 msgid ""
 "Letters R read-only, H hidden, S system, A archive, T temporary, P sparse, L "
@@ -901,453 +901,453 @@ msgid ""
 "the attribute."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:744
+#: apps/sortsize-gui/ui/main.slint:747
 msgctxt "ui"
 msgid "Condition value"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:748
+#: apps/sortsize-gui/ui/main.slint:751
 msgctxt "ui"
 msgid "Except"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:749
+#: apps/sortsize-gui/ui/main.slint:752
 msgctxt "ui"
 msgid "Keep the entries that do not meet this group."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:750
+#: apps/sortsize-gui/ui/main.slint:753
 msgctxt "ui"
 msgid "Keep the entries that do not meet this condition."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:753
+#: apps/sortsize-gui/ui/main.slint:756
 msgctxt "ui"
 msgid "Remove"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:754
+#: apps/sortsize-gui/ui/main.slint:757
 msgctxt "ui"
 msgid "Remove this group and its conditions"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:754
+#: apps/sortsize-gui/ui/main.slint:757
 msgctxt "ui"
 msgid "Remove this condition"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:807
+#: apps/sortsize-gui/ui/main.slint:810
 msgctxt "ui"
 msgid "bytes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:807 apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:810 apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "KiB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:807 apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:810 apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "MiB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:807 apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:810 apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "GiB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:807 apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:810 apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "TiB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:809
+#: apps/sortsize-gui/ui/main.slint:812
 msgctxt "ui"
 msgid "Unit"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:824
+#: apps/sortsize-gui/ui/main.slint:827
 msgctxt "ui"
 msgid "at least"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:825
+#: apps/sortsize-gui/ui/main.slint:828
 msgctxt "ui"
 msgid "at most"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:843
+#: apps/sortsize-gui/ui/main.slint:846
 msgctxt "ui"
 msgid "January"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:843
+#: apps/sortsize-gui/ui/main.slint:846
 msgctxt "ui"
 msgid "February"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:843
+#: apps/sortsize-gui/ui/main.slint:846
 msgctxt "ui"
 msgid "March"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:843
+#: apps/sortsize-gui/ui/main.slint:846
 msgctxt "ui"
 msgid "April"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:844
+#: apps/sortsize-gui/ui/main.slint:847
 msgctxt "ui"
 msgid "May"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:844
+#: apps/sortsize-gui/ui/main.slint:847
 msgctxt "ui"
 msgid "June"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:844
+#: apps/sortsize-gui/ui/main.slint:847
 msgctxt "ui"
 msgid "July"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:844
+#: apps/sortsize-gui/ui/main.slint:847
 msgctxt "ui"
 msgid "August"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:845
+#: apps/sortsize-gui/ui/main.slint:848
 msgctxt "ui"
 msgid "September"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:845
+#: apps/sortsize-gui/ui/main.slint:848
 msgctxt "ui"
 msgid "October"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:845
+#: apps/sortsize-gui/ui/main.slint:848
 msgctxt "ui"
 msgid "November"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:845
+#: apps/sortsize-gui/ui/main.slint:848
 msgctxt "ui"
 msgid "December"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:858
+#: apps/sortsize-gui/ui/main.slint:861
 msgctxt "ui"
 msgid "Previous month"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:867
+#: apps/sortsize-gui/ui/main.slint:870
 msgctxt "ui"
 msgid "Next month"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Mo"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Tu"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "We"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Th"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Fr"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Sa"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:873
+#: apps/sortsize-gui/ui/main.slint:876
 msgctxt "ui"
 msgid "Su"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:918
+#: apps/sortsize-gui/ui/main.slint:921
 msgctxt "ui"
 msgid "YYYY-MM-DD"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:925
+#: apps/sortsize-gui/ui/main.slint:928
 msgctxt "ui"
 msgid "Choose in a calendar"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:952
+#: apps/sortsize-gui/ui/main.slint:955
 msgctxt "ui"
 msgid "Either"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:952
+#: apps/sortsize-gui/ui/main.slint:955
 msgctxt "ui"
 msgid "Required"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:952
+#: apps/sortsize-gui/ui/main.slint:955
 msgctxt "ui"
 msgid "Excluded"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:954
+#: apps/sortsize-gui/ui/main.slint:957
 msgctxt "ui"
 msgid "Windows attribute"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1008
+#: apps/sortsize-gui/ui/main.slint:1013
 msgctxt "ui"
 msgid "Name and place"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1023 apps/sortsize-gui/ui/main.slint:1036
+#: apps/sortsize-gui/ui/main.slint:1028 apps/sortsize-gui/ui/main.slint:1041
 msgctxt "ui"
 msgid "Extensions (txt, jpg)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1049
+#: apps/sortsize-gui/ui/main.slint:1054
 msgctxt "ui"
 msgid "Relative path pattern (photos/**/*.jpg)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1068 apps/sortsize-gui/ui/main.slint:1072
-#: apps/sortsize-gui/ui/main.slint:1068 apps/sortsize-gui/ui/main.slint:1072 apps/sortsize-gui/ui/main.slint:4647
-#: apps/sortsize-gui/ui/main.slint:1068 apps/sortsize-gui/ui/main.slint:1072 apps/sortsize-gui/ui/main.slint:4647 apps/sortsize-gui/ui/main.slint:5265
+#: apps/sortsize-gui/ui/main.slint:1073 apps/sortsize-gui/ui/main.slint:1077
+#: apps/sortsize-gui/ui/main.slint:1073 apps/sortsize-gui/ui/main.slint:1077 apps/sortsize-gui/ui/main.slint:4685
+#: apps/sortsize-gui/ui/main.slint:1073 apps/sortsize-gui/ui/main.slint:1077 apps/sortsize-gui/ui/main.slint:4685 apps/sortsize-gui/ui/main.slint:5306
 msgctxt "ui"
 msgid "Size"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1076 apps/sortsize-gui/ui/main.slint:1087
+#: apps/sortsize-gui/ui/main.slint:1081 apps/sortsize-gui/ui/main.slint:1092
 msgctxt "ui"
 msgid "Allocated on disk"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1096 apps/sortsize-gui/ui/main.slint:2192
+#: apps/sortsize-gui/ui/main.slint:1101 apps/sortsize-gui/ui/main.slint:2198
 msgctxt "ui"
 msgid "Date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1105
+#: apps/sortsize-gui/ui/main.slint:1110
 msgctxt "ui"
 msgid "Date the period applies to"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1109
+#: apps/sortsize-gui/ui/main.slint:1114
 msgctxt "ui"
 msgid "Any date"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1109
+#: apps/sortsize-gui/ui/main.slint:1114
 msgctxt "ui"
 msgid "Between two dates"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1110
+#: apps/sortsize-gui/ui/main.slint:1115
 msgctxt "ui"
 msgid "In the last 7 days"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1110
+#: apps/sortsize-gui/ui/main.slint:1115
 msgctxt "ui"
 msgid "In the last 30 days"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1110
+#: apps/sortsize-gui/ui/main.slint:1115
 msgctxt "ui"
 msgid "In the last 12 months"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1111
+#: apps/sortsize-gui/ui/main.slint:1116
 msgctxt "ui"
 msgid "More than 30 days ago"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1111
+#: apps/sortsize-gui/ui/main.slint:1116
 msgctxt "ui"
 msgid "More than a year ago"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1111
+#: apps/sortsize-gui/ui/main.slint:1116
 msgctxt "ui"
 msgid "More than 3 years ago"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1112
+#: apps/sortsize-gui/ui/main.slint:1117
 msgctxt "ui"
 msgid "Age in days…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1114
+#: apps/sortsize-gui/ui/main.slint:1119
 msgctxt "ui"
 msgid "Period"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1117 apps/sortsize-gui/ui/main.slint:1148
+#: apps/sortsize-gui/ui/main.slint:1122 apps/sortsize-gui/ui/main.slint:1153
 msgctxt "ui"
 msgid "From"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1122 apps/sortsize-gui/ui/main.slint:1153
+#: apps/sortsize-gui/ui/main.slint:1127 apps/sortsize-gui/ui/main.slint:1158
 msgctxt "ui"
 msgid "to"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1141
+#: apps/sortsize-gui/ui/main.slint:1146
 msgctxt "ui"
 msgid "Whole days, local time"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1174
+#: apps/sortsize-gui/ui/main.slint:1179
 msgctxt "ui"
 msgid "Owner and attributes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1174 apps/sortsize-gui/ui/main.slint:1183
-#: apps/sortsize-gui/ui/main.slint:1174 apps/sortsize-gui/ui/main.slint:1183 apps/sortsize-gui/ui/main.slint:4672
-#: apps/sortsize-gui/ui/main.slint:1174 apps/sortsize-gui/ui/main.slint:1183 apps/sortsize-gui/ui/main.slint:4672
+#: apps/sortsize-gui/ui/main.slint:1179 apps/sortsize-gui/ui/main.slint:1188
+#: apps/sortsize-gui/ui/main.slint:1179 apps/sortsize-gui/ui/main.slint:1188 apps/sortsize-gui/ui/main.slint:4710
+#: apps/sortsize-gui/ui/main.slint:1179 apps/sortsize-gui/ui/main.slint:1188 apps/sortsize-gui/ui/main.slint:4710
 msgctxt "ui"
 msgid "Owner"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1181
+#: apps/sortsize-gui/ui/main.slint:1186
 msgctxt "ui"
 msgid "Any owner"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1192 apps/sortsize-gui/ui/main.slint:1201
-#: apps/sortsize-gui/ui/main.slint:1192 apps/sortsize-gui/ui/main.slint:1201
+#: apps/sortsize-gui/ui/main.slint:1197 apps/sortsize-gui/ui/main.slint:1206
+#: apps/sortsize-gui/ui/main.slint:1197 apps/sortsize-gui/ui/main.slint:1206
 msgctxt "ui"
 msgid "Hidden"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1193 apps/sortsize-gui/ui/main.slint:1202
-#: apps/sortsize-gui/ui/main.slint:1193 apps/sortsize-gui/ui/main.slint:1202 apps/sortsize-gui/ui/main.slint:3269
+#: apps/sortsize-gui/ui/main.slint:1198 apps/sortsize-gui/ui/main.slint:1207
+#: apps/sortsize-gui/ui/main.slint:1198 apps/sortsize-gui/ui/main.slint:1207 apps/sortsize-gui/ui/main.slint:3293
 msgctxt "ui"
 msgid "System"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1194 apps/sortsize-gui/ui/main.slint:1203
-#: apps/sortsize-gui/ui/main.slint:1194 apps/sortsize-gui/ui/main.slint:1203
+#: apps/sortsize-gui/ui/main.slint:1199 apps/sortsize-gui/ui/main.slint:1208
+#: apps/sortsize-gui/ui/main.slint:1199 apps/sortsize-gui/ui/main.slint:1208
 msgctxt "ui"
 msgid "Read-only"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1195 apps/sortsize-gui/ui/main.slint:1207
-#: apps/sortsize-gui/ui/main.slint:1195 apps/sortsize-gui/ui/main.slint:1207
+#: apps/sortsize-gui/ui/main.slint:1200 apps/sortsize-gui/ui/main.slint:1212
+#: apps/sortsize-gui/ui/main.slint:1200 apps/sortsize-gui/ui/main.slint:1212
 msgctxt "ui"
 msgid "Archive"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1196 apps/sortsize-gui/ui/main.slint:1208
-#: apps/sortsize-gui/ui/main.slint:1196 apps/sortsize-gui/ui/main.slint:1208
+#: apps/sortsize-gui/ui/main.slint:1201 apps/sortsize-gui/ui/main.slint:1213
+#: apps/sortsize-gui/ui/main.slint:1201 apps/sortsize-gui/ui/main.slint:1213
 msgctxt "ui"
 msgid "Compressed"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1197 apps/sortsize-gui/ui/main.slint:1209
-#: apps/sortsize-gui/ui/main.slint:1197 apps/sortsize-gui/ui/main.slint:1209
+#: apps/sortsize-gui/ui/main.slint:1202 apps/sortsize-gui/ui/main.slint:1214
+#: apps/sortsize-gui/ui/main.slint:1202 apps/sortsize-gui/ui/main.slint:1214
 msgctxt "ui"
 msgid "Encrypted"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1248 apps/sortsize-gui/ui/main.slint:1255
+#: apps/sortsize-gui/ui/main.slint:1253 apps/sortsize-gui/ui/main.slint:1260
 msgctxt "ui"
 msgid "Total content read (bytes)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1249 apps/sortsize-gui/ui/main.slint:1262
+#: apps/sortsize-gui/ui/main.slint:1254 apps/sortsize-gui/ui/main.slint:1267
 msgctxt "ui"
 msgid "Maximum file size (bytes)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1271
+#: apps/sortsize-gui/ui/main.slint:1276
 msgctxt "ui"
 msgid ""
 "These limits apply to local Windows searches for this session, including "
 "from the Folders pane. Leave a field empty for no limit."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1304 apps/sortsize-gui/ui/main.slint:1308
+#: apps/sortsize-gui/ui/main.slint:1309 apps/sortsize-gui/ui/main.slint:1313
 msgctxt "ui"
 msgid "Local temporary folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1307 apps/sortsize-gui/ui/main.slint:1326
-#: apps/sortsize-gui/ui/main.slint:1307 apps/sortsize-gui/ui/main.slint:1326 apps/sortsize-gui/ui/main.slint:3297
-#: apps/sortsize-gui/ui/main.slint:1307 apps/sortsize-gui/ui/main.slint:1326 apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:1312 apps/sortsize-gui/ui/main.slint:1331
+#: apps/sortsize-gui/ui/main.slint:1312 apps/sortsize-gui/ui/main.slint:1331 apps/sortsize-gui/ui/main.slint:3321
+#: apps/sortsize-gui/ui/main.slint:1312 apps/sortsize-gui/ui/main.slint:1331 apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "Automatic"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1314
+#: apps/sortsize-gui/ui/main.slint:1319
 msgctxt "ui"
 msgid "Use system folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1319 apps/sortsize-gui/ui/main.slint:1327
+#: apps/sortsize-gui/ui/main.slint:1324 apps/sortsize-gui/ui/main.slint:1332
 msgctxt "ui"
 msgid "Search RAM (MiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1320 apps/sortsize-gui/ui/main.slint:1335
+#: apps/sortsize-gui/ui/main.slint:1325 apps/sortsize-gui/ui/main.slint:1340
 msgctxt "ui"
 msgid "Temporary quota (MiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1341
+#: apps/sortsize-gui/ui/main.slint:1346
 msgctxt "ui"
 msgid "Apply limits"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1343
+#: apps/sortsize-gui/ui/main.slint:1348
 msgctxt "ui"
 msgid "Leave a limit blank for Automatic. Changes apply to new searches."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1347
+#: apps/sortsize-gui/ui/main.slint:1352
 msgctxt "ui"
 msgid ""
 "Enter positive whole numbers in MiB within range, or leave a limit blank."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1351
+#: apps/sortsize-gui/ui/main.slint:1356
 msgctxt "ui"
 msgid "Could not choose the temporary folder."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1379 apps/sortsize-gui/ui/main.slint:1382
-#: apps/sortsize-gui/ui/main.slint:1379 apps/sortsize-gui/ui/main.slint:1382
+#: apps/sortsize-gui/ui/main.slint:1384 apps/sortsize-gui/ui/main.slint:1387
+#: apps/sortsize-gui/ui/main.slint:1384 apps/sortsize-gui/ui/main.slint:1387
 msgctxt "ui"
 msgid "Working folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1383
+#: apps/sortsize-gui/ui/main.slint:1388
 msgctxt "ui"
 msgid "Hide"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1389
+#: apps/sortsize-gui/ui/main.slint:1394
 msgctxt "ui"
 msgid "Choose another folder…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1393
+#: apps/sortsize-gui/ui/main.slint:1398
 msgctxt "ui"
 msgid ""
 "A change applies to the next scan, save or search, without restarting. "
@@ -1355,516 +1355,517 @@ msgid ""
 "were written: earlier folders remain listed here, read-only."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1403
+#: apps/sortsize-gui/ui/main.slint:1408
 msgctxt "ui"
 msgid "Confirm deletion of the leftovers"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1403
+#: apps/sortsize-gui/ui/main.slint:1408
 msgctxt "ui"
 msgid "Delete the leftovers…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1409
+#: apps/sortsize-gui/ui/main.slint:1414
 msgctxt "ui"
 msgid "Other folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1418 apps/sortsize-gui/ui/main.slint:1419
+#: apps/sortsize-gui/ui/main.slint:1423 apps/sortsize-gui/ui/main.slint:1424
 msgctxt "ui"
 msgid "Use"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1496
+#: apps/sortsize-gui/ui/main.slint:1501
 msgctxt "ui"
 msgid "General search (256 KiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1496
+#: apps/sortsize-gui/ui/main.slint:1501
 msgctxt "ui"
 msgid "Optimized search (1 MiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1496
+#: apps/sortsize-gui/ui/main.slint:1501
 msgctxt "ui"
 msgid "Large files only (10 MiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1497
+#: apps/sortsize-gui/ui/main.slint:1502
 msgctxt "ui"
 msgid "Duplicate search profile"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1503
+#: apps/sortsize-gui/ui/main.slint:1508
 msgctxt "ui"
 msgid "Exhaustive search"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1504
+#: apps/sortsize-gui/ui/main.slint:1509
 msgctxt "ui"
 msgid "Include all small files — exhaustive search"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1512
+#: apps/sortsize-gui/ui/main.slint:1517
 msgctxt "ui"
 msgid "Includes all small regular files from one byte."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1513
+#: apps/sortsize-gui/ui/main.slint:1518
 msgctxt "ui"
 msgid "Only files at or above the selected minimum are included."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1523 apps/sortsize-gui/ui/main.slint:3206
-#: apps/sortsize-gui/ui/main.slint:1523 apps/sortsize-gui/ui/main.slint:3206 apps/sortsize-gui/ui/main.slint:4306
+#: apps/sortsize-gui/ui/main.slint:1528 apps/sortsize-gui/ui/main.slint:3230
+#: apps/sortsize-gui/ui/main.slint:1528 apps/sortsize-gui/ui/main.slint:3230 apps/sortsize-gui/ui/main.slint:4336
 msgctxt "ui"
 msgid "Search / statistics"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1575 apps/sortsize-gui/ui/main.slint:4027
-#: apps/sortsize-gui/ui/main.slint:1575 apps/sortsize-gui/ui/main.slint:4027 apps/sortsize-gui/ui/main.slint:5523
+#: apps/sortsize-gui/ui/main.slint:1580 apps/sortsize-gui/ui/main.slint:4061
+#: apps/sortsize-gui/ui/main.slint:1580 apps/sortsize-gui/ui/main.slint:4061 apps/sortsize-gui/ui/main.slint:5564
 msgctxt "ui"
 msgid "Analysis source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1593
+#: apps/sortsize-gui/ui/main.slint:1598
 msgctxt "ui"
 msgid "Path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1593
+#: apps/sortsize-gui/ui/main.slint:1598
 msgctxt "ui"
 msgid "Size: smallest first"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1593
+#: apps/sortsize-gui/ui/main.slint:1598
 msgctxt "ui"
 msgid "Size: largest first"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1596 apps/sortsize-gui/ui/main.slint:4038
-#: apps/sortsize-gui/ui/main.slint:1596 apps/sortsize-gui/ui/main.slint:4038
+#: apps/sortsize-gui/ui/main.slint:1601 apps/sortsize-gui/ui/main.slint:4072
+#: apps/sortsize-gui/ui/main.slint:1601 apps/sortsize-gui/ui/main.slint:4072
 msgctxt "ui"
 msgid "Search"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1598 apps/sortsize-gui/ui/main.slint:4203
-#: apps/sortsize-gui/ui/main.slint:1598 apps/sortsize-gui/ui/main.slint:4203
+#: apps/sortsize-gui/ui/main.slint:1603 apps/sortsize-gui/ui/main.slint:4245
+#: apps/sortsize-gui/ui/main.slint:1603 apps/sortsize-gui/ui/main.slint:4245
 msgctxt "ui"
 msgid "Statistics"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1599 apps/sortsize-gui/ui/main.slint:1615
-#: apps/sortsize-gui/ui/main.slint:1599 apps/sortsize-gui/ui/main.slint:1615 apps/sortsize-gui/ui/main.slint:5858
+#: apps/sortsize-gui/ui/main.slint:1604 apps/sortsize-gui/ui/main.slint:1620
+#: apps/sortsize-gui/ui/main.slint:1604 apps/sortsize-gui/ui/main.slint:1620 apps/sortsize-gui/ui/main.slint:5899
 msgctxt "ui"
 msgid "Read errors"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1608 apps/sortsize-gui/ui/main.slint:4454
-#: apps/sortsize-gui/ui/main.slint:1608 apps/sortsize-gui/ui/main.slint:4454 apps/sortsize-gui/ui/main.slint:4514
+#: apps/sortsize-gui/ui/main.slint:1613 apps/sortsize-gui/ui/main.slint:4484
+#: apps/sortsize-gui/ui/main.slint:1613 apps/sortsize-gui/ui/main.slint:4484 apps/sortsize-gui/ui/main.slint:4552
 msgctxt "ui"
 msgid "Find exact duplicates (reads files)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1609
+#: apps/sortsize-gui/ui/main.slint:1614
 msgctxt "ui"
 msgid "Read-only. No files will be deleted."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1615
+#: apps/sortsize-gui/ui/main.slint:1620
 msgctxt "ui"
 msgid "Analysis status and coverage"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1619 apps/sortsize-gui/ui/main.slint:4076
-#: apps/sortsize-gui/ui/main.slint:1619 apps/sortsize-gui/ui/main.slint:4076 apps/sortsize-gui/ui/main.slint:5509
-#: apps/sortsize-gui/ui/main.slint:1619 apps/sortsize-gui/ui/main.slint:4076 apps/sortsize-gui/ui/main.slint:5509
+#: apps/sortsize-gui/ui/main.slint:1624 apps/sortsize-gui/ui/main.slint:4110
+#: apps/sortsize-gui/ui/main.slint:1624 apps/sortsize-gui/ui/main.slint:4110 apps/sortsize-gui/ui/main.slint:5550
+#: apps/sortsize-gui/ui/main.slint:1624 apps/sortsize-gui/ui/main.slint:4110 apps/sortsize-gui/ui/main.slint:5550
 msgctxt "ui"
 msgid "Previous"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1621 apps/sortsize-gui/ui/main.slint:4077
-#: apps/sortsize-gui/ui/main.slint:1621 apps/sortsize-gui/ui/main.slint:4077 apps/sortsize-gui/ui/main.slint:5511
-#: apps/sortsize-gui/ui/main.slint:1621 apps/sortsize-gui/ui/main.slint:4077 apps/sortsize-gui/ui/main.slint:5511
+#: apps/sortsize-gui/ui/main.slint:1626 apps/sortsize-gui/ui/main.slint:4111
+#: apps/sortsize-gui/ui/main.slint:1626 apps/sortsize-gui/ui/main.slint:4111 apps/sortsize-gui/ui/main.slint:5552
+#: apps/sortsize-gui/ui/main.slint:1626 apps/sortsize-gui/ui/main.slint:4111 apps/sortsize-gui/ui/main.slint:5552
 msgctxt "ui"
 msgid "Next"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1631
+#: apps/sortsize-gui/ui/main.slint:1636
 msgctxt "ui"
 msgid "Show"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1742
+#: apps/sortsize-gui/ui/main.slint:1747
 msgctxt "ui"
 msgid "Open folder {}, {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1742
+#: apps/sortsize-gui/ui/main.slint:1747
 msgctxt "ui"
 msgid "Inspect file {}, {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1742
+#: apps/sortsize-gui/ui/main.slint:1747
 msgctxt "ui"
 msgid "Group {}, {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1888
+#: apps/sortsize-gui/ui/main.slint:1894
 msgctxt "ui"
 msgid "Storage evolution"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1924
+#: apps/sortsize-gui/ui/main.slint:1930
 msgctxt "ui"
 msgid "Logical size over time"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1925
+#: apps/sortsize-gui/ui/main.slint:1931
 msgctxt "ui"
 msgid "Arrow keys select a measure. Home and End jump to the first and last."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1978 apps/sortsize-gui/ui/main.slint:3241
-#: apps/sortsize-gui/ui/main.slint:1978 apps/sortsize-gui/ui/main.slint:3241
+#: apps/sortsize-gui/ui/main.slint:1984 apps/sortsize-gui/ui/main.slint:3265
+#: apps/sortsize-gui/ui/main.slint:1984 apps/sortsize-gui/ui/main.slint:3265
 msgctxt "ui"
 msgid "Export PDF…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1979 apps/sortsize-gui/ui/main.slint:3242
-#: apps/sortsize-gui/ui/main.slint:1979 apps/sortsize-gui/ui/main.slint:3242
+#: apps/sortsize-gui/ui/main.slint:1985 apps/sortsize-gui/ui/main.slint:3266
+#: apps/sortsize-gui/ui/main.slint:1985 apps/sortsize-gui/ui/main.slint:3266
 msgctxt "ui"
 msgid "Export HTML…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1980 apps/sortsize-gui/ui/main.slint:3243
-#: apps/sortsize-gui/ui/main.slint:1980 apps/sortsize-gui/ui/main.slint:3243
+#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:3267
+#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:3267
 msgctxt "ui"
 msgid "Export Excel…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1981 apps/sortsize-gui/ui/main.slint:3244
-#: apps/sortsize-gui/ui/main.slint:1981 apps/sortsize-gui/ui/main.slint:3244
+#: apps/sortsize-gui/ui/main.slint:1987 apps/sortsize-gui/ui/main.slint:3268
+#: apps/sortsize-gui/ui/main.slint:1987 apps/sortsize-gui/ui/main.slint:3268
 msgctxt "ui"
 msgid "Print…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:2861
-#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4877
-#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4877 apps/sortsize-gui/ui/main.slint:5312
-#: apps/sortsize-gui/ui/main.slint:1986 apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4877 apps/sortsize-gui/ui/main.slint:5312
+#: apps/sortsize-gui/ui/main.slint:1992 apps/sortsize-gui/ui/main.slint:2871
+#: apps/sortsize-gui/ui/main.slint:1992 apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4915
+#: apps/sortsize-gui/ui/main.slint:1992 apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4915 apps/sortsize-gui/ui/main.slint:5353
+#: apps/sortsize-gui/ui/main.slint:1992 apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4915 apps/sortsize-gui/ui/main.slint:5353
 msgctxt "ui"
 msgid "Full path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2000
+#: apps/sortsize-gui/ui/main.slint:2006
 msgctxt "ui"
 msgid "Change over the period"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2000 apps/sortsize-gui/ui/main.slint:2073
+#: apps/sortsize-gui/ui/main.slint:2006 apps/sortsize-gui/ui/main.slint:2079
 msgctxt "ui"
 msgid "Latest comparable measure"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2005 apps/sortsize-gui/ui/main.slint:2078
-#: apps/sortsize-gui/ui/main.slint:2005 apps/sortsize-gui/ui/main.slint:2078
+#: apps/sortsize-gui/ui/main.slint:2011 apps/sortsize-gui/ui/main.slint:2084
+#: apps/sortsize-gui/ui/main.slint:2011 apps/sortsize-gui/ui/main.slint:2084
 msgctxt "ui"
 msgid "No retained dates yet."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2005 apps/sortsize-gui/ui/main.slint:2073
+#: apps/sortsize-gui/ui/main.slint:2011 apps/sortsize-gui/ui/main.slint:2079
 msgctxt "ui"
 msgid "No complete comparable measure."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2023
+#: apps/sortsize-gui/ui/main.slint:2029
 msgctxt "ui"
 msgid "Latest interval"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2027
+#: apps/sortsize-gui/ui/main.slint:2033
 msgctxt "ui"
 msgid "No pair of comparable dates."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2037
+#: apps/sortsize-gui/ui/main.slint:2043
 msgctxt "ui"
 msgid "Since {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2037 apps/sortsize-gui/ui/main.slint:5799
+#: apps/sortsize-gui/ui/main.slint:2043 apps/sortsize-gui/ui/main.slint:5840
 msgctxt "ui"
 msgid "Keep another scan to compare two dates."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2044
+#: apps/sortsize-gui/ui/main.slint:2050
 msgctxt "ui"
 msgid "Trend"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2046 apps/sortsize-gui/ui/main.slint:2188
-#: apps/sortsize-gui/ui/main.slint:2046 apps/sortsize-gui/ui/main.slint:2188 apps/sortsize-gui/ui/main.slint:3248
-#: apps/sortsize-gui/ui/main.slint:2046 apps/sortsize-gui/ui/main.slint:2188 apps/sortsize-gui/ui/main.slint:3248 apps/sortsize-gui/ui/main.slint:5664
+#: apps/sortsize-gui/ui/main.slint:2052 apps/sortsize-gui/ui/main.slint:2194
+#: apps/sortsize-gui/ui/main.slint:2052 apps/sortsize-gui/ui/main.slint:2194 apps/sortsize-gui/ui/main.slint:3272
+#: apps/sortsize-gui/ui/main.slint:2052 apps/sortsize-gui/ui/main.slint:2194 apps/sortsize-gui/ui/main.slint:3272 apps/sortsize-gui/ui/main.slint:5705
 msgctxt "ui"
 msgid "Saved measures"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2049
+#: apps/sortsize-gui/ui/main.slint:2055
 msgctxt "ui"
 msgid "Compare folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2180
+#: apps/sortsize-gui/ui/main.slint:2186
 msgctxt "ui"
 msgid "Dots show comparable measures. Hollow marks show gaps."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2192 apps/sortsize-gui/ui/main.slint:2861
-#: apps/sortsize-gui/ui/main.slint:2192 apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4629
-#: apps/sortsize-gui/ui/main.slint:2192 apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4629
+#: apps/sortsize-gui/ui/main.slint:2198 apps/sortsize-gui/ui/main.slint:2871
+#: apps/sortsize-gui/ui/main.slint:2198 apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4667
+#: apps/sortsize-gui/ui/main.slint:2198 apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4667
 msgctxt "ui"
 msgid "Logical size"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2192
+#: apps/sortsize-gui/ui/main.slint:2198
 msgctxt "ui"
 msgid "Coverage"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2218
+#: apps/sortsize-gui/ui/main.slint:2224
 msgctxt "ui"
 msgid "Folder changes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2219
+#: apps/sortsize-gui/ui/main.slint:2225
 msgctxt "ui"
 msgid "Full comparison"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2222
+#: apps/sortsize-gui/ui/main.slint:2228
 msgctxt "ui"
 msgid "Comparing archived measures…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2222
+#: apps/sortsize-gui/ui/main.slint:2228
 msgctxt "ui"
 msgid "Reopen the saved measures to compare these dates."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2227 apps/sortsize-gui/ui/main.slint:4472
-#: apps/sortsize-gui/ui/main.slint:2227 apps/sortsize-gui/ui/main.slint:4472 apps/sortsize-gui/ui/main.slint:4603
+#: apps/sortsize-gui/ui/main.slint:2233 apps/sortsize-gui/ui/main.slint:4502
+#: apps/sortsize-gui/ui/main.slint:2233 apps/sortsize-gui/ui/main.slint:4502 apps/sortsize-gui/ui/main.slint:4641
 msgctxt "ui"
 msgid "Details"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2259
+#: apps/sortsize-gui/ui/main.slint:2265
 msgctxt "ui"
 msgid "Change between dates"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2259
+#: apps/sortsize-gui/ui/main.slint:2265
 msgctxt "ui"
 msgid "Selected measure"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2265
-#: apps/sortsize-gui/ui/main.slint:2265
+#: apps/sortsize-gui/ui/main.slint:2271
+#: apps/sortsize-gui/ui/main.slint:2271
 msgctxt "rust"
 msgid "Unavailable"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2270
+#: apps/sortsize-gui/ui/main.slint:2276
 msgctxt "ui"
 msgid "Archived scope · {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2676
+#: apps/sortsize-gui/ui/main.slint:2682
 msgctxt "ui"
 msgid "Could not show the item in the file manager."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2688
+#: apps/sortsize-gui/ui/main.slint:2694
 msgctxt "ui"
 msgid "Open in File Manager"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2688
+#: apps/sortsize-gui/ui/main.slint:2694
 msgctxt "ui"
 msgid "Show in File Manager"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2693
+#: apps/sortsize-gui/ui/main.slint:2699
 msgctxt "ui"
 msgid "Open in File Explorer"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2694
+#: apps/sortsize-gui/ui/main.slint:2700
 msgctxt "ui"
 msgid "Show in File Explorer"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2695
+#: apps/sortsize-gui/ui/main.slint:2701
 msgctxt "ui"
 msgid ""
 "Windows could not open the menu or run the selected command for this item."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2696
+#: apps/sortsize-gui/ui/main.slint:2702
 msgctxt "ui"
 msgid "Move this file to the Recycle Bin?"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2697
+#: apps/sortsize-gui/ui/main.slint:2703
 msgctxt "ui"
 msgid "Move this folder and its contents to the Recycle Bin?"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2698
+#: apps/sortsize-gui/ui/main.slint:2704
 msgctxt "ui"
 msgid "Disk contents changed. Analyze again to update the table."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2699
+#: apps/sortsize-gui/ui/main.slint:2705
 msgctxt "ui"
 msgid ""
 "The item was recycled, but the journal could not be updated. Analyze again "
 "to update the table."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Name (always visible)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Allocated size"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3704
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3704
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3738
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3738
 msgctxt "ui"
 msgid "Folder share"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:5284
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:5325
 msgctxt "ui"
 msgid "Recursive files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:5290
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:5331
 msgctxt "ui"
 msgid "Recursive folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3076
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3076
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3092
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3092
 msgctxt "ui"
 msgid "Type / status"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3029
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:3029
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3045
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3045
 msgctxt "ui"
 msgid "Last modified"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3046
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:3046
 msgctxt "ui"
 msgid "Last accessed"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861 apps/sortsize-gui/ui/main.slint:4662
+#: apps/sortsize-gui/ui/main.slint:2871 apps/sortsize-gui/ui/main.slint:4700
 msgctxt "ui"
 msgid "Created"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "NTFS compression savings"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Average file size"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Latest subtree modification"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Parent folder path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Native path length"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Depth from scan root"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Estimated ISO size"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2861
+#: apps/sortsize-gui/ui/main.slint:2871
 msgctxt "ui"
 msgid "Latest subtree access"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "Windows permissions (live DACL)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "File version (live)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "Author (live)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "Last saved (live)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "Description (live)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2862
+#: apps/sortsize-gui/ui/main.slint:2872
 msgctxt "ui"
 msgid "NTFS data outside the MFT (live)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2865
+#: apps/sortsize-gui/ui/main.slint:2875
 msgctxt "ui"
 msgid ""
 "Live properties come from accessible entries on the current page of a local "
 "Windows scan. They are unavailable in saved inventories."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2866
+#: apps/sortsize-gui/ui/main.slint:2876
 msgctxt "ui"
 msgid ""
 "Permissions show the object's DACL entries in order. + means allow and − "
 "means deny. Effective user access is not calculated."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2867
+#: apps/sortsize-gui/ui/main.slint:2877
 msgctxt "ui"
 msgid ""
 "For a regular NTFS file, this counts bytes outside the Master File Table "
@@ -1872,997 +1873,1008 @@ msgid ""
 "measure of reclaimable space."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Saving…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Preferences saved."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Could not save; preferences kept for this session."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Invalid preferences or unsupported version; using defaults."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Could not read preferences; using defaults."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "Saving unavailable for this session."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2873
+#: apps/sortsize-gui/ui/main.slint:2883
 msgctxt "ui"
 msgid "User directory unavailable; session preferences."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2996
+#: apps/sortsize-gui/ui/main.slint:3012
 msgctxt "ui"
 msgid "Choose a folder to scan."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:2998
+#: apps/sortsize-gui/ui/main.slint:3014
 msgctxt "ui"
 msgid "No inventory"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3011
+#: apps/sortsize-gui/ui/main.slint:3027
 msgctxt "ui"
 msgid "Logical size of scanned files · {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3014
+#: apps/sortsize-gui/ui/main.slint:3030
 msgctxt "ui"
 msgid "Start a scan to explore a folder."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3030 apps/sortsize-gui/ui/main.slint:4667
-msgctxt "ui"
-msgid "Last accessed (UTC)"
-msgstr ""
-
-#: apps/sortsize-gui/ui/main.slint:3033
+#: apps/sortsize-gui/ui/main.slint:3049
 msgctxt "ui"
 msgid "Start a scan to display the Top 100."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3064
+#: apps/sortsize-gui/ui/main.slint:3080
 msgctxt "ui"
 msgid "Start a scan to display the Treemap."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3076
-#: apps/sortsize-gui/ui/main.slint:3076
+#: apps/sortsize-gui/ui/main.slint:3092
+#: apps/sortsize-gui/ui/main.slint:3092
 msgctxt "rust"
 msgid "Folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3076
-#: apps/sortsize-gui/ui/main.slint:3076
+#: apps/sortsize-gui/ui/main.slint:3092
+#: apps/sortsize-gui/ui/main.slint:3092
 msgctxt "rust"
 msgid "File"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3076
-#: apps/sortsize-gui/ui/main.slint:3076
+#: apps/sortsize-gui/ui/main.slint:3092
+#: apps/sortsize-gui/ui/main.slint:3092
 msgctxt "rust"
 msgid "Partial"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3111
+#: apps/sortsize-gui/ui/main.slint:3127
 msgctxt "ui"
 msgid "Storage analysis"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3118
+#: apps/sortsize-gui/ui/main.slint:3134
 msgctxt "ui"
 msgid "Collapse or reopen the folders and sources panel"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3124 apps/sortsize-gui/ui/main.slint:3127
+#: apps/sortsize-gui/ui/main.slint:3140 apps/sortsize-gui/ui/main.slint:3143
 msgctxt "ui"
 msgid "Navigation"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3132 apps/sortsize-gui/ui/main.slint:3135
+#: apps/sortsize-gui/ui/main.slint:3148 apps/sortsize-gui/ui/main.slint:3151
 msgctxt "ui"
 msgid "Analysis"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3140 apps/sortsize-gui/ui/main.slint:3143
+#: apps/sortsize-gui/ui/main.slint:3156 apps/sortsize-gui/ui/main.slint:3159
 msgctxt "ui"
 msgid "Display"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3156 apps/sortsize-gui/ui/main.slint:3159
+#: apps/sortsize-gui/ui/main.slint:3172 apps/sortsize-gui/ui/main.slint:3175
 msgctxt "ui"
 msgid "Help"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3173 apps/sortsize-gui/ui/main.slint:3410
-#: apps/sortsize-gui/ui/main.slint:3173 apps/sortsize-gui/ui/main.slint:3410
+#: apps/sortsize-gui/ui/main.slint:3189 apps/sortsize-gui/ui/main.slint:3444
+#: apps/sortsize-gui/ui/main.slint:3189 apps/sortsize-gui/ui/main.slint:3444
 msgctxt "ui"
 msgid "Cancelling…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3174 apps/sortsize-gui/ui/main.slint:3410
+#: apps/sortsize-gui/ui/main.slint:3190 apps/sortsize-gui/ui/main.slint:3444
 msgctxt "ui"
 msgid "Cancel the scan or owner resolution"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3185
+#: apps/sortsize-gui/ui/main.slint:3200 apps/sortsize-gui/ui/main.slint:3439
+#: apps/sortsize-gui/ui/main.slint:3200 apps/sortsize-gui/ui/main.slint:3439
+msgctxt "ui"
+msgid "Resume"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:3201 apps/sortsize-gui/ui/main.slint:3440
+msgctxt "ui"
+msgid "Resume the scan of {}: read only the remaining folders"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:3209
 msgctxt "ui"
 msgid "Scan again"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3186
+#: apps/sortsize-gui/ui/main.slint:3210
 msgctxt "ui"
 msgid "Scan {} again from the beginning"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3198 apps/sortsize-gui/ui/main.slint:3420
+#: apps/sortsize-gui/ui/main.slint:3222 apps/sortsize-gui/ui/main.slint:3454
 msgctxt "ui"
 msgid "Tree / Treemap"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3199 apps/sortsize-gui/ui/main.slint:3420
+#: apps/sortsize-gui/ui/main.slint:3223 apps/sortsize-gui/ui/main.slint:3454
 msgctxt "ui"
 msgid "Top 100"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3201 apps/sortsize-gui/ui/main.slint:4903
+#: apps/sortsize-gui/ui/main.slint:3225 apps/sortsize-gui/ui/main.slint:4941
 msgctxt "ui"
 msgid "Distribution"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3202
+#: apps/sortsize-gui/ui/main.slint:3226
 msgctxt "ui"
 msgid "Distribution of the current folder by type, extension, age or owner"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3208
+#: apps/sortsize-gui/ui/main.slint:3232
 msgctxt "ui"
 msgid "Duplicates"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3218 apps/sortsize-gui/ui/main.slint:4022
+#: apps/sortsize-gui/ui/main.slint:3242 apps/sortsize-gui/ui/main.slint:4056
 msgctxt "ui"
 msgid "Empty items…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3225 apps/sortsize-gui/ui/main.slint:4008
-#: apps/sortsize-gui/ui/main.slint:3225 apps/sortsize-gui/ui/main.slint:4008 apps/sortsize-gui/ui/main.slint:4099
+#: apps/sortsize-gui/ui/main.slint:3249 apps/sortsize-gui/ui/main.slint:4042
+#: apps/sortsize-gui/ui/main.slint:3249 apps/sortsize-gui/ui/main.slint:4042 apps/sortsize-gui/ui/main.slint:4133
 msgctxt "ui"
 msgid "Find empty files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3229 apps/sortsize-gui/ui/main.slint:4008
-#: apps/sortsize-gui/ui/main.slint:3229 apps/sortsize-gui/ui/main.slint:4008 apps/sortsize-gui/ui/main.slint:4099
+#: apps/sortsize-gui/ui/main.slint:3253 apps/sortsize-gui/ui/main.slint:4042
+#: apps/sortsize-gui/ui/main.slint:3253 apps/sortsize-gui/ui/main.slint:4042 apps/sortsize-gui/ui/main.slint:4133
 msgctxt "ui"
 msgid "Find empty folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3237
+#: apps/sortsize-gui/ui/main.slint:3261
 msgctxt "ui"
 msgid "Occupancy report"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3260 apps/sortsize-gui/ui/main.slint:6059
+#: apps/sortsize-gui/ui/main.slint:3284 apps/sortsize-gui/ui/main.slint:6100
 msgctxt "ui"
 msgid "Columns and display"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3262
+#: apps/sortsize-gui/ui/main.slint:3286
 msgctxt "ui"
 msgid "Tree filters"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3266 apps/sortsize-gui/ui/main.slint:3270
+#: apps/sortsize-gui/ui/main.slint:3290 apps/sortsize-gui/ui/main.slint:3294
 msgctxt "ui"
 msgid "Theme"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3269
+#: apps/sortsize-gui/ui/main.slint:3293
 msgctxt "ui"
 msgid "Light"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3269
+#: apps/sortsize-gui/ui/main.slint:3293
 msgctxt "ui"
 msgid "Dark"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3275
+#: apps/sortsize-gui/ui/main.slint:3299
 msgctxt "ui"
 msgid "Compact"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3280
+#: apps/sortsize-gui/ui/main.slint:3304
 msgctxt "ui"
 msgid "Touch mode"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3281
+#: apps/sortsize-gui/ui/main.slint:3305
 msgctxt "ui"
 msgid "Automatic (touch)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3281
+#: apps/sortsize-gui/ui/main.slint:3305
 msgctxt "ui"
 msgid "Automatic (mouse)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3281
+#: apps/sortsize-gui/ui/main.slint:3305
 msgctxt "ui"
 msgid "Mouse"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3281
+#: apps/sortsize-gui/ui/main.slint:3305
 msgctxt "ui"
 msgid "Touch"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3294 apps/sortsize-gui/ui/main.slint:6091
+#: apps/sortsize-gui/ui/main.slint:3318 apps/sortsize-gui/ui/main.slint:6132
 msgctxt "ui"
 msgid "Units"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "kB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "MB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "GB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3297
+#: apps/sortsize-gui/ui/main.slint:3321
 msgctxt "ui"
 msgid "TB"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3298
+#: apps/sortsize-gui/ui/main.slint:3322
 msgctxt "ui"
 msgid "Units for displayed sizes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3303
+#: apps/sortsize-gui/ui/main.slint:3327
 msgctxt "ui"
 msgid "Collect allocated sizes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3306
+#: apps/sortsize-gui/ui/main.slint:3330
 msgctxt "ui"
 msgid "Collect allocated sizes during the next scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3309
+#: apps/sortsize-gui/ui/main.slint:3333
 msgctxt "ui"
 msgid "Owners"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3311
+#: apps/sortsize-gui/ui/main.slint:3335
 msgctxt "ui"
 msgid "Show or hide owner collection and resolution options"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3321
+#: apps/sortsize-gui/ui/main.slint:3345
 msgctxt "ui"
 msgid "Glob pattern"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3321
+#: apps/sortsize-gui/ui/main.slint:3345
 msgctxt "ui"
 msgid "Regular expression"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3322
+#: apps/sortsize-gui/ui/main.slint:3346
 msgctxt "ui"
 msgid "Pattern syntax"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3323
+#: apps/sortsize-gui/ui/main.slint:3347
 msgctxt "ui"
 msgid "Hide empty folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3324 apps/sortsize-gui/ui/main.slint:4055
+#: apps/sortsize-gui/ui/main.slint:3348 apps/sortsize-gui/ui/main.slint:4089
 msgctxt "ui"
 msgid "Apply filter"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3325
+#: apps/sortsize-gui/ui/main.slint:3349
 msgctxt "ui"
 msgid "Clear filters"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3332
+#: apps/sortsize-gui/ui/main.slint:3356
 msgctxt "ui"
 msgid "Include name"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3333
+#: apps/sortsize-gui/ui/main.slint:3357
 msgctxt "ui"
 msgid "Include path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3334
+#: apps/sortsize-gui/ui/main.slint:3358
 msgctxt "ui"
 msgid "Exclude name"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3335
+#: apps/sortsize-gui/ui/main.slint:3359
 msgctxt "ui"
 msgid "Exclude path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3338
+#: apps/sortsize-gui/ui/main.slint:3362
 msgctxt "ui"
 msgid "Filter could not be applied: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3339
+#: apps/sortsize-gui/ui/main.slint:3363
 msgctxt "ui"
 msgid "Each pattern is limited to 1024 bytes."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3340
+#: apps/sortsize-gui/ui/main.slint:3364
 msgctxt "ui"
 msgid "Filtering the recorded inventory…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3341
+#: apps/sortsize-gui/ui/main.slint:3365
 msgctxt "ui"
 msgid "Tree and map show filtered totals."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3342
+#: apps/sortsize-gui/ui/main.slint:3366
 msgctxt "ui"
 msgid "Open a completed local inventory to filter its tree."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3343
+#: apps/sortsize-gui/ui/main.slint:3367
 msgctxt "ui"
 msgid ""
 "Use a full or relative path. A matching folder includes its contents. "
 "Exclusions take priority."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3351
+#: apps/sortsize-gui/ui/main.slint:3378
+msgctxt "ui"
+msgid "Scan a Synology NAS or a Dropbox account, read-only."
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:3378
 msgctxt "ui"
 msgid "Extensions are not available yet. Local disks remain in Navigation."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3360
+#: apps/sortsize-gui/ui/main.slint:3387
 msgctxt "ui"
 msgid "About / Licenses"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3361
+#: apps/sortsize-gui/ui/main.slint:3388
 msgctxt "ui"
 msgid "Official repository"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3362
+#: apps/sortsize-gui/ui/main.slint:3389
 msgctxt "ui"
 msgid "Documentation is not published yet."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3372 apps/sortsize-gui/ui/main.slint:3373
+#: apps/sortsize-gui/ui/main.slint:3399 apps/sortsize-gui/ui/main.slint:3400
 msgctxt "ui"
 msgid "Requested memory:"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3373
+#: apps/sortsize-gui/ui/main.slint:3400
 msgctxt "ui"
 msgid "Unlimited count"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3374
+#: apps/sortsize-gui/ui/main.slint:3401
 msgctxt "ui"
 msgid "Auto"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3374
+#: apps/sortsize-gui/ui/main.slint:3401
 msgctxt "ui"
 msgid "Memory limit (MiB, empty = automatic)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3375
+#: apps/sortsize-gui/ui/main.slint:3402
 msgctxt "ui"
 msgid "Apply memory limit"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3387
+#: apps/sortsize-gui/ui/main.slint:3414
 msgctxt "ui"
 msgid "Path of the folder to scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3388
+#: apps/sortsize-gui/ui/main.slint:3415
 msgctxt "ui"
 msgid "Folder to scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3394
+#: apps/sortsize-gui/ui/main.slint:3421
 msgctxt "ui"
 msgid "Choose a folder to scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3399
+#: apps/sortsize-gui/ui/main.slint:3426
 msgctxt "ui"
 msgid "1 folder at a time"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3399
+#: apps/sortsize-gui/ui/main.slint:3426
 msgctxt "ui"
 msgid "2 folders in parallel"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3399
+#: apps/sortsize-gui/ui/main.slint:3426
 msgctxt "ui"
 msgid "4 folders in parallel"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3399
+#: apps/sortsize-gui/ui/main.slint:3426
 msgctxt "ui"
 msgid "8 folders in parallel"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3401
+#: apps/sortsize-gui/ui/main.slint:3428
 msgctxt "ui"
 msgid "Folders scanned concurrently"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3404 apps/sortsize-gui/ui/main.slint:6237
-#: apps/sortsize-gui/ui/main.slint:3404 apps/sortsize-gui/ui/main.slint:6237
+#: apps/sortsize-gui/ui/main.slint:3431 apps/sortsize-gui/ui/main.slint:6289
+#: apps/sortsize-gui/ui/main.slint:3431 apps/sortsize-gui/ui/main.slint:6289
 msgctxt "ui"
 msgid "Scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3406
+#: apps/sortsize-gui/ui/main.slint:3433
 msgctxt "ui"
 msgid "Scan with NTFS MFT"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3420
+#: apps/sortsize-gui/ui/main.slint:3454
 msgctxt "ui"
 msgid "Switch between Top 100 and browsing"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3421 apps/sortsize-gui/ui/main.slint:5058
+#: apps/sortsize-gui/ui/main.slint:3455 apps/sortsize-gui/ui/main.slint:5099
 msgctxt "ui"
 msgid "Treemap"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3422
+#: apps/sortsize-gui/ui/main.slint:3456
 msgctxt "ui"
 msgid "↑ Parent"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3422
+#: apps/sortsize-gui/ui/main.slint:3456
 msgctxt "ui"
 msgid "Go to the parent folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3423
+#: apps/sortsize-gui/ui/main.slint:3457
 msgctxt "ui"
 msgid "Load folder contents"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3424
+#: apps/sortsize-gui/ui/main.slint:3458
 msgctxt "ui"
 msgid "Current folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3424
+#: apps/sortsize-gui/ui/main.slint:3458
 msgctxt "ui"
 msgid "Path of the current folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3431
+#: apps/sortsize-gui/ui/main.slint:3465
 msgctxt "ui"
 msgid "Save the inventory"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3438
+#: apps/sortsize-gui/ui/main.slint:3472
 msgctxt "ui"
 msgid "Collect owners"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3440
+#: apps/sortsize-gui/ui/main.slint:3474
 msgctxt "ui"
 msgid "Collect native owners during the next scan"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3444
+#: apps/sortsize-gui/ui/main.slint:3478
 msgctxt "ui"
 msgid "Show account names"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3446
+#: apps/sortsize-gui/ui/main.slint:3480
 msgctxt "ui"
 msgid ""
 "Show account names instead of user numbers (UID), from this computer's "
 "accounts only"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3446
+#: apps/sortsize-gui/ui/main.slint:3480
 msgctxt "ui"
 msgid ""
 "Show account names instead of security identifiers (SID). Domain accounts "
 "may be looked up on the network."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3450
+#: apps/sortsize-gui/ui/main.slint:3484
 msgctxt "ui"
 msgid "Domain accounts may be looked up on the network."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3479
+#: apps/sortsize-gui/ui/main.slint:3513
 msgctxt "ui"
 msgid "FOLDERS"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3483
+#: apps/sortsize-gui/ui/main.slint:3517
 msgctxt "ui"
 msgid "Expand tree to level"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3484
+#: apps/sortsize-gui/ui/main.slint:3518
 msgctxt "ui"
 msgid "Levels"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3484
+#: apps/sortsize-gui/ui/main.slint:3518
 msgctxt "ui"
 msgid "Root only"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3484
+#: apps/sortsize-gui/ui/main.slint:3518
 msgctxt "ui"
 msgid "Level {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3484
+#: apps/sortsize-gui/ui/main.slint:3518
 msgctxt "ui"
 msgid "All available levels"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3493
+#: apps/sortsize-gui/ui/main.slint:3527
 msgctxt "ui"
 msgid "Back to the NAS server"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3556 apps/sortsize-gui/ui/main.slint:4454
+#: apps/sortsize-gui/ui/main.slint:3590 apps/sortsize-gui/ui/main.slint:4484
 msgctxt "ui"
 msgid "Find duplicates"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3561
+#: apps/sortsize-gui/ui/main.slint:3595
 msgctxt "ui"
 msgid "Find empty items"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3566
+#: apps/sortsize-gui/ui/main.slint:3600
 msgctxt "ui"
 msgid "Find long paths"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3571
+#: apps/sortsize-gui/ui/main.slint:3605
 msgctxt "ui"
 msgid "Top 100 files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3616 apps/sortsize-gui/ui/main.slint:3874
+#: apps/sortsize-gui/ui/main.slint:3650 apps/sortsize-gui/ui/main.slint:3908
 msgctxt "ui"
 msgid "Collapse {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3616 apps/sortsize-gui/ui/main.slint:3874
+#: apps/sortsize-gui/ui/main.slint:3650 apps/sortsize-gui/ui/main.slint:3908
 msgctxt "ui"
 msgid "Expand {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3704 apps/sortsize-gui/ui/main.slint:5392
+#: apps/sortsize-gui/ui/main.slint:3738 apps/sortsize-gui/ui/main.slint:5433
 msgctxt "ui"
 msgid "Provisional"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3707
+#: apps/sortsize-gui/ui/main.slint:3741
 msgctxt "ui"
 msgid "Preview unavailable"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3708
+#: apps/sortsize-gui/ui/main.slint:3742
 msgctxt "ui"
 msgid "No observed entries"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3709
+#: apps/sortsize-gui/ui/main.slint:3743
 msgctxt "ui"
 msgid "Observed contents"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3719
+#: apps/sortsize-gui/ui/main.slint:3753
 msgctxt "ui"
 msgid "Previous page of folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3721
+#: apps/sortsize-gui/ui/main.slint:3755
 msgctxt "ui"
 msgid "Next page of folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3731
+#: apps/sortsize-gui/ui/main.slint:3765
 msgctxt "ui"
 msgid "Resize folders and storage sources. Arrows adjust; Enter resets."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3779
+#: apps/sortsize-gui/ui/main.slint:3813
 msgctxt "ui"
 msgid "STORAGE SOURCES"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3780 apps/sortsize-gui/ui/main.slint:5636
+#: apps/sortsize-gui/ui/main.slint:3814 apps/sortsize-gui/ui/main.slint:5677
 msgctxt "ui"
 msgid "Refresh"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3784
+#: apps/sortsize-gui/ui/main.slint:3818
 msgctxt "ui"
 msgid "+ Add a source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3785
+#: apps/sortsize-gui/ui/main.slint:3819
 msgctxt "ui"
 msgid "Manage Dropbox source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3816
+#: apps/sortsize-gui/ui/main.slint:3850
 msgctxt "ui"
 msgid "Select source: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3912
+#: apps/sortsize-gui/ui/main.slint:3946
 msgctxt "ui"
 msgid "Query capacities"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3913
+#: apps/sortsize-gui/ui/main.slint:3947
 msgctxt "ui"
 msgid "Query capacities of network or unknown sources; network access possible"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3924
+#: apps/sortsize-gui/ui/main.slint:3958
 msgctxt "ui"
 msgid ""
 "Resize the folders and sources panel. Left and right arrows adjust; Enter "
 "resets."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3958
+#: apps/sortsize-gui/ui/main.slint:3992
 msgctxt "ui"
 msgid ""
 "Observed logical totals may include overlapping shares; they do not measure "
 "physical NAS usage."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3980
+#: apps/sortsize-gui/ui/main.slint:4014
 msgctxt "ui"
 msgid "Disconnected in Bunny"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:3992
+#: apps/sortsize-gui/ui/main.slint:4026
 msgctxt "ui"
 msgid "Reconnect {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4001
+#: apps/sortsize-gui/ui/main.slint:4035
 msgctxt "ui"
 msgid ""
 "No shares discovered yet. Find shares or choose Scan to prepare an operation."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4014
+#: apps/sortsize-gui/ui/main.slint:4048
 msgctxt "ui"
 msgid "Regular files with a logical size of zero bytes."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4014
+#: apps/sortsize-gui/ui/main.slint:4048
 msgctxt "ui"
 msgid "Folders with no direct entries. A subfolder counts as an entry."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4050 apps/sortsize-gui/ui/main.slint:4051
+#: apps/sortsize-gui/ui/main.slint:4084 apps/sortsize-gui/ui/main.slint:4085
 msgctxt "ui"
 msgid "Filter by path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4060
+#: apps/sortsize-gui/ui/main.slint:4094
 msgctxt "ui"
 msgid "Sort"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4062 apps/sortsize-gui/ui/main.slint:4063
+#: apps/sortsize-gui/ui/main.slint:4096 apps/sortsize-gui/ui/main.slint:4097
 msgctxt "ui"
 msgid "Path ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4062 apps/sortsize-gui/ui/main.slint:4063
+#: apps/sortsize-gui/ui/main.slint:4096 apps/sortsize-gui/ui/main.slint:4097
 msgctxt "ui"
 msgid "Path ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4062 apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:4096 apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Modified newest"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4062 apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:4096 apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Modified oldest"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4071
+#: apps/sortsize-gui/ui/main.slint:4105
 msgctxt "ui"
 msgid "Breakdown by parent folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4123
+#: apps/sortsize-gui/ui/main.slint:4157
 msgctxt "ui"
 msgid "Parent folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4134
+#: apps/sortsize-gui/ui/main.slint:4168
 msgctxt "ui"
 msgid ""
 "Find files and folders of the inventory by name, size, date, owner or "
 "attributes. Click a column heading to sort the results."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4193
+#: apps/sortsize-gui/ui/main.slint:4232
 msgctxt "ui"
 msgid "Clear criteria"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4194
+#: apps/sortsize-gui/ui/main.slint:4233
 msgctxt "ui"
 msgid "Empty every criterion, advanced conditions included."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4198 apps/sortsize-gui/ui/main.slint:4222
+#: apps/sortsize-gui/ui/main.slint:4240 apps/sortsize-gui/ui/main.slint:4258
 msgctxt "ui"
 msgid "Advanced condition…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4200 apps/sortsize-gui/ui/main.slint:4224
+#: apps/sortsize-gui/ui/main.slint:4242 apps/sortsize-gui/ui/main.slint:4260
 msgctxt "ui"
 msgid "Add a condition joined by all or at least one, which Except can reverse."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4203 apps/sortsize-gui/ui/main.slint:4695
+#: apps/sortsize-gui/ui/main.slint:4245 apps/sortsize-gui/ui/main.slint:4733
 msgctxt "ui"
 msgid "Search results"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4205 apps/sortsize-gui/ui/main.slint:4207
-#: apps/sortsize-gui/ui/main.slint:4205 apps/sortsize-gui/ui/main.slint:4207
+#: apps/sortsize-gui/ui/main.slint:4247 apps/sortsize-gui/ui/main.slint:4249
+#: apps/sortsize-gui/ui/main.slint:4247 apps/sortsize-gui/ui/main.slint:4249
 msgctxt "ui"
 msgid "Saved searches"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316 apps/sortsize-gui/ui/main.slint:4350
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316 apps/sortsize-gui/ui/main.slint:4350 apps/sortsize-gui/ui/main.slint:4491
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346 apps/sortsize-gui/ui/main.slint:4380
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346 apps/sortsize-gui/ui/main.slint:4380 apps/sortsize-gui/ui/main.slint:4529
 msgctxt "ui"
 msgid "Expanded"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316 apps/sortsize-gui/ui/main.slint:4350
-#: apps/sortsize-gui/ui/main.slint:4207 apps/sortsize-gui/ui/main.slint:4316 apps/sortsize-gui/ui/main.slint:4350 apps/sortsize-gui/ui/main.slint:4491
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346 apps/sortsize-gui/ui/main.slint:4380
+#: apps/sortsize-gui/ui/main.slint:4249 apps/sortsize-gui/ui/main.slint:4346 apps/sortsize-gui/ui/main.slint:4380 apps/sortsize-gui/ui/main.slint:4529
 msgctxt "ui"
 msgid "Collapsed"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4213 apps/sortsize-gui/ui/main.slint:4230
-msgctxt "ui"
-msgid "Hide criteria"
-msgstr ""
-
-#: apps/sortsize-gui/ui/main.slint:4213 apps/sortsize-gui/ui/main.slint:4230
-msgctxt "ui"
-msgid "Show criteria"
-msgstr ""
-
-#: apps/sortsize-gui/ui/main.slint:4214 apps/sortsize-gui/ui/main.slint:4231
-msgctxt "ui"
-msgid "Fold the criteria to give the results more room."
-msgstr ""
-
-#: apps/sortsize-gui/ui/main.slint:4251
+#: apps/sortsize-gui/ui/main.slint:4281
 msgctxt "ui"
 msgid "Apply"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4253
+#: apps/sortsize-gui/ui/main.slint:4283
 msgctxt "ui"
 msgid "Fill the search with the saved search and run it."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4258
+#: apps/sortsize-gui/ui/main.slint:4288
 msgctxt "ui"
 msgid "Confirm deletion"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4258
+#: apps/sortsize-gui/ui/main.slint:4288
 msgctxt "ui"
 msgid "Delete"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4266 apps/sortsize-gui/ui/main.slint:4267
+#: apps/sortsize-gui/ui/main.slint:4296 apps/sortsize-gui/ui/main.slint:4297
 msgctxt "ui"
 msgid "Name to save"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4273
+#: apps/sortsize-gui/ui/main.slint:4303
 msgctxt "ui"
 msgid "Replace"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4273
+#: apps/sortsize-gui/ui/main.slint:4303
 msgctxt "ui"
 msgid "Save"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4295
+#: apps/sortsize-gui/ui/main.slint:4325
 msgctxt "ui"
 msgid "Exact folder comparison includes small and empty files."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4306
+#: apps/sortsize-gui/ui/main.slint:4336
 msgctxt "ui"
 msgid "Between A and B"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4306
+#: apps/sortsize-gui/ui/main.slint:4336
 msgctxt "ui"
 msgid "Between A, B and C"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4306
+#: apps/sortsize-gui/ui/main.slint:4336
 msgctxt "ui"
 msgid "In one folder or drive"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4308
+#: apps/sortsize-gui/ui/main.slint:4338
 msgctxt "ui"
 msgid "Duplicate search scope"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4314 apps/sortsize-gui/ui/main.slint:4316
+#: apps/sortsize-gui/ui/main.slint:4344 apps/sortsize-gui/ui/main.slint:4346
 msgctxt "ui"
 msgid "Folders to compare"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4314
+#: apps/sortsize-gui/ui/main.slint:4344
 msgctxt "ui"
 msgid "Edit folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4327 apps/sortsize-gui/ui/main.slint:4328
+#: apps/sortsize-gui/ui/main.slint:4357 apps/sortsize-gui/ui/main.slint:4358
 msgctxt "ui"
 msgid "Folder or drive"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4340
+#: apps/sortsize-gui/ui/main.slint:4370
 msgctxt "ui"
 msgid "Subfolders included"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4342
+#: apps/sortsize-gui/ui/main.slint:4372
 msgctxt "ui"
 msgid "Content limits"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4348
+#: apps/sortsize-gui/ui/main.slint:4378
 msgctxt "ui"
 msgid "Search resources"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4393
+#: apps/sortsize-gui/ui/main.slint:4423
 msgctxt "ui"
 msgid "Folder A"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4393
+#: apps/sortsize-gui/ui/main.slint:4423
 msgctxt "ui"
 msgid "Folder or allowed root A"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4393
+#: apps/sortsize-gui/ui/main.slint:4423
 msgctxt "ui"
 msgid "Analyze A"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4407
+#: apps/sortsize-gui/ui/main.slint:4437
 msgctxt "ui"
 msgid "Folder B"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4407
+#: apps/sortsize-gui/ui/main.slint:4437
 msgctxt "ui"
 msgid "Folder or allowed root B"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4407
+#: apps/sortsize-gui/ui/main.slint:4437
 msgctxt "ui"
 msgid "Analyze B"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4421
+#: apps/sortsize-gui/ui/main.slint:4451
 msgctxt "ui"
 msgid "Folder C"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4421
+#: apps/sortsize-gui/ui/main.slint:4451
 msgctxt "ui"
 msgid "Folder or allowed root C"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4421
+#: apps/sortsize-gui/ui/main.slint:4451
 msgctxt "ui"
 msgid "Analyze C"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4454
+#: apps/sortsize-gui/ui/main.slint:4484
 msgctxt "ui"
 msgid "Search again from scratch"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4455
+#: apps/sortsize-gui/ui/main.slint:4485
 msgctxt "ui"
 msgid "Find duplicates (reads files)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4479
+#: apps/sortsize-gui/ui/main.slint:4509
 msgctxt "ui"
 msgid "Search in progress…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4486
+#: apps/sortsize-gui/ui/main.slint:4516
 msgctxt "ui"
 msgid "Results"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4489
+#: apps/sortsize-gui/ui/main.slint:4522
+msgctxt "ui"
+msgid "Hide criteria"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:4522
+msgctxt "ui"
+msgid "Show criteria"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:4523
+msgctxt "ui"
+msgid "Fold the criteria to give the results more room."
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:4527
 msgctxt "ui"
 msgid "Duplicates among the results…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4491
+#: apps/sortsize-gui/ui/main.slint:4529
 msgctxt "ui"
 msgid "Duplicates among the results"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4502
+#: apps/sortsize-gui/ui/main.slint:4540
 msgctxt "ui"
 msgid ""
 "Compares the content of the files found to show identical copies. The files "
@@ -2870,991 +2882,1038 @@ msgid ""
 "search also compares small files."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4531
+#: apps/sortsize-gui/ui/main.slint:4569
 msgctxt "ui"
 msgid "Choose protected reference"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4531
+#: apps/sortsize-gui/ui/main.slint:4569
 msgctxt "ui"
 msgid "A protected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4531
+#: apps/sortsize-gui/ui/main.slint:4569
 msgctxt "ui"
 msgid "B protected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4531
+#: apps/sortsize-gui/ui/main.slint:4569
 msgctxt "ui"
 msgid "C protected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4534
+#: apps/sortsize-gui/ui/main.slint:4572
 msgctxt "ui"
 msgid "Protected reference"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4542
+#: apps/sortsize-gui/ui/main.slint:4580
 msgctxt "ui"
 msgid "Select copies outside reference…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4542
+#: apps/sortsize-gui/ui/main.slint:4580
 msgctxt "ui"
 msgid "Select B copies…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4542
+#: apps/sortsize-gui/ui/main.slint:4580
 msgctxt "ui"
 msgid "Select A copies…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4542
+#: apps/sortsize-gui/ui/main.slint:4580
 msgctxt "ui"
 msgid "Select copies…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4551
+#: apps/sortsize-gui/ui/main.slint:4589
 msgctxt "ui"
 msgid "Clear"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4551
+#: apps/sortsize-gui/ui/main.slint:4589
 msgctxt "ui"
 msgid "Clear selection"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4557
+#: apps/sortsize-gui/ui/main.slint:4595
 msgctxt "ui"
 msgid "Choose A, B or C to protect it. No copies are selected automatically."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4557
+#: apps/sortsize-gui/ui/main.slint:4595
 msgctxt "ui"
 msgid "Choose A or B to protect it. No copies are selected automatically."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4572
+#: apps/sortsize-gui/ui/main.slint:4610
 msgctxt "ui"
 msgid "Selection preview: all eligible results, including other pages"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4576
+#: apps/sortsize-gui/ui/main.slint:4614
 msgctxt "ui"
 msgid "Apply selection for review"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4584
+#: apps/sortsize-gui/ui/main.slint:4622
 msgctxt "ui"
 msgid "Search {} queued"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4586
+#: apps/sortsize-gui/ui/main.slint:4624
 msgctxt "ui"
 msgid "Search {} in progress"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4587
+#: apps/sortsize-gui/ui/main.slint:4625
 msgctxt "ui"
 msgid "Search {} finished"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4593
+#: apps/sortsize-gui/ui/main.slint:4631
 msgctxt "ui"
 msgid "Folders without files are excluded from the results."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4616
+#: apps/sortsize-gui/ui/main.slint:4654
 msgctxt "ui"
 msgid "Review"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4618
+#: apps/sortsize-gui/ui/main.slint:4656
 msgctxt "ui"
 msgid "Side"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4619 apps/sortsize-gui/ui/main.slint:4625
+#: apps/sortsize-gui/ui/main.slint:4657 apps/sortsize-gui/ui/main.slint:4663
 msgctxt "ui"
 msgid "File name"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4622
+#: apps/sortsize-gui/ui/main.slint:4660
 msgctxt "ui"
 msgid "Identical folders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4622
+#: apps/sortsize-gui/ui/main.slint:4660
 msgctxt "ui"
 msgid "Identical files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4625 apps/sortsize-gui/ui/main.slint:4642
-#: apps/sortsize-gui/ui/main.slint:4625 apps/sortsize-gui/ui/main.slint:4642 apps/sortsize-gui/ui/main.slint:5527
+#: apps/sortsize-gui/ui/main.slint:4663 apps/sortsize-gui/ui/main.slint:4680
+#: apps/sortsize-gui/ui/main.slint:4663 apps/sortsize-gui/ui/main.slint:4680 apps/sortsize-gui/ui/main.slint:5568
 msgctxt "ui"
 msgid "Name"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4628
+#: apps/sortsize-gui/ui/main.slint:4666
 msgctxt "ui"
 msgid "Location"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4630
+#: apps/sortsize-gui/ui/main.slint:4668
 msgctxt "ui"
 msgid "Verification"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4652
+#: apps/sortsize-gui/ui/main.slint:4690
 msgctxt "ui"
 msgid "Allocated"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4677
+#: apps/sortsize-gui/ui/main.slint:4715
 msgctxt "ui"
 msgid "Type"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4682
+#: apps/sortsize-gui/ui/main.slint:4720
 msgctxt "ui"
 msgid "Attributes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4687
+#: apps/sortsize-gui/ui/main.slint:4725
 msgctxt "ui"
 msgid "Folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4796 apps/sortsize-gui/ui/main.slint:4848
+#: apps/sortsize-gui/ui/main.slint:4834 apps/sortsize-gui/ui/main.slint:4886
 msgctxt "ui"
 msgid "Partly selected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4889
+#: apps/sortsize-gui/ui/main.slint:4927
 msgctxt "ui"
 msgid "Collapse folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4889
+#: apps/sortsize-gui/ui/main.slint:4927
 msgctxt "ui"
 msgid "Expand folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4896 apps/sortsize-gui/ui/main.slint:5602
+#: apps/sortsize-gui/ui/main.slint:4934 apps/sortsize-gui/ui/main.slint:5643
 msgctxt "ui"
 msgid "Reveal in table"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4897
+#: apps/sortsize-gui/ui/main.slint:4935
 msgctxt "ui"
 msgid "Export…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4897
+#: apps/sortsize-gui/ui/main.slint:4935
 msgctxt "ui"
 msgid "Export all results to a CSV, JSON Lines or Excel file"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4906
+#: apps/sortsize-gui/ui/main.slint:4944
 msgctxt "ui"
 msgid "DISTRIBUTION · "
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4909
+#: apps/sortsize-gui/ui/main.slint:4947
 msgctxt "ui"
 msgid "By type"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4909
+#: apps/sortsize-gui/ui/main.slint:4947
 msgctxt "ui"
 msgid "By extension"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4909
+#: apps/sortsize-gui/ui/main.slint:4947
 msgctxt "ui"
 msgid "By age"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4909
+#: apps/sortsize-gui/ui/main.slint:4947
 msgctxt "ui"
 msgid "By owner"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4911
+#: apps/sortsize-gui/ui/main.slint:4949
 msgctxt "ui"
 msgid "Distribution criterion"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4914 apps/sortsize-gui/ui/main.slint:5073
+#: apps/sortsize-gui/ui/main.slint:4952 apps/sortsize-gui/ui/main.slint:5114
 msgctxt "ui"
 msgid "Export image…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4914
+#: apps/sortsize-gui/ui/main.slint:4952
 msgctxt "ui"
 msgid "Export the distribution as an SVG image"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4925
+#: apps/sortsize-gui/ui/main.slint:4963
 msgctxt "ui"
 msgid "Pie chart of the known sizes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4942
+#: apps/sortsize-gui/ui/main.slint:4980
 msgctxt "ui"
 msgid "Share"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "FOLDER CONTENTS · "
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Sort: "
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Size ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Size ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Name ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Name ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Allocated ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Allocated ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Owner ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Owner ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Accessed newest"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Accessed oldest"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Folder share ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Folder share ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Recursive files ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Recursive files ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Recursive folders ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Recursive folders ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Type ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Type ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Full path ↑"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4971
+#: apps/sortsize-gui/ui/main.slint:5009
 msgctxt "ui"
 msgid "Full path ↓"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4989
+#: apps/sortsize-gui/ui/main.slint:5027
 msgctxt "ui"
 msgid "Map options"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4998
+#: apps/sortsize-gui/ui/main.slint:5036
 msgctxt "ui"
 msgid "Mosaic"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:4998
+#: apps/sortsize-gui/ui/main.slint:5036
 msgctxt "ui"
 msgid "Bands"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5000 apps/sortsize-gui/ui/main.slint:5339
+#: apps/sortsize-gui/ui/main.slint:5038 apps/sortsize-gui/ui/main.slint:5380
 msgctxt "ui"
 msgid "Folder contents view"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5002
+#: apps/sortsize-gui/ui/main.slint:5040
 msgctxt "ui"
 msgid "Change the view without scanning again"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5006
+#: apps/sortsize-gui/ui/main.slint:5044
 msgctxt "ui"
 msgid ""
 "Simplified view: this inventory is kept in memory only. Distribution, "
 "duplicates and saved measures are not available."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5021
+#: apps/sortsize-gui/ui/main.slint:5062
 msgctxt "ui"
 msgid "Hide the folders not read"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5021
+#: apps/sortsize-gui/ui/main.slint:5062
 msgctxt "ui"
 msgid "Show the folders not read"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5031
+#: apps/sortsize-gui/ui/main.slint:5072
 msgctxt "ui"
 msgid "Folders not read"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5046
+#: apps/sortsize-gui/ui/main.slint:5087
 msgctxt "ui"
 msgid ""
 "These folders are reserved for the system or for other accounts. To read "
 "them, run Bunny and Size as an administrator, then scan again."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5055
+#: apps/sortsize-gui/ui/main.slint:5096
 msgctxt "ui"
 msgid "No folder selected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5058
+#: apps/sortsize-gui/ui/main.slint:5099
 msgctxt "ui"
 msgid "TREEMAP · LOGICAL SIZE"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5059
+#: apps/sortsize-gui/ui/main.slint:5100
 msgctxt "ui"
 msgid "Arrows · Enter · Backspace"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5065
+#: apps/sortsize-gui/ui/main.slint:5106
 msgctxt "ui"
 msgid "Depth"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5068
+#: apps/sortsize-gui/ui/main.slint:5109
 msgctxt "ui"
 msgid "Treemap depth"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5071
+#: apps/sortsize-gui/ui/main.slint:5112
 msgctxt "ui"
 msgid "3D relief"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5072 apps/sortsize-gui/ui/main.slint:5117
+#: apps/sortsize-gui/ui/main.slint:5113 apps/sortsize-gui/ui/main.slint:5158
 msgctxt "ui"
 msgid "Free space"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5073
+#: apps/sortsize-gui/ui/main.slint:5114
 msgctxt "ui"
 msgid "Export the Treemap as an SVG image"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5076
+#: apps/sortsize-gui/ui/main.slint:5117
 msgctxt "ui"
 msgid ""
 "Folder tiles show logical size. ▸ Folder   Σ Group. Folders stay grouped "
 "at the display limit."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5087
+#: apps/sortsize-gui/ui/main.slint:5128
 msgctxt "ui"
 msgid "Volume {} · Free {} of {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5088
-#: apps/sortsize-gui/ui/main.slint:5088
+#: apps/sortsize-gui/ui/main.slint:5129
+#: apps/sortsize-gui/ui/main.slint:5129
 msgctxt "rust"
 msgid "Capacity unavailable"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5104
+#: apps/sortsize-gui/ui/main.slint:5145
 msgctxt "ui"
 msgid "Treemap of observed logical sizes"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5127
+#: apps/sortsize-gui/ui/main.slint:5168
 msgctxt "ui"
 msgid "Used space"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5136 apps/sortsize-gui/ui/main.slint:5160
+#: apps/sortsize-gui/ui/main.slint:5177 apps/sortsize-gui/ui/main.slint:5201
 msgctxt "ui"
 msgid "No measured area"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5201
+#: apps/sortsize-gui/ui/main.slint:5242
 msgctxt "ui"
 msgid ""
 "Resize the treemap and file list. Use Up and Down arrows or Enter to reset."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5267
+#: apps/sortsize-gui/ui/main.slint:5308
 msgctxt "ui"
 msgid "Allocated / Per path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5274
+#: apps/sortsize-gui/ui/main.slint:5315
 msgctxt "ui"
 msgid "Sort owners; apply names available at this time"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5284
+#: apps/sortsize-gui/ui/main.slint:5325
 msgctxt "ui"
 msgid "Recursive\nfiles"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5290
+#: apps/sortsize-gui/ui/main.slint:5331
 msgctxt "ui"
 msgid "Recursive\nfolders"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5303
+#: apps/sortsize-gui/ui/main.slint:5344
 msgctxt "ui"
 msgid "; sort newest to oldest, then reverse"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5308
+#: apps/sortsize-gui/ui/main.slint:5349
 msgctxt "ui"
 msgid "; according to system policy; sort newest to oldest, then reverse"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5377
+#: apps/sortsize-gui/ui/main.slint:5418
 msgctxt "ui"
 msgid "Open {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5377
+#: apps/sortsize-gui/ui/main.slint:5418
 msgctxt "ui"
 msgid "Show path of {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5385
+#: apps/sortsize-gui/ui/main.slint:5426
 msgctxt "ui"
 msgid "Owner of {}: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5423
+#: apps/sortsize-gui/ui/main.slint:5464
 msgctxt "ui"
 msgid "Show full path: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5513
+#: apps/sortsize-gui/ui/main.slint:5554
 msgctxt "ui"
 msgid "Select a path to read it in full"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5513 apps/sortsize-gui/ui/main.slint:6025
+#: apps/sortsize-gui/ui/main.slint:5554 apps/sortsize-gui/ui/main.slint:6066
 msgctxt "ui"
 msgid "Full entry path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5522
+#: apps/sortsize-gui/ui/main.slint:5563
 msgctxt "ui"
 msgid "TOP 100 · LARGEST FILES"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5526
+#: apps/sortsize-gui/ui/main.slint:5567
 msgctxt "ui"
 msgid "Rank"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5533
+#: apps/sortsize-gui/ui/main.slint:5574
 msgctxt "ui"
 msgid "Top 100, rank {}, {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5533
+#: apps/sortsize-gui/ui/main.slint:5574
 msgctxt "ui"
 msgid "Top 100, no file selected"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5598
+#: apps/sortsize-gui/ui/main.slint:5639
 msgctxt "ui"
 msgid "No file observed in this scope."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5599
+#: apps/sortsize-gui/ui/main.slint:5640
 msgctxt "ui"
 msgid "↑ ↓ · Home / End: select · Enter: reveal in table"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5600
+#: apps/sortsize-gui/ui/main.slint:5641
 msgctxt "ui"
 msgid "Full native path of the ranked file, non-Unicode units escaped"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5603
+#: apps/sortsize-gui/ui/main.slint:5644
 msgctxt "ui"
 msgid "Select a file."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5603
+#: apps/sortsize-gui/ui/main.slint:5644
 msgctxt "ui"
 msgid "File retained in the inventory."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5603
+#: apps/sortsize-gui/ui/main.slint:5644
 msgctxt "ui"
 msgid "Path absent from retained inventory; no node to reveal."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5632 apps/sortsize-gui/ui/main.slint:5960
+#: apps/sortsize-gui/ui/main.slint:5673 apps/sortsize-gui/ui/main.slint:6001
 msgctxt "ui"
 msgid "Working folder…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5694 apps/sortsize-gui/ui/main.slint:5805
+#: apps/sortsize-gui/ui/main.slint:5735 apps/sortsize-gui/ui/main.slint:5846
 msgctxt "ui"
 msgid "Delete selected measure…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5772
+#: apps/sortsize-gui/ui/main.slint:5813
 msgctxt "ui"
 msgid "Keep current scan as a dated measure"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5773
+#: apps/sortsize-gui/ui/main.slint:5814
 msgctxt "ui"
 msgid "Manage measures"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5776
+#: apps/sortsize-gui/ui/main.slint:5817
 msgctxt "ui"
 msgid ""
 "Keep each scan you want in the history. A new scan replaces the automatic "
 "entry for the same location."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5780
+#: apps/sortsize-gui/ui/main.slint:5821
 msgctxt "ui"
 msgid "Open offline"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5781
+#: apps/sortsize-gui/ui/main.slint:5822
 msgctxt "ui"
 msgid "Largest entries"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5782
+#: apps/sortsize-gui/ui/main.slint:5823
 msgctxt "ui"
 msgid "Evolution"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5789
+#: apps/sortsize-gui/ui/main.slint:5830
 msgctxt "ui"
 msgid "Other retained date for comparison"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5793
+#: apps/sortsize-gui/ui/main.slint:5834
 msgctxt "ui"
 msgid "Compare retained dates"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5809
+#: apps/sortsize-gui/ui/main.slint:5850
 msgctxt "ui"
 msgid "Verify source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5810
-msgctxt "ui"
-msgid "Resume"
-msgstr ""
-
-#: apps/sortsize-gui/ui/main.slint:5811
+#: apps/sortsize-gui/ui/main.slint:5852
 msgctxt "ui"
 msgid "Compare with current"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5812
+#: apps/sortsize-gui/ui/main.slint:5853
 msgctxt "ui"
 msgid "Stop retaining"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5820
+#: apps/sortsize-gui/ui/main.slint:5861
 msgctxt "ui"
 msgid "Permanently delete this saved measure?"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5822
+#: apps/sortsize-gui/ui/main.slint:5863
 msgctxt "ui"
 msgid "Scanned files are kept."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5827
+#: apps/sortsize-gui/ui/main.slint:5868
 msgctxt "ui"
 msgid "Delete measure"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5836
+#: apps/sortsize-gui/ui/main.slint:5877
 msgctxt "ui"
 msgid "Retention: 30 days from measurement"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5838
+#: apps/sortsize-gui/ui/main.slint:5879
 msgctxt "ui"
 msgid ""
 "This measure is in an earlier working folder: read-only. Choose that folder "
 "again in Working folder… to delete or continue it."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5841
+#: apps/sortsize-gui/ui/main.slint:5882
 msgctxt "ui"
 msgid "Listing an inventory does not certify integrity."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5843
+#: apps/sortsize-gui/ui/main.slint:5884
 msgctxt "ui"
 msgid "Opening recorded inventory. Integrity not verified."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5843
+#: apps/sortsize-gui/ui/main.slint:5884
 msgctxt "ui"
 msgid "Dated preview. Integrity not verified. Checking…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5843
+#: apps/sortsize-gui/ui/main.slint:5884
 msgctxt "ui"
 msgid "Integrity verified for this recorded view. Source not checked."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5843
+#: apps/sortsize-gui/ui/main.slint:5884
 msgctxt "ui"
 msgid "Verification failed. Preview invalidated."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5843
+#: apps/sortsize-gui/ui/main.slint:5884
 msgctxt "ui"
 msgid "Verification cancelled. Preview discarded."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5848
+#: apps/sortsize-gui/ui/main.slint:5889
 msgctxt "ui"
 msgid "Recorded prefix only. No completeness or current-source claim."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5859
+#: apps/sortsize-gui/ui/main.slint:5900
 msgctxt "ui"
 msgid "Logical sizes per path · links not followed"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5916 apps/sortsize-gui/ui/main.slint:5924
+#: apps/sortsize-gui/ui/main.slint:5957 apps/sortsize-gui/ui/main.slint:5965
 msgctxt "ui"
 msgid "Previous path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5917 apps/sortsize-gui/ui/main.slint:5925
+#: apps/sortsize-gui/ui/main.slint:5958 apps/sortsize-gui/ui/main.slint:5966
 msgctxt "ui"
 msgid "Current path"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5933
+#: apps/sortsize-gui/ui/main.slint:5974
 msgctxt "ui"
 msgid "Metadata only. Probable moves are not content proof."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5941
+#: apps/sortsize-gui/ui/main.slint:5982
 msgctxt "ui"
 msgid ""
 "Cancellation requested. A system call already in progress may delay the stop."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5962
+#: apps/sortsize-gui/ui/main.slint:6003
 msgctxt "ui"
 msgid "Retry"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5964
+#: apps/sortsize-gui/ui/main.slint:6005
 msgctxt "ui"
 msgid "Choose working folder…"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:5967
+#: apps/sortsize-gui/ui/main.slint:6008
 msgctxt "ui"
 msgid "Open"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6024 apps/sortsize-gui/ui/main.slint:6039
+#: apps/sortsize-gui/ui/main.slint:6065 apps/sortsize-gui/ui/main.slint:6080
 msgctxt "ui"
 msgid "Rename"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6028
+#: apps/sortsize-gui/ui/main.slint:6069
 msgctxt "ui"
 msgid "New name"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6032
+#: apps/sortsize-gui/ui/main.slint:6073
 msgctxt "ui"
 msgid ""
 "Could not rename this item. Check the name, whether it is already in use, "
 "and whether the original item still exists."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6060
+#: apps/sortsize-gui/ui/main.slint:6101
 msgctxt "ui"
 msgid "The name stays visible. The active sort is preserved."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6062
+#: apps/sortsize-gui/ui/main.slint:6103
 msgctxt "ui"
 msgid "Language"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064
+#: apps/sortsize-gui/ui/main.slint:6105
 msgctxt "ui"
 msgid "Automatic (system)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "English"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Français"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Deutsch"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Español"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Português (Portugal)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Italiano"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
-#: apps/sortsize-gui/ui/main.slint:6064 apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
+#: apps/sortsize-gui/ui/main.slint:6105 apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Nederlands"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6066
+#: apps/sortsize-gui/ui/main.slint:6107
 msgctxt "ui"
 msgid "Interface language"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6072
+#: apps/sortsize-gui/ui/main.slint:6113
 msgctxt "ui"
 msgid "Detected system locale: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6073
+#: apps/sortsize-gui/ui/main.slint:6114
 msgctxt "ui"
 msgid "Active language: {}"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6077
+#: apps/sortsize-gui/ui/main.slint:6118
 msgctxt "ui"
 msgid "Could not activate the language; previous language retained."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6078
+#: apps/sortsize-gui/ui/main.slint:6119
 msgctxt "ui"
 msgid ""
 "Requested catalog ({}) unavailable; using English. Saved preference retained."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6093
+#: apps/sortsize-gui/ui/main.slint:6134
 msgctxt "ui"
 msgid "Binary (KiB, MiB, GiB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6093
+#: apps/sortsize-gui/ui/main.slint:6134
 msgctxt "ui"
 msgid "Decimal (kB, MB, GB)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6095
+#: apps/sortsize-gui/ui/main.slint:6136
 msgctxt "ui"
 msgid "Size unit system"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6102
+#: apps/sortsize-gui/ui/main.slint:6143
 msgctxt "ui"
 msgid "Reset display"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6135
+#: apps/sortsize-gui/ui/main.slint:6176
 msgctxt "ui"
 msgid "Up one folder"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6153
+#: apps/sortsize-gui/ui/main.slint:6194
 msgctxt "ui"
 msgid "Previous page"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6154
+#: apps/sortsize-gui/ui/main.slint:6195
 msgctxt "ui"
 msgid "Next page"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6193
+#: apps/sortsize-gui/ui/main.slint:6237
 msgctxt "ui"
 msgid "Dropbox · Read-only source"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6194
+#: apps/sortsize-gui/ui/main.slint:6238
 msgctxt "ui"
 msgid "Connect Dropbox in your browser and paste the authorization code."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6197
+#: apps/sortsize-gui/ui/main.slint:6241
 msgctxt "ui"
 msgid "Dropbox app key"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6203
+#: apps/sortsize-gui/ui/main.slint:6247
 msgctxt "ui"
 msgid "Dropbox authorization code"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6210
+#: apps/sortsize-gui/ui/main.slint:6254
 msgctxt "ui"
 msgid "Connect Dropbox"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6220
+#: apps/sortsize-gui/ui/main.slint:6264
 msgctxt "ui"
 msgid "Confirm Dropbox access"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6225
+#: apps/sortsize-gui/ui/main.slint:6271
 msgctxt "ui"
 msgid "Revoke Dropbox access"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6233
+#: apps/sortsize-gui/ui/main.slint:6276
+msgctxt "ui"
+msgid "Forget on this computer"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6285
 msgctxt "ui"
 msgid "Folder path, or / for all Dropbox files"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6255 apps/sortsize-gui/ui/main.slint:6294
+#: apps/sortsize-gui/ui/main.slint:6319 apps/sortsize-gui/ui/main.slint:6358
 msgctxt "ui"
 msgid "Portable device (MTP)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6290
+#: apps/sortsize-gui/ui/main.slint:6354
 msgctxt "ui"
 msgid "Unlock the phone and select file transfer on the device."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6290
+#: apps/sortsize-gui/ui/main.slint:6354
+msgctxt "ui"
+msgid ""
+"Enter the DSM address and an account allowed to use File Station. The scan "
+"is read-only."
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6354
 msgctxt "ui"
 msgid "Enter the HTTPS address of the WebDAV folder to scan."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6293
+#: apps/sortsize-gui/ui/main.slint:6357
 msgctxt "ui"
 msgid "Find devices"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6299
+#: apps/sortsize-gui/ui/main.slint:6363
+msgctxt "ui"
+msgid "DSM address"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6363
 msgctxt "ui"
 msgid "WebDAV folder URL"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6304
+#: apps/sortsize-gui/ui/main.slint:6368
+msgctxt "ui"
+msgid "DSM account"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6368
 msgctxt "ui"
 msgid "Username (optional)"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6305
+#: apps/sortsize-gui/ui/main.slint:6369
+msgctxt "ui"
+msgid "Password (saved)"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6369
 msgctxt "ui"
 msgid "Password"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6308
+#: apps/sortsize-gui/ui/main.slint:6373
+msgctxt "ui"
+msgid "Shared folder (optional)"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6374
+msgctxt "ui"
+msgid "One-time code (if required)"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6377
+msgctxt "ui"
+msgid "Remember this connection in the system vault"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6384
+msgctxt "ui"
+msgid "Certificate fingerprint (SHA-256)"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6387
+msgctxt "ui"
+msgid "I have checked this certificate"
+msgstr ""
+
+#: apps/sortsize-gui/ui/main.slint:6392
 msgctxt "ui"
 msgid "Use a private CA for this URL"
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6317
+#: apps/sortsize-gui/ui/main.slint:6401
 msgctxt "ui"
 msgid "Paste the public CA certificate (PEM)."
 msgstr ""
 
-#: apps/sortsize-gui/ui/main.slint:6320
+#: apps/sortsize-gui/ui/main.slint:6404
 msgctxt "ui"
 msgid "Public CA certificate (PEM)"
 msgstr ""
@@ -6963,4 +7022,108 @@ msgstr ""
 #: apps/sortsize-gui/ui/rust-messages.slint:587
 msgctxt "rust"
 msgid "{} results among {} entries examined"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:588
+msgctxt "rust"
+msgid ""
+"Scan interrupted on {} and resumed on {}: folders read before were not read "
+"again."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:589
+msgctxt "rust"
+msgid ""
+"The scan cannot be resumed: the source has changed or is no longer "
+"available. Scan it again. ({})"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:590
+msgctxt "rust"
+msgid "{} (bytes)"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:591
+msgctxt "rust"
+msgid "Other entries ({})"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:592
+msgctxt "rust"
+msgid "Complete, based on the saved sizes"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:593
+msgctxt "rust"
+msgid "Use the HTTPS address of DSM, for example https://nas:5001."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:594
+msgctxt "rust"
+msgid ""
+"Compare this fingerprint with the certificate shown in DSM, then confirm it."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:595
+msgctxt "rust"
+msgid ""
+"The NAS certificate has changed. Confirm it only if you expected this change."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:596
+msgctxt "rust"
+msgid "This DSM account is disabled."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:597
+msgctxt "rust"
+msgid "This account is not allowed to use File Station."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:598
+msgctxt "rust"
+msgid "Enter the one-time code of this account."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:599
+msgctxt "rust"
+msgid "The one-time code was rejected."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:600
+msgctxt "rust"
+msgid ""
+"DSM requires two-factor sign-in. Set it up in DSM for this account first."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:601
+msgctxt "rust"
+msgid "DSM has blocked this computer after several failed sign-ins."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:602
+msgctxt "rust"
+msgid "The password has expired. Change it in DSM."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:603
+msgctxt "rust"
+msgid "This NAS does not offer the required File Station services."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:604
+msgctxt "rust"
+msgid "Folders not read: {}"
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:605
+msgctxt "rust"
+msgid "Dropbox asked to wait. The scan will resume by itself."
+msgstr ""
+
+#: apps/sortsize-gui/ui/rust-messages.slint:606
+msgctxt "rust"
+msgid ""
+"Connection forgotten on this computer. To withdraw the access too, revoke it "
+"in your Dropbox account."
 msgstr ""

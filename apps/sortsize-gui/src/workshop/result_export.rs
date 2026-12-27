@@ -17,7 +17,8 @@ use std::{
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Format {
-    /// Pour un tableur : une ligne par résultat, séparateur virgule, UTF-8.
+    /// Pour un tableur : une ligne par résultat, séparateur virgule, UTF-8
+    /// avec marque d'ordre, sans laquelle Excel lit mal les accents.
     Csv,
     /// Pour un traitement : en-tête, une ligne JSON par résultat, bilan.
     JsonLines,
@@ -99,15 +100,17 @@ const DUPLICATES_COLUMNS: [&str; 8] = [
     "path",
     "path_raw_encoding",
     "path_raw_units_json",
-    "representative",
+    "copy",
 ];
 
 fn sheet_name() -> &'static str {
     tr!("Results")
 }
 
+/// Excel takes a CSV without this mark for the local 8-bit encoding.
+const BOM: &str = "\u{feff}";
 const SEARCH_CSV: &str = "path,path_raw_encoding,path_raw_units_json,kind,logical_bytes,allocated_bytes,modified_utc,created_utc,accessed_utc,owner_id,owner_name,windows_attributes\n";
-const DUPLICATES_CSV: &str = "group,group_logical_bytes,group_paths,side,path,path_raw_encoding,path_raw_units_json,representative\n";
+const DUPLICATES_CSV: &str = "group,group_logical_bytes,group_paths,side,path,path_raw_encoding,path_raw_units_json,copy\n";
 
 /// Recorded properties of one search result (RC4), as in the results table.
 /// A value that is not known stays empty in a table and `null` in JSON.
@@ -185,11 +188,14 @@ impl Writer {
                 book.table(sheet_name(), headings, widths)?;
                 writer.book = Some(book);
             }
-            Format::Csv => writer.out.write_all(match content {
-                Content::Search => SEARCH_CSV,
-                Content::Duplicates => DUPLICATES_CSV,
+            Format::Csv => {
+                writer.out.write_all(BOM.as_bytes())?;
+                writer.out.write_all(match content {
+                    Content::Search => SEARCH_CSV,
+                    Content::Duplicates => DUPLICATES_CSV,
+                }
+                .as_bytes())?;
             }
-            .as_bytes())?,
             Format::JsonLines => writer.json(&header)?,
         }
         Ok(writer)
@@ -312,7 +318,10 @@ impl Writer {
         Ok(())
     }
 
-    pub fn member(&mut self, member: &Member) -> io::Result<()> {
+    /// `copy` is the number of the copy in its group, as in the results table:
+    /// paths with the same number are hardlinks of one file. JSON Lines keeps
+    /// the internal `representative` of the verification records instead.
+    pub fn member(&mut self, member: &Member, copy: u64) -> io::Result<()> {
         let (id, number, bytes, paths) = self
             .group
             .ok_or_else(|| io::Error::other("member before its group"))?;
@@ -327,7 +336,7 @@ impl Writer {
                     field(&member.path.display),
                     encoding.into(),
                     field(&units),
-                    member.representative.to_string(),
+                    copy.to_string(),
                 ]
                 .join(",");
                 self.out.write_all(line.as_bytes())?;
@@ -344,7 +353,7 @@ impl Writer {
                     Cell::Text(&member.path.display),
                     Cell::Text(encoding),
                     Cell::Text(&units),
-                    Cell::Number(member.representative),
+                    Cell::Number(copy),
                 ])?;
             }
             Format::JsonLines => {
@@ -490,7 +499,8 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&destination).unwrap();
-            let lines: Vec<_> = text.lines().collect();
+            assert_eq!(text.starts_with(BOM), name.ends_with(".csv"), "{name}");
+            let lines: Vec<_> = text.trim_start_matches(BOM).lines().collect();
             if name.ends_with(".csv") {
                 assert_eq!(lines[0], SEARCH_COLUMNS.join(","));
                 assert_eq!(
@@ -550,7 +560,7 @@ mod tests {
             assert_eq!(text.lines().count(), lines, "{name}");
             assert!(text.contains("a,b.txt"));
             if name.ends_with(".csv") {
-                assert!(text.starts_with(SEARCH_CSV));
+                assert!(text.starts_with(&format!("{BOM}{SEARCH_CSV}")));
                 assert!(text.contains("\"/x/a,b.txt\",,,file,12,,,,,,,\n"));
                 assert!(text.contains("/x/dir,,,directory,,,,,,,,\n"));
             } else {
@@ -571,6 +581,12 @@ mod tests {
             })
             .count();
         assert_eq!(leftovers, 0);
+    }
+
+    #[test]
+    fn duplicate_columns_are_the_same_in_csv_and_excel() {
+        assert_eq!(DUPLICATES_CSV, format!("{}\n", DUPLICATES_COLUMNS.join(",")));
+        assert_eq!(DUPLICATES_COLUMNS.last(), Some(&"copy"));
     }
 
     #[test]

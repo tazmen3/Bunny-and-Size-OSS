@@ -6,6 +6,8 @@ pub mod credentials;
 #[cfg(any(target_os = "linux", windows))]
 pub mod dropbox;
 #[cfg(any(target_os = "linux", windows))]
+pub mod dsm;
+#[cfg(any(target_os = "linux", windows))]
 pub mod webdav;
 #[cfg(windows)]
 pub mod wpd;
@@ -31,6 +33,22 @@ pub struct RemoteEntry {
 
 pub struct Page {
     pub entries: Vec<RemoteEntry>,
+    pub next: Option<String>,
+}
+
+/// One change to the picture of a whole tree. Later entries win.
+#[derive(Debug, PartialEq, Eq)]
+pub struct TreeEntry {
+    /// Key below the root: `/` before each segment, equal for equal places.
+    pub path: String,
+    /// Nothing when this place, and all below it, went away meanwhile.
+    pub item: Option<RemoteEntry>,
+    /// The provider hides a part of this folder.
+    pub unread: bool,
+}
+
+pub struct TreePage {
+    pub entries: Vec<TreeEntry>,
     pub next: Option<String>,
 }
 
@@ -65,4 +83,13 @@ pub trait RemoteSource {
     fn capabilities(&self) -> Capabilities;
     /// Lists the immediate children of an opaque folder locator.
     fn list(&mut self, folder: &str, cursor: Option<&str>) -> Result<Page, RemoteError>;
+    /// Lists everything below a folder, in any order, when the provider can.
+    /// `list` must work all the same: it takes over when this does not.
+    fn tree(
+        &mut self,
+        _root: &str,
+        _cursor: Option<&str>,
+    ) -> Option<Result<TreePage, RemoteError>> {
+        None
+    }
 }

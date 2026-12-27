@@ -375,7 +375,7 @@ impl Host {
         self.disconnect.intent = Some(intent);
         self.disconnect.dialog = Some(dialog);
         if let Some(dialog) = &self.disconnect.dialog {
-            let _ = dialog.show();
+            let _ = crate::dialog_placement::show_near(dialog, window.window());
         }
     }
 

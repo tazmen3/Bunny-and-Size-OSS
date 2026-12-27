@@ -1,7 +1,7 @@
 //! Touch UI for inventories backed by Android's document providers.
 
 use crate::android_inventory::{Comparison, Entry, Inventory, Measure, Query};
-use crate::android_jobs::{self, JobError, Progress};
+use crate::android_jobs::{self, JobError, Progress, Scan};
 use crate::android_platform::{Bridge, PlatformError, ReportChoice, Selection, TreeChoice, Volume};
 use crate::tablet_criteria::{self, Condition};
 use crate::tablet_status::StatusLine;
@@ -78,16 +78,29 @@ struct Task {
 #[derive(Clone, Copy)]
 enum TaskKind {
     Scan,
+    Resume,
     Verify,
     Compare,
     Export,
 }
 
+/// A cancelled scan that can be resumed until another one starts, another
+/// folder is chosen or the application closes.
+struct Stopped {
+    measure: i64,
+    source: Selection,
+    found: u64,
+}
+
 enum Outcome {
-    Scan(Measure),
+    Scan(Scan),
     Verify { skipped: u64 },
     Compare(Comparison),
     Export,
+}
+
+fn same_folder(one: &Selection, other: &Selection) -> bool {
+    one.tree_uri == other.tree_uri && one.document_id == other.document_id
 }
 
 struct Controller {
@@ -99,6 +112,7 @@ struct Controller {
     active: Option<Measure>,
     reference: Option<Measure>,
     comparison: Option<Comparison>,
+    stopped: Option<Stopped>,
     view: View,
     folders: Vec<(String, String)>,
     duplicate_group: Option<String>,
@@ -151,6 +165,7 @@ impl Controller {
             active: None,
             reference: None,
             comparison: None,
+            stopped: None,
             view: View::Folders,
             folders: Vec::new(),
             duplicate_group: None,
@@ -237,6 +252,13 @@ impl Controller {
         }) {
             self.replace_inventory(window, None);
         }
+        if self
+            .stopped
+            .as_ref()
+            .is_some_and(|stopped| !same_folder(&stopped.source, &source))
+        {
+            self.forget_stopped();
+        }
         if let Some(volume) = self.bridge.volume_for_tree(&source).map_err(message)? {
             self.preferences
                 .volume_sources
@@ -295,10 +317,56 @@ impl Controller {
             let volume = self.bridge.volume_for_tree(&source).map_err(message)?;
             return self.request_folder(window, volume.as_deref(), true);
         }
+        if self.is_occupied() {
+            return Ok(());
+        }
+        if self.stopped.is_some() {
+            self.forget_stopped();
+            self.refresh(window);
+        }
         let bridge = self.bridge.clone();
         self.start(window, TaskKind::Scan, move |db, progress| {
             android_jobs::acquire(db, &bridge, &source, progress).map(Outcome::Scan)
         })
+    }
+
+    fn resume_scan(&mut self, window: &TabletWindow) -> Result<()> {
+        let Some(stopped) = &self.stopped else {
+            return Ok(());
+        };
+        let (measure, source) = (stopped.measure, stopped.source.clone());
+        if !self.bridge.has_tree_permission(&source).map_err(message)? {
+            // Granting the same folder again keeps the stopped scan.
+            let volume = self.bridge.volume_for_tree(&source).map_err(message)?;
+            return self.request_folder(window, volume.as_deref(), false);
+        }
+        let bridge = self.bridge.clone();
+        self.start(window, TaskKind::Resume, move |db, progress| {
+            android_jobs::resume(db, measure, &bridge, &source, progress).map(Outcome::Scan)
+        })
+    }
+
+    fn forget_stopped(&mut self) {
+        if let Some(stopped) = self.stopped.take() {
+            let _ = self.inventory.abort(stopped.measure);
+        }
+    }
+
+    /// A resume refused at its start can be tried again; one that failed later
+    /// has nothing left to resume.
+    fn drop_ended_stop(&mut self) {
+        if let Some(stopped) = &self.stopped
+            && !self
+                .inventory
+                .is_unfinished(stopped.measure)
+                .unwrap_or(false)
+        {
+            self.stopped = None;
+        }
+    }
+
+    fn is_occupied(&self) -> bool {
+        self.task.is_some() || self.pending_report.is_some() || self.choosing_folder.is_some()
     }
 
     fn start_duplicates(&mut self, window: &TabletWindow) -> Result<()> {
@@ -423,7 +491,7 @@ impl Controller {
         + Send
         + 'static,
     ) -> Result<()> {
-        if self.task.is_some() || self.pending_report.is_some() || self.choosing_folder.is_some() {
+        if self.is_occupied() {
             return Ok(());
         }
         let database = self.database_path.clone();
@@ -489,7 +557,7 @@ impl Controller {
             let progress = task.progress.processed.load(Relaxed);
             window.set_progress_text(
                 match task.kind {
-                    TaskKind::Scan => format!(
+                    TaskKind::Scan | TaskKind::Resume => format!(
                         "{} {progress}",
                         language(self.french(), "Entries read", "Entrées lues")
                     ),
@@ -533,16 +601,36 @@ impl Controller {
         window: &TabletWindow,
         result: std::result::Result<Outcome, JobError>,
     ) {
-        let export = self
-            .task
-            .take()
-            .is_some_and(|task| matches!(task.kind, TaskKind::Export));
+        let kind = self.task.take().map(|task| task.kind);
+        let export = matches!(kind, Some(TaskKind::Export));
         window.set_busy(false);
         window.set_progress_text("".into());
         match result {
-            Ok(Outcome::Scan(measure)) => {
+            Ok(Outcome::Scan(Scan::Finished(measure))) => {
+                self.stopped = None;
                 self.replace_inventory(window, Some(measure));
-                self.status(window, "Analysis finished.", "Analyse terminée.");
+                if matches!(kind, Some(TaskKind::Resume)) {
+                    self.status(
+                        window,
+                        "Analysis finished after a resume. Folders read before the interruption were not read again.",
+                        "Analyse terminée après une reprise. Les dossiers lus avant l’interruption n’ont pas été relus.",
+                    );
+                } else {
+                    self.status(window, "Analysis finished.", "Analyse terminée.");
+                }
+            }
+            Ok(Outcome::Scan(Scan::Stopped(measure))) => {
+                self.stopped = self.preferences.source.clone().map(|source| Stopped {
+                    measure,
+                    source,
+                    found: self.inventory.found(measure).unwrap_or(0),
+                });
+                self.refresh(window);
+                self.status(
+                    window,
+                    "Analysis stopped. You can resume it.",
+                    "Analyse interrompue. Tu peux la reprendre.",
+                );
             }
             Ok(Outcome::Verify { skipped }) => {
                 self.select_view(window, View::Duplicates);
@@ -581,10 +669,12 @@ impl Controller {
                 }
             }
             Err(JobError::Message(error)) => {
+                self.drop_ended_stop();
                 self.refresh(window);
                 self.show(window, error);
             }
             Err(JobError::Platform(error)) => {
+                self.drop_ended_stop();
                 self.refresh(window);
                 let (english, french) = error.messages();
                 self.say(window, english, french);
@@ -880,6 +970,20 @@ impl Controller {
         window.set_has_source(self.preferences.source.is_some());
         window.set_has_inventory(self.active.is_some());
         window.set_conditions_active(self.criteria_on);
+        window.set_resume_text(
+            self.stopped
+                .as_ref()
+                .map(|stopped| {
+                    let (found, title) = (stopped.found, &stopped.source.title);
+                    if fr {
+                        format!("Analyse interrompue · {found} entrées lues · {title}")
+                    } else {
+                        format!("Stopped scan · {found} entries read · {title}")
+                    }
+                })
+                .unwrap_or_default()
+                .into(),
+        );
         window.set_source_title(
             self.active
                 .as_ref()
@@ -1484,6 +1588,7 @@ pub(super) fn run(
         state.cancel(&view);
         Ok(())
     });
+    wire!(on_resume_scan, |state, view| state.resume_scan(&view));
     wire!(on_select_view, |state, view, index| {
         state.select_view(&view, View::from_index(index));
         Ok(())

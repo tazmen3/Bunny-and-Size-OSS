@@ -287,6 +287,8 @@ export component TabletWindow inherits Window {
     in-out property <[TabletTile]> tiles;
     in property <[TabletVolume]> volumes;
     in-out property <bool> busy;
+    // Not empty when a cancelled scan can be resumed.
+    in property <string> resume-text;
     in-out property <bool> has-source;
     in-out property <bool> has-inventory;
     in-out property <bool> can-go-up;
@@ -307,6 +309,7 @@ export component TabletWindow inherits Window {
     callback scan-volume(string);
     callback start-scan();
     callback cancel-scan();
+    callback resume-scan();
     callback select-view(int);
     callback open-row(string);
     callback go-up();
@@ -326,6 +329,7 @@ export component TabletWindow inherits Window {
     private property <length> content-width: max(0px, root.width - root.safe-left - root.safe-right);
     private property <length> content-height: max(0px, root.height - root.safe-top - root.safe-bottom);
     private property <bool> wide: root.content-width >= 780px || (root.content-width >= 560px && root.content-width > root.content-height * 1.25);
+    private property <bool> three-actions: root.wide || root.content-width >= 520px;
     private property <bool> compressed: root.content-height < 500px;
     private property <bool> show-about;
     private property <bool> show-full-license;
@@ -517,7 +521,7 @@ export component TabletWindow inherits Window {
 
             VerticalLayout {
                 min-width: 0px; horizontal-stretch: 1; spacing: root.compressed ? 6px : 10px;
-                if !root.compressed || root.wide || root.busy || !root.has-inventory: Rectangle {
+                if !root.compressed || root.wide || root.busy || root.resume-text != "" || !root.has-inventory: Rectangle {
                     border-radius: 18px; background: TabletTheme.hero;
                     vertical-stretch: 0;
                     VerticalLayout {
@@ -548,15 +552,38 @@ export component TabletWindow inherits Window {
                                 inverse: true; available: !root.busy;
                                 activated => { root.choose-source(); }
                             }
-                            if root.has-source || root.busy: TabletAction {
+                            // In the place of "Cancel": a second tap there resumes
+                            // the scan instead of throwing it away.
+                            if root.resume-text != "" && !root.busy: TabletAction {
+                                preferred-width: root.wide ? 174px : 132px;
+                                label: root.french ? "Reprendre" : "Resume";
+                                speak: root.french ? "Reprendre l’analyse annulée" : "Resume the cancelled scan";
+                                inverse: true; emphasized: true;
+                                activated => { root.resume-scan(); }
+                            }
+                            if root.busy || (root.has-source && (root.three-actions || root.resume-text == "")): TabletAction {
                                 preferred-width: root.wide ? 174px : 132px;
                                 label: root.busy ? (root.french ? "Annuler" : "Cancel")
                                     : root.has-inventory ? (root.french ? "Réanalyser" : "Scan again")
                                     : (root.french ? "Analyser" : "Analyze");
-                                inverse: true; emphasized: true; available: root.busy || root.has-source;
+                                inverse: true; emphasized: root.busy || root.resume-text == ""; available: root.busy || root.has-source;
                                 activated => { if root.busy { root.cancel-scan(); } else { root.start-scan(); } }
                             }
                             Rectangle { horizontal-stretch: 1; min-width: 0px; }
+                        }
+                        // Three actions do not fit side by side on a narrow screen.
+                        if !root.three-actions && !root.busy && root.resume-text != "": HorizontalLayout {
+                            alignment: start;
+                            TabletAction {
+                                preferred-width: 170px;
+                                label: root.french ? "Tout réanalyser" : "Scan again";
+                                inverse: true;
+                                activated => { root.start-scan(); }
+                            }
+                        }
+                        if !root.busy && root.resume-text != "": Text {
+                            text: root.resume-text; color: TabletTheme.hero-quiet;
+                            font-size: 14px; overflow: elide;
                         }
                         if root.busy && root.progress-text != "": Text {
                             text: root.progress-text; color: TabletTheme.hero-quiet;

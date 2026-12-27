@@ -692,7 +692,7 @@ checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
 
 [[package]]
 name = "sortsize-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "clap",
  "ctrlc",
@@ -704,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64",
  "getrandom 0.4.3",
@@ -712,12 +712,14 @@ dependencies = [
  "libc",
  "regex-automata",
  "roxmltree",
+ "rustls",
  "rustls-webpki",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
  "ureq",
+ "webpki-roots",
  "windows",
  "windows-sys 0.61.2",
  "zip",
@@ -725,7 +727,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-owner-resolution"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "libc",
  "serde_json",
@@ -736,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "sortsize-store"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "libsqlite3-sys",
  "rusqlite",

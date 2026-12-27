@@ -690,7 +690,11 @@ fn single_duplicate_search_uses_the_chosen_tree_and_ignores_search_filters() {
             label(&parent.join("copy.bin"))
         );
     }
+    // Back in the search panel, the state of the duplicates goes with them.
+    f.window.set_search_status("Exact groups: 1".into());
     f.window.invoke_duplicate_mode_changed(0);
+    assert_eq!(f.window.get_search_status(), "");
+    assert_eq!(f.window.get_search_rows().row_count(), 0);
     assert_eq!(f.window.get_search_name(), "matches nothing");
     assert_eq!(f.window.get_search_glob(), "*.never");
     assert_eq!(f.window.get_search_min(), "999");
@@ -1441,9 +1445,17 @@ fn exercise_search_type_and_ages(f: Fixture, direct: bool) {
     w.set_search_after("2999-01-01".into());
     w.set_search_before("".into());
     assert!(search(1, "", "").is_empty());
+    // 0.6.0 acceptance, B3: the rows of the previous search stayed under the
+    // message of a refused date.
+    w.set_search_after("".into());
+    assert_eq!(search(1, "", "").len(), 2, "{}", w.get_search_status());
     w.set_search_after("31/02/2026".into());
     w.invoke_search_submit();
     assert!(w.get_search_status().starts_with("Invalid date"));
+    assert_eq!(w.get_search_results().row_count(), 0);
+    assert_eq!(w.get_search_rows().row_count(), 0);
+    assert!(!w.get_search_busy() && w.get_search_token() == 0);
+    assert!(w.get_search_matches().is_empty() && w.get_search_scope().is_empty());
     w.set_search_after("".into());
     w.set_search_period(crate::search_criteria::PERIOD_DAYS);
     let folders = search(2, "", "");
@@ -2092,6 +2104,15 @@ fn current_folder_cancellation_keeps_proven_groups_and_numbers_them_from_one() {
         .map(|row| row.group.to_string())
         .collect();
     assert_eq!(groups, ["1", "1", "2", "2", "3", "3"]);
+    // 0.6.0 acceptance, A10: « copy 7 » and « copy 8 » in a group of two.
+    let copies: Vec<bool> = f
+        .window
+        .get_search_results()
+        .iter()
+        .enumerate()
+        .map(|(index, row)| row.label.contains(&format!("copy {} ·", index % 2 + 1)))
+        .collect();
+    assert_eq!(copies, [true; 6]);
     // The largest potential gain comes first.
     assert!(
         f.window
@@ -2797,6 +2818,67 @@ fn auto_analysis_early_folder_selection_is_remembered_after_discovery_without_re
     assert_eq!(f.window.get_details().row_data(0).unwrap().name, "nested");
 }
 
+/// 0.6.0 acceptance, B10: « Largest entries » ends with what it leaves out, and
+/// the Excel reports hold numbers that add up to the measured total.
+#[test]
+fn rankings_and_excel_reports_account_for_every_entry() {
+    crate::test_gate::hold();
+    let f = Fixture::strict();
+    let _presentation = f.controller.borrow().presentation.enter();
+    for n in 1..=12u64 {
+        std::fs::write(f.source.join(format!("file-{n:02}")), vec![1; n as usize * 1000]).unwrap();
+    }
+    let state = f._temporary.path().join("state");
+    f.host.borrow().service.lane.lock().unwrap().cache_root = Some(state);
+    let w = &f.window;
+    w.invoke_workshop_source(w.get_storage_token(), 0);
+    f.complete();
+    let total: u64 = std::fs::read_dir(&f.source)
+        .unwrap()
+        .chain(std::fs::read_dir(f.source.join("child")).unwrap())
+        .map(|entry| entry.unwrap().metadata().unwrap())
+        .filter(|m| m.is_file())
+        .map(|m| m.len())
+        .sum();
+    let folder = std::env::var_os("BUNNY_REPORT_TEST_XLSX")
+        .map_or_else(|| f._temporary.path().to_owned(), PathBuf::from);
+    let sums = f
+        .host
+        .borrow()
+        .test_excel_report(w, false, &folder.join("occupation.xlsx"));
+    let headings = sums.iter().map(|(h, _)| h.as_str()).collect::<Vec<_>>();
+    assert_eq!(
+        headings,
+        ["Logical size (bytes)", "Allocated size (bytes)", "Logical size (bytes)"]
+    );
+    assert_eq!(sums[0].1, i128::from(total), "the folder page adds up");
+    assert!(sums[1].1 > 0);
+    assert_eq!(sums[2].1, i128::from(total), "so do the largest files");
+
+    w.set_cache_visible(true);
+    w.invoke_cache_action(0, 0, 0);
+    f.until(|host| host.cache_current.is_some());
+    w.invoke_cache_action(1, 0, w.get_cache_token());
+    f.until(|host| {
+        host.cache_current
+            .as_ref()
+            .is_some_and(|page| page.id == host.cache_id && page.catalogue.len() == 1)
+    });
+    w.invoke_cache_action(9, 0, w.get_cache_token());
+    f.until(|_| w.get_history_rows().row_count() > 0);
+    let rows = w.get_history_rows();
+    assert_eq!(rows.row_count(), 9, "eight entries, then the others");
+    let others = rows.row_data(8).unwrap();
+    let entries = std::fs::read_dir(&f.source).unwrap().count();
+    assert_eq!(others.title, format!("Other entries ({})", entries - 8));
+    assert!(others.state.is_empty() && others.fraction == 0.);
+    let sums = f
+        .host
+        .borrow()
+        .test_excel_report(w, true, &folder.join("postes.xlsx"));
+    assert_eq!(sums, [("Logical size (bytes)".to_owned(), i128::from(total))]);
+}
+
 #[test]
 fn strict_auto_analysis_bootstrap_serves_saved_g0_before_refresh_quantum() {
     crate::test_gate::hold();
@@ -3238,7 +3320,8 @@ fn empty_analysis_has_independent_views_pages_filter_breakdown_and_cancellation(
     let first = w.get_empty_rows().row_data(0).unwrap();
     assert!(first.name.starts_with("été-"));
     assert_eq!(first.parent, label(&scope));
-    assert!(first.detail.contains("UTC"));
+    assert!(first.detail.matches(':').count() >= 2, "{:?}", first.detail);
+    assert!(!first.detail.contains("UTC"));
     w.invoke_empty_page(true);
     f.until(|_| w.get_empty_can_query() && w.get_empty_previous());
     assert!(!w.get_empty_next());

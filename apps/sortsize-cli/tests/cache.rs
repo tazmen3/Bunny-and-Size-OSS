@@ -185,3 +185,18 @@ fn cache_inside_source_is_rejected_before_creating_any_inventory() {
     assert!(!result.status.success());
     assert!(!destination.exists());
 }
+
+/// `/proc` stands for a share: a mount that is not a local disk.
+#[cfg(target_os = "linux")]
+#[test]
+fn refused_location_is_named_and_explained() {
+    let output = run(&["cache", "list", "--directory", "/proc/bunny-absent"]);
+    assert!(!output.status.success());
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        message.contains("/proc/bunny-absent est sur un partage réseau"),
+        "{message}"
+    );
+    assert!(message.contains("disque local"), "{message}");
+    assert!(!message.contains("source boundary"), "{message}");
+}

@@ -140,14 +140,14 @@ impl Shared {
     fn run(&self) {
         while let Some(directory) = self.job() {
             match self.source.open_directory(&directory.path) {
-                Ok(listing) => {
+                Ok((listing, scope)) => {
                     {
                         let mut state = self.lock();
                         state.open += 1;
                         state.stats.peak_open_directories =
                             state.stats.peak_open_directories.max(state.open);
                     }
-                    self.list(directory, listing);
+                    self.list(directory, listing, scope);
                     // list owns and closes ReadDir before this decrement.
                     self.lock().open -= 1;
                 }
@@ -163,7 +163,12 @@ impl Shared {
             self.changed.notify_all();
         }
     }
-    fn list(&self, directory: PendingDirectory, listing: std::fs::ReadDir) {
+    fn list(
+        &self,
+        directory: PendingDirectory,
+        listing: std::fs::ReadDir,
+        mut scope: crate::local::Scope,
+    ) {
         let limits = self.options.concurrency;
         let count_limit = limits.max_buffered_observations.min(32);
         let mut batch = Vec::new();
@@ -175,9 +180,9 @@ impl Shared {
             let (path, observation) = match entry {
                 Ok(entry) => {
                     let path = entry.path();
-                    let observation = self
-                        .source
-                        .observe_entry(&path, directory.depth + 1, &entry);
+                    let observation =
+                        self.source
+                            .observe_entry(&path, directory.depth + 1, &entry, &mut scope);
                     (path, observation)
                 }
                 Err(error) => (

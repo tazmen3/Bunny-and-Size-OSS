@@ -1,5 +1,6 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
+use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -8,6 +9,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::*;
+use crate::CancellationToken;
 
 struct Request {
     path: String,
@@ -371,4 +373,265 @@ fn rejects_malformed_credentials_before_network_access() {
         oauth.refresh(""),
         Err(RemoteError::Authentication)
     ));
+}
+
+const EMPTY: &str = r#"{ "entries": [], "cursor": "", "has_more": false }"#;
+const TOKEN_A: &str =
+    r#"{ "access_token": "access_a", "expires_in": 14400, "token_type": "bearer" }"#;
+const TOKEN_B: &str = r#"{ "access_token": "access_b", "refresh_token": "refresh_b", "expires_in": 14400, "token_type": "bearer" }"#;
+const SHORT_TOKEN: &str =
+    r#"{ "access_token": "access_a", "expires_in": 30, "token_type": "bearer" }"#;
+
+fn limited(headers: &'static str) -> Reply {
+    Reply {
+        headers,
+        ..Reply::new(429, "")
+    }
+}
+
+fn session(
+    tokens: Vec<Reply>,
+    pages: Vec<Reply>,
+    cancel: CancellationToken,
+) -> (
+    DropboxSession,
+    JoinHandle<Vec<Request>>,
+    JoinHandle<Vec<Request>>,
+) {
+    let (oauth, grants) = server(tokens);
+    let (api, listings) = server(pages);
+    let oauth = DropboxOAuth::with_transport("app_key", oauth).unwrap();
+    let mut session =
+        DropboxSession::with_transport(oauth, "refresh_a", cancel, Arc::default(), api).unwrap();
+    session.set_second(Duration::from_millis(1));
+    (session, grants, listings)
+}
+
+#[test]
+fn typed_folders_become_dropbox_paths() {
+    for whole in ["", "/", "  ", " // "] {
+        assert_eq!(folder_path(whole), ROOT_FOLDER);
+    }
+    for photos in ["Photos/Été", "/Photos/Été", " /Photos/Été/ "] {
+        assert_eq!(folder_path(photos), "/Photos/Été");
+    }
+}
+
+#[test]
+fn a_scan_waits_when_asked_and_survives_a_short_outage() {
+    let (mut session, _, listings) = session(
+        vec![Reply::new(200, TOKEN_A)],
+        vec![
+            limited("Retry-After: 6\r\n"),
+            limited(""),
+            Reply::new(503, "{}"),
+            Reply::new(200, EMPTY),
+        ],
+        CancellationToken::default(),
+    );
+    let waiting = session.waiting.clone();
+    assert!(session.list("", None).unwrap().entries.is_empty());
+    assert!(!waiting.load(std::sync::atomic::Ordering::Relaxed));
+    assert_eq!(listings.join().unwrap().len(), 4);
+}
+
+#[test]
+fn waits_and_retries_stay_bounded() {
+    let pages = [limited("Retry-After: 301\r\n")]
+        .into_iter()
+        .chain((0..6).map(|_| limited("Retry-After: 0\r\n")))
+        .chain((0..4).map(|_| Reply::new(503, "{}")))
+        .chain([Reply::new(403, "")])
+        .collect();
+    let (mut session, _, listings) = session(
+        vec![Reply::new(200, TOKEN_A)],
+        pages,
+        CancellationToken::default(),
+    );
+    for seconds in [301, 0] {
+        assert!(matches!(
+            session.list("", None),
+            Err(RemoteError::RateLimited { retry_after_seconds: Some(value) }) if value == seconds
+        ));
+    }
+    assert!(matches!(
+        session.list("", None),
+        Err(RemoteError::Unavailable)
+    ));
+    // A refusal is final: asking again would not change it.
+    assert!(matches!(
+        session.list("", None),
+        Err(RemoteError::AccessDenied)
+    ));
+    assert_eq!(listings.join().unwrap().len(), 12);
+}
+
+#[test]
+fn an_expired_token_is_renewed_without_losing_the_listing() {
+    // First an early refusal, then an announced expiry inside the margin.
+    let refused = r#"{ "error": { ".tag": "expired_access_token" } }"#;
+    let (mut early, grants, listings) = session(
+        vec![Reply::new(200, TOKEN_A), Reply::new(200, TOKEN_B)],
+        vec![Reply::new(401, refused), Reply::new(200, EMPTY)],
+        CancellationToken::default(),
+    );
+    assert!(early.rotated_refresh_token().is_none());
+    early.list("", None).unwrap();
+    assert_eq!(early.rotated_refresh_token(), Some("refresh_b"));
+    assert_eq!(grants.join().unwrap().len(), 2);
+    let sent = listings.join().unwrap();
+    assert_eq!(sent[0].authorization.as_deref(), Some("Bearer access_a"));
+    assert_eq!(sent[1].authorization.as_deref(), Some("Bearer access_b"));
+
+    let (mut due, grants, listings) = session(
+        vec![Reply::new(200, SHORT_TOKEN), Reply::new(200, TOKEN_B)],
+        vec![Reply::new(200, EMPTY)],
+        CancellationToken::default(),
+    );
+    due.list("", None).unwrap();
+    assert_eq!(grants.join().unwrap().len(), 2);
+    let sent = listings.join().unwrap();
+    assert_eq!(sent[0].authorization.as_deref(), Some("Bearer access_b"));
+}
+
+#[test]
+fn a_revoked_grant_stops_after_one_renewal() {
+    let (mut session, grants, listings) = session(
+        vec![
+            Reply::new(200, TOKEN_A),
+            Reply::new(400, r#"{ "error": "invalid_grant" }"#),
+        ],
+        vec![Reply::new(401, "{}")],
+        CancellationToken::default(),
+    );
+    assert!(matches!(
+        session.list("", None),
+        Err(RemoteError::Authentication)
+    ));
+    assert_eq!(grants.join().unwrap().len(), 2);
+    assert_eq!(listings.join().unwrap().len(), 1);
+}
+
+#[test]
+fn cancelling_does_not_wait_for_the_delay() {
+    let cancel = CancellationToken::default();
+    let (mut session, _, listings) = session(
+        vec![Reply::new(200, TOKEN_A)],
+        vec![limited("Retry-After: 300\r\n")],
+        cancel.clone(),
+    );
+    session.set_second(Duration::from_secs(1));
+    let waiting = session.waiting.clone();
+    let started = Instant::now();
+    let stop = thread::spawn(move || {
+        while !waiting.load(std::sync::atomic::Ordering::Relaxed) {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            thread::sleep(Duration::from_millis(2));
+        }
+        cancel.cancel();
+    });
+    assert!(matches!(
+        session.list("", None),
+        Err(RemoteError::Cancelled)
+    ));
+    stop.join().unwrap();
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert_eq!(listings.join().unwrap().len(), 1);
+}
+
+#[test]
+fn a_whole_tree_is_asked_once_and_placed_below_the_typed_folder() {
+    let (mut session, _, listings) = session(
+        vec![Reply::new(200, TOKEN_A)],
+        vec![
+            Reply::new(
+                200,
+                r#"{"entries":[
+                    {".tag":"folder","id":"id:root","name":"Été","path_lower":"/photos/été"},
+                    {".tag":"folder","id":"id:a","name":"A","path_lower":"/photos/été/a",
+                     "sharing_info":{"read_only":true,"traverse_only":true,"no_access":false}},
+                    {".tag":"file","id":"id:f","name":"F.jpg","path_lower":"/photos/été/a/f.jpg","size":12}
+                ],"cursor":"opaque_tree","has_more":true}"#,
+            ),
+            limited("Retry-After: 0\r\n"),
+            Reply::new(
+                200,
+                r#"{"entries":[
+                    {".tag":"deleted","name":"F.jpg","path_lower":"/photos/été/a/f.jpg"},
+                    {".tag":"folder","id":"id:b","name":"B","path_lower":"/photos/été/b",
+                     "sharing_info":{"read_only":false}}
+                ],"cursor":"end","has_more":false}"#,
+            ),
+        ],
+        CancellationToken::default(),
+    );
+    let first = session.tree("/Photos/Été", None).unwrap().unwrap();
+    assert_eq!(first.next.as_deref(), Some("opaque_tree"));
+    let entry = |path: &str, id: &str, name: &str, kind| TreeEntry {
+        path: path.into(),
+        item: Some(RemoteEntry {
+            id: id.into(),
+            name: name.into(),
+            kind,
+        }),
+        unread: false,
+    };
+    let picture = RemoteKind::File {
+        logical_bytes: Some(12),
+    };
+    assert_eq!(
+        first.entries,
+        [
+            TreeEntry {
+                unread: true,
+                ..entry("/a", "id:a", "A", RemoteKind::Directory)
+            },
+            entry("/a/f.jpg", "id:f", "F.jpg", picture),
+        ]
+    );
+    let last = session
+        .tree("/Photos/Été", first.next.as_deref())
+        .unwrap()
+        .unwrap();
+    assert!(last.next.is_none());
+    assert_eq!(
+        last.entries,
+        [
+            TreeEntry {
+                path: "/a/f.jpg".into(),
+                item: None,
+                unread: false,
+            },
+            entry("/b", "id:b", "B", RemoteKind::Directory),
+        ]
+    );
+    let sent = listings.join().unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&sent[0].body).unwrap(),
+        json!({
+            "path": "/Photos/Été",
+            "recursive": true,
+            "include_deleted": false,
+            "include_non_downloadable_files": true,
+            "limit": 2000
+        })
+    );
+    assert_eq!(sent[2].path, CONTINUE_LIST);
+}
+
+#[test]
+fn a_tree_entry_without_a_usable_place_is_refused() {
+    for body in [
+        r#"{"entries":[{".tag":"file","id":"id:f","name":"f","size":1}],"cursor":"end","has_more":false}"#,
+        r#"{"entries":[{".tag":"file","id":"id:f","name":"f","size":1,"path_lower":"/photos2/f"}],"cursor":"end","has_more":false}"#,
+        r#"{"entries":[{".tag":"file","name":"f","size":1,"path_lower":"/photos/f"}],"cursor":"end","has_more":false}"#,
+    ] {
+        let (api, listings) = server(vec![Reply::new(200, body)]);
+        let mut client = DropboxClient::with_transport("access_a", api).unwrap();
+        assert!(matches!(
+            client.tree("/Photos", None),
+            Some(Err(RemoteError::InvalidResponse))
+        ));
+        listings.join().unwrap();
+    }
 }

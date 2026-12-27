@@ -230,13 +230,20 @@ impl Inventory {
         Ok(id)
     }
 
-    pub(crate) fn next_directory(&self, id: i64) -> Result<Option<String>> {
+    /// The first unread folder after a sequence number, with its own number.
+    /// Folders are found in increasing order: following the last number given
+    /// returns each folder once, even while earlier ones are still being read.
+    pub(crate) fn next_directory(&self, id: i64, after: i64) -> Result<Option<(i64, String)>> {
         ensure_writing(&self.db, id)?;
-        Ok(self.db.query_row(
-            "SELECT document_id FROM entries WHERE measure_id=?1 AND listing=0 ORDER BY sequence LIMIT 1",
-            [id],
-            |row| row.get(0),
-        ).optional()?)
+        Ok(self
+            .db
+            .query_row(
+                "SELECT sequence, document_id FROM entries
+                 WHERE measure_id=?1 AND listing=0 AND sequence>?2 ORDER BY sequence LIMIT 1",
+                [id, after],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?)
     }
 
     /// Add a slice from one directory listing. The same opaque document may be
@@ -391,6 +398,53 @@ impl Inventory {
         )?;
         tx.commit()?;
         self.measure(id)
+    }
+
+    /// Whether a measure is still waiting for its end.
+    pub(crate) fn is_unfinished(&self, id: i64) -> Result<bool> {
+        Ok(self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM measures WHERE id=?1 AND sealed_at IS NULL)",
+            [id],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// The documents found so far, without the root folder.
+    pub(crate) fn found(&self, id: i64) -> Result<u64> {
+        Ok(self.db.query_row(
+            "SELECT COUNT(*) FROM entries WHERE measure_id=?1 AND parent_id IS NOT NULL",
+            [id],
+            |row| read_count(row, 0),
+        )?)
+    }
+
+    /// Prepare a cancelled measure for the rest of its folders.
+    ///
+    /// A folder whose listing was cut short is read again from its start: what
+    /// it had already given is forgotten, with everything found below it.
+    pub(crate) fn resume(&self, id: i64) -> Result<()> {
+        let tx = self.db.unchecked_transaction()?;
+        ensure_writing(&tx, id)?;
+        tx.execute(
+            "WITH RECURSIVE partial(document_id) AS (
+                 SELECT child.document_id FROM entries folder
+                 JOIN entries child ON child.measure_id=folder.measure_id
+                      AND child.parent_id=folder.document_id
+                 WHERE folder.measure_id=?1 AND folder.listing=0
+                 UNION
+                 SELECT child.document_id FROM partial
+                 JOIN entries child ON child.measure_id=?1
+                      AND child.parent_id=partial.document_id)
+             DELETE FROM entries WHERE measure_id=?1
+                 AND document_id IN (SELECT document_id FROM partial)",
+            [id],
+        )?;
+        tx.execute(
+            "UPDATE entries SET aliases=0 WHERE measure_id=?1 AND listing=0",
+            [id],
+        )?;
+        tx.commit()?;
+        Ok(())
     }
 
     pub(crate) fn abort(&self, id: i64) -> Result<()> {
@@ -1172,7 +1226,9 @@ mod tests {
     fn groups_subtrees_and_sizes_without_inventing_unknown_metadata() {
         let store = Inventory::open(Path::new(":memory:")).unwrap();
         let id = store.begin("content://tree/a", "root", "Dossier").unwrap();
-        assert_eq!(store.next_directory(id).unwrap().as_deref(), Some("root"));
+        let (first, folder) = store.next_directory(id, 0).unwrap().unwrap();
+        assert_eq!(folder, "root");
+        assert!(store.next_directory(id, first).unwrap().is_none());
         store
             .add_entries(
                 id,
@@ -1182,11 +1238,11 @@ mod tests {
                 ],
             )
             .unwrap();
+        // Found while the first folder is still being read.
+        let (second, folder) = store.next_directory(id, first).unwrap().unwrap();
+        assert_eq!(folder, "opaque-a");
+        assert!(store.next_directory(id, second).unwrap().is_none());
         store.complete_directory(id, "root", true).unwrap();
-        assert_eq!(
-            store.next_directory(id).unwrap().as_deref(),
-            Some("opaque-a")
-        );
         store
             .add_entries(
                 id,
@@ -1198,7 +1254,7 @@ mod tests {
             )
             .unwrap();
         store.complete_directory(id, "opaque-a", true).unwrap();
-        assert!(store.next_directory(id).unwrap().is_none());
+        assert!(store.next_directory(id, 0).unwrap().is_none());
         let finished = store.finish(id).unwrap();
         assert_eq!(finished.totals.directories, 2);
         assert_eq!(finished.totals.files, 3);
@@ -1240,7 +1296,7 @@ mod tests {
         use crate::tablet_criteria::{Condition, expression, prepare};
         let store = Inventory::open(Path::new(":memory:")).unwrap();
         let id = store.begin("content://tree/a", "root", "Dossier").unwrap();
-        store.next_directory(id).unwrap();
+        store.next_directory(id, 0).unwrap();
         store
             .add_entries(
                 id,
@@ -1251,7 +1307,7 @@ mod tests {
             )
             .unwrap();
         store.complete_directory(id, "root", true).unwrap();
-        store.next_directory(id).unwrap();
+        store.next_directory(id, 0).unwrap();
         store
             .add_entries(
                 id,
@@ -1297,12 +1353,12 @@ mod tests {
         // A complete measure makes the folder totals exact: a folder of
         // 10 bytes is proven within a maximum of 50.
         let full = store.begin("content://tree/b", "root", "Complet").unwrap();
-        store.next_directory(full).unwrap();
+        store.next_directory(full, 0).unwrap();
         store
             .add_entries(full, &[directory("dir-b", "root", "Dossier")])
             .unwrap();
         store.complete_directory(full, "root", true).unwrap();
-        store.next_directory(full).unwrap();
+        store.next_directory(full, 0).unwrap();
         store
             .add_entries(full, &[document("file-b", "dir-b", "a.bin", Some(10))])
             .unwrap();
@@ -1335,6 +1391,77 @@ mod tests {
         );
         assert!(store.measure(id).is_err());
         assert_eq!(store.finish(id).unwrap().totals.known_bytes, 3);
+    }
+
+    #[test]
+    fn a_resumed_measure_matches_an_uninterrupted_one() {
+        type Folder = (&'static str, Vec<Entry>);
+        let folders: [Folder; 4] = [
+            (
+                "root",
+                vec![
+                    directory("a", "root", "a"),
+                    directory("b", "root", "b"),
+                    document("top", "root", "top.txt", Some(1)),
+                ],
+            ),
+            (
+                "a",
+                vec![
+                    directory("c", "a", "c"),
+                    document("a1", "a", "a1.txt", Some(10)),
+                    directory("root", "a", "alias"),
+                    document("a2", "a", "a2.txt", None),
+                ],
+            ),
+            ("b", vec![document("b1", "b", "b1.txt", Some(100))]),
+            ("c", vec![document("c1", "c", "c1.txt", Some(1000))]),
+        ];
+        let read = |store: &Inventory, id, folder: &str| {
+            let (_, entries) = folders.iter().find(|(name, _)| *name == folder).unwrap();
+            store.add_entries(id, entries).unwrap();
+            store.complete_directory(id, folder, true).unwrap();
+        };
+        let finish = |store: &Inventory, id| {
+            let mut last = 0;
+            while let Some((sequence, folder)) = store.next_directory(id, last).unwrap() {
+                last = sequence;
+                read(store, id, &folder);
+            }
+            let measure = store.finish(id).unwrap();
+            let sizes = ["root", "a", "b", "c"].map(|f| store.directory_bytes(id, f).unwrap());
+            (measure.totals, sizes)
+        };
+        let whole = Inventory::open(Path::new(":memory:")).unwrap();
+        let expected = finish(&whole, whole.begin("content://t", "root", "A").unwrap());
+        assert_eq!(expected.1, [1111, 1010, 100, 1000]);
+        assert_eq!(expected.0.skipped_aliases, 1);
+
+        // Cut while `a` is half read, although its subfolder is already read.
+        let store = Inventory::open(Path::new(":memory:")).unwrap();
+        let other = store.begin("content://other", "a", "Autre").unwrap();
+        store
+            .add_entries(other, &[document("a1", "a", "a1.txt", Some(5))])
+            .unwrap();
+        let id = store.begin("content://t", "root", "A").unwrap();
+        read(&store, id, "root");
+        store.add_entries(id, &folders[1].1[..3]).unwrap();
+        read(&store, id, "c");
+        assert_eq!(store.found(id).unwrap(), 6);
+        store.resume(id).unwrap();
+        // Only the three children of the root remain, `a` and `b` to be read.
+        assert_eq!(store.found(id).unwrap(), 3);
+        assert!(store.is_unfinished(id).unwrap());
+        // Another unfinished measure with the same identifiers is left alone.
+        assert_eq!(store.found(other).unwrap(), 1);
+        assert_eq!(finish(&store, id), expected);
+        assert!(!store.is_unfinished(id).unwrap());
+        assert!(store.resume(id).is_err());
+
+        // Cut before the root has answered.
+        let id = store.begin("content://t", "root", "A").unwrap();
+        store.resume(id).unwrap();
+        assert_eq!(finish(&store, id), expected);
     }
 
     #[test]

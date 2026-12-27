@@ -142,10 +142,28 @@ pub struct Summary {
     #[serde(skip)]
     pub verification_phase: Option<VerificationPhase>,
     pub verified: bool,
+    /// The inventories cover their scopes and every known size was admitted.
+    #[serde(skip)]
+    pub scopes_complete: bool,
     pub complete: bool,
     pub potentially_reclaimable_bytes: Option<u64>,
 }
 impl Summary {
+    /// Every file retained from the inventory was read without a gap: the
+    /// only reserve is that saved directory sizes may have changed since.
+    /// `complete` stays false, so nothing is admitted on this ground.
+    pub fn limited_to_saved_sizes(&self) -> bool {
+        self.verified
+            && !self.complete
+            && self.scopes_complete
+            && self.directory_listing_sources > 0
+            && self.errors == 0
+            && self.unverified_sources == 0
+            && self.folder_unverified == 0
+            && self.folder_diagnostic.is_none()
+            && !self.cancelled
+            && !self.budget_limited
+    }
     fn update_content(&mut self, progress: DuplicateProgress) {
         self.bytes_read = progress.bytes_read;
         self.files_hashed = progress.files_hashed;
@@ -1741,10 +1759,11 @@ impl DuplicateJob<'_, '_> {
         if self.current.is_none() {
             self.update_aliases()?;
         }
-        self.summary.complete = self.current.as_ref().map_or_else(
+        self.summary.scopes_complete = self.current.as_ref().map_or_else(
             || self.scopes.iter().all(|s| s.query.complete()),
             |current| current.complete,
-        ) && self.summary.unknown_sizes == 0
+        ) && self.summary.unknown_sizes == 0;
+        self.summary.complete = self.summary.scopes_complete
             && self.summary.errors == 0
             && self.summary.unverified_sources == 0
             && self.summary.directory_listing_sources == 0
@@ -2074,6 +2093,50 @@ impl DuplicateJob<'_, '_> {
             "SELECT count(DISTINCT c.group_id) FROM candidates c JOIN groups g ON g.id=c.group_id WHERE NOT EXISTS(SELECT 1 FROM folder_covered f WHERE f.candidate=c.id)",
             [], |r| r.get::<_, i64>(0).map(|n| n as u64),
         )?)
+    }
+    /// Position of each row's copy in its group, from 1, in `page` order.
+    /// Hardlink aliases share the number of the copy they belong to. The
+    /// numbers cover the whole group, so they agree from one page to the next.
+    pub fn copy_numbers(&self, page: &DuplicatePage) -> Result<Vec<u64>> {
+        let copies = page
+            .labels
+            .iter()
+            .map(|&(group, representative, _)| (group, representative))
+            .collect::<std::collections::BTreeSet<_>>();
+        let mut between = self.db.prepare(
+            "SELECT count(*) FROM candidates INDEXED BY by_group
+             WHERE group_id=?1 AND id>?2 AND id<=?3 AND id=representative",
+        )?;
+        let mut numbers = std::collections::BTreeMap::new();
+        // Consecutive copies of one group: each range of the index is read once.
+        let mut previous: Option<(u64, u64, u64)> = None;
+        for (group, representative) in copies {
+            let (after, counted) = previous
+                .filter(|(known, _, _)| *known == group)
+                .map_or((Vec::new(), 0), |(_, id, n)| (unsigned(id).to_vec(), n));
+            let more: i64 = between.query_row(
+                params![unsigned(group), after, unsigned(representative)],
+                |r| r.get(0),
+            )?;
+            let number = counted + more as u64;
+            numbers.insert((group, representative), number);
+            previous = Some((group, representative, number));
+        }
+        Ok(page
+            .labels
+            .iter()
+            .map(|&(group, representative, _)| numbers[&(group, representative)])
+            .collect())
+    }
+    /// Position of one copy in its group, from 1, as in [`Self::copy_numbers`].
+    pub fn copy_number(&self, group: u64, representative: u64) -> Result<u64> {
+        let number: i64 = self.db.query_row(
+            "SELECT count(*) FROM candidates INDEXED BY by_group
+             WHERE group_id=?1 AND id<=?2 AND id=representative",
+            params![unsigned(group), unsigned(representative)],
+            |r| r.get(0),
+        )?;
+        Ok(number as u64)
     }
     fn page_filtered(
         &self,

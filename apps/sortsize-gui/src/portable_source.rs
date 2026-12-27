@@ -1,8 +1,10 @@
-//! Explicit WebDAV and Windows Portable Devices inventory sessions.
+//! Explicit WebDAV, Synology DSM and Windows Portable Devices inventory sessions.
+mod dsm;
+
 use crate::{
     PortableSourceWindow, WorkshopTheme,
     presentation::Context,
-    remote_cache::{self, Disk},
+    remote_cache::{self, Counted, Disk},
     units::Units,
 };
 use slint::{ComponentHandle, Timer, TimerMode};
@@ -11,7 +13,10 @@ use sortsize_core::storage_connectors::wpd;
 use sortsize_core::{
     CancellationToken,
     storage_connectors::{
-        Capabilities, Page, RemoteError, RemoteKind, RemoteSource, webdav::WebDavClient,
+        RemoteError, RemoteKind, RemoteSource,
+        credentials::SystemCredentialVault,
+        dsm::{ConnectError, Fingerprint},
+        webdav::WebDavClient,
     },
 };
 use sortsize_store::remote_inventory::{
@@ -33,6 +38,7 @@ use std::{
 pub(super) enum Kind {
     Phone,
     WebDav,
+    Dsm,
 }
 
 impl Kind {
@@ -40,13 +46,37 @@ impl Kind {
         match self {
             Self::Phone => "wpd",
             Self::WebDav => "webdav",
+            Self::Dsm => "dsm",
         }
+    }
+
+    /// Number used by the source picker and by the dialog slots.
+    pub(super) fn index(self) -> usize {
+        match self {
+            Self::WebDav => 0,
+            Self::Phone => 1,
+            Self::Dsm => 2,
+        }
+    }
+
+    pub(super) fn from_index(index: i32) -> Option<Self> {
+        [Self::WebDav, Self::Phone, Self::Dsm]
+            .into_iter()
+            .find(|kind| i32::try_from(kind.index()) == Ok(index))
     }
 }
 
 enum Failure {
     Local,
+    Vault,
     Source(RemoteError),
+    Connect(ConnectError),
+}
+
+impl From<ConnectError> for Failure {
+    fn from(error: ConnectError) -> Self {
+        Self::Connect(error)
+    }
 }
 
 impl From<Disk> for Failure {
@@ -74,6 +104,8 @@ impl Failure {
     fn message(self) -> &'static str {
         match self {
             Self::Local => tr!("Could not open or save the local inventory."),
+            Self::Vault => tr!("The system credential store is unavailable or locked."),
+            Self::Connect(error) => dsm::message(error),
             Self::Source(RemoteError::AccessDenied) => tr!("Access denied"),
             Self::Source(RemoteError::Authentication) => {
                 tr!("Authentication failed. Check your credentials.")
@@ -98,6 +130,7 @@ impl Failure {
 struct Saved {
     namespace: Option<String>,
     summary: Option<Summary>,
+    unread: Vec<String>,
     root_label: String,
     page: Option<FolderPage>,
 }
@@ -118,32 +151,18 @@ fn saved_view(
         .summary()
         .map_err(|_| Failure::Local)?
         .map(|(_, summary)| summary);
+    let unread = store
+        .unread(remote_cache::UNREAD_LIMIT)
+        .map_err(|_| Failure::Local)?;
     let page = store.browse(None, 0).map_err(|_| Failure::Local)?;
     let root_label = page.as_ref().map(|p| p.folder.clone()).unwrap_or_default();
     Ok(Saved {
         namespace: Some(namespace.to_owned()),
         summary,
+        unread,
         page,
         root_label,
     })
-}
-
-struct Counted<'a, S> {
-    source: &'a mut S,
-    seen: &'a AtomicU64,
-}
-
-impl<S: RemoteSource> RemoteSource for Counted<'_, S> {
-    fn capabilities(&self) -> Capabilities {
-        self.source.capabilities()
-    }
-
-    fn list(&mut self, folder: &str, cursor: Option<&str>) -> Result<Page, RemoteError> {
-        let page = self.source.list(folder, cursor)?;
-        self.seen
-            .fetch_add(page.entries.len() as u64, Ordering::Relaxed);
-        Ok(page)
-    }
 }
 
 struct ScanTarget<'a> {
@@ -175,6 +194,11 @@ fn scan(
 
 enum Outcome {
     Saved(Saved),
+    Certificate {
+        fingerprint: Fingerprint,
+        changed: bool,
+    },
+    Forgotten,
     Browsed {
         folder: Option<String>,
         offset: u32,
@@ -205,6 +229,7 @@ struct State {
     entries: Vec<Entry>,
     #[cfg(windows)]
     devices: Vec<wpd::WpdDevice>,
+    dsm: dsm::Session,
     context: Context,
     units: Units,
     timer: Timer,
@@ -219,6 +244,7 @@ impl Dialog {
     pub(super) fn new(kind: Kind) -> Result<Self, slint::PlatformError> {
         let window = PortableSourceWindow::new()?;
         window.set_phone(kind == Kind::Phone);
+        window.set_dsm(kind == Kind::Dsm);
         let directory = crate::preferences_store::config_path()
             .and_then(|path| path.parent().map(|dir| dir.join(kind.directory())))
             .unwrap_or_default();
@@ -237,6 +263,10 @@ impl Dialog {
             entries: Vec::new(),
             #[cfg(windows)]
             devices: Vec::new(),
+            dsm: dsm::Session {
+                vault: Arc::new(SystemCredentialVault),
+                remembered: Arc::default(),
+            },
             context: Context::default(),
             units: Units::default(),
             timer: Timer::default(),
@@ -252,6 +282,7 @@ impl Dialog {
                 }
             });
         bind(&window, &state);
+        dsm::bind(&window, &state);
         Ok(Self { window, state })
     }
 
@@ -269,21 +300,38 @@ impl Dialog {
         }
     }
 
-    pub(super) fn show(&self, theme: i32, context: Context, units: Units) {
+    pub(super) fn show(
+        &self,
+        owner: &slint::Window,
+        theme: i32,
+        context: Context,
+        units: Units,
+    ) {
         let mut state = self.state.borrow_mut();
         let _scope = context.enter();
         state.context = context;
         state.units = units;
         self.window.global::<WorkshopTheme>().set_mode(theme);
-        state.start(&self.window, false, |dir, _| {
+        let vault = (state.kind == Kind::Dsm).then(|| state.dsm.vault.clone());
+        let remembered = state.dsm.remembered.clone();
+        state.start(&self.window, false, move |dir, _| {
+            if let Some(vault) = vault {
+                let profile = dsm::load(&*vault);
+                if let Ok(mut slot) = remembered.lock() {
+                    *slot = profile;
+                }
+            }
             Ok(Outcome::Saved(read_saved(&dir)?))
         });
-        let _ = self.window.show();
+        let _ = crate::dialog_placement::show_near(&self.window, owner);
     }
 }
 
 fn clear_login(window: &PortableSourceWindow) {
     window.invoke_clear_authority();
+    window.invoke_clear_certificate();
+    window.set_code("".into());
+    window.set_folder("".into());
     window.set_password("".into());
     window.set_username("".into());
     window.set_endpoint("".into());
@@ -318,6 +366,7 @@ fn bind(window: &PortableSourceWindow, state: &Rc<RefCell<State>>) {
             return;
         }
         match state.kind {
+            Kind::Dsm => dsm::start(&mut state, &window),
             Kind::WebDav => {
                 let endpoint = window.get_endpoint().trim().to_owned();
                 let certificate = if window.get_private_ca() {
@@ -481,7 +530,10 @@ impl State {
         self.shown_progress = None;
         window.set_busy(true);
         window.set_scanning(scanning);
-        window.set_status("".into());
+        // Browsing offline must not hide what a DSM sign-in still waits for.
+        if scanning || self.kind != Kind::Dsm {
+            window.set_status("".into());
+        }
     }
 
     fn poll(&mut self, window: &PortableSourceWindow) {
@@ -504,13 +556,35 @@ impl State {
         self.pending = None;
         window.set_busy(false);
         window.set_scanning(false);
-        window.set_status("".into());
+        let browsed = matches!(outcome, Ok(Outcome::Browsed { .. }));
+        if self.kind != Kind::Dsm {
+            window.set_status("".into());
+        } else if !browsed {
+            window.set_status("".into());
+            dsm::settle(window, &self.dsm, &outcome);
+        }
         match outcome {
             Err(error) => window.set_status(error.message().into()),
+            Ok(Outcome::Forgotten) => {}
+            Ok(Outcome::Certificate {
+                fingerprint,
+                changed,
+            }) => {
+                window.set_trust_certificate(false);
+                window.set_certificate(fingerprint.to_string().into());
+                let notice = ConnectError::Certificate {
+                    fingerprint,
+                    changed,
+                };
+                window.set_status(dsm::message(notice).into());
+            }
             Ok(Outcome::Saved(saved)) => {
                 self.namespace = saved.namespace;
                 self.root_label = saved.root_label;
-                window.set_measurement(remote_cache::measurement(saved.summary, self.units).into());
+                let measurement = remote_cache::measurement(saved.summary, self.units);
+                window.set_measurement(
+                    remote_cache::with_unread(measurement, &saved.unread).into(),
+                );
                 self.apply(window, None, 0, saved.page);
             }
             Ok(Outcome::Browsed {
@@ -578,4 +652,4 @@ impl State {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -1,5 +1,8 @@
 //! Dropbox authorization and read-only inventory work run off the UI thread.
-use crate::remote_cache::{Disk, inventory, saved_namespace, valid_namespace, write_setting};
+use crate::remote_cache::{
+    Counted, Disk, UNREAD_LIMIT, inventory, saved_namespace, valid_namespace, with_unread,
+    write_setting,
+};
 use crate::{DropboxWindow, WorkshopTheme, units::Units};
 use slint::{ComponentHandle, Timer, TimerMode};
 use sortsize_core::{
@@ -7,7 +10,7 @@ use sortsize_core::{
     storage_connectors::{
         RemoteError, RemoteKind,
         credentials::{CredentialVault, SystemCredentialVault},
-        dropbox::{DropboxAuthorization, DropboxClient, DropboxOAuth, ROOT_FOLDER},
+        dropbox::{DropboxAuthorization, DropboxClient, DropboxOAuth, DropboxSession, folder_path},
     },
 };
 use sortsize_store::remote_inventory::{BROWSE_PAGE, FolderPage, ScanError, Summary, account_key};
@@ -17,11 +20,23 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     rc::Rc,
-    sync::mpsc::{self, Receiver},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::{self, Receiver},
+    },
     time::Duration,
 };
 
 const CREDENTIAL_ID: &str = "dropbox-desktop-v1";
+
+/// Public identifier of the Bunny and Size application at Dropbox (ADR 0106).
+/// PKCE uses no app secret: never put one here. If it is emptied, the window
+/// asks for a key. `BUNNY_DROPBOX_APP_KEY` replaces it at build time.
+const BUILT_IN_KEY: &str = match option_env!("BUNNY_DROPBOX_APP_KEY") {
+    Some(key) => key,
+    None => "s3p1va8jfqwf20u",
+};
 
 struct Profile {
     app_key: String,
@@ -30,10 +45,8 @@ struct Profile {
 }
 
 impl Profile {
-    fn load() -> Result<Option<Self>, Failure> {
-        let saved = SystemCredentialVault
-            .get(CREDENTIAL_ID)
-            .map_err(|_| Failure::Vault)?;
+    fn load(vault: &dyn CredentialVault) -> Result<Option<Self>, Failure> {
+        let saved = vault.get(CREDENTIAL_ID).map_err(|_| Failure::Vault)?;
         let Some(saved) = saved else { return Ok(None) };
         let mut parts = saved.expose().splitn(3, '\n');
         let Some((app_key, namespace, token)) = parts
@@ -54,8 +67,8 @@ impl Profile {
         }))
     }
 
-    fn save(&self) -> Result<(), Failure> {
-        SystemCredentialVault
+    fn save(&self, vault: &dyn CredentialVault) -> Result<(), Failure> {
+        vault
             .put(
                 CREDENTIAL_ID,
                 &format!("{}\n{}\n{}", self.app_key, self.namespace, self.token),
@@ -63,14 +76,22 @@ impl Profile {
             .map_err(|_| Failure::Vault)
     }
 
-    fn client(&mut self) -> Result<DropboxClient, Failure> {
+    fn client(&mut self, vault: &dyn CredentialVault) -> Result<DropboxClient, Failure> {
         let tokens = DropboxOAuth::new(&self.app_key)?.refresh(&self.token)?;
         if let Some(rotated) = tokens.refresh_token() {
             self.token = rotated.to_owned();
-            self.save()?;
+            self.save(vault)?;
         }
         Ok(DropboxClient::new(tokens.access_token())?)
     }
+}
+
+/// What the worker shares with the window during a job.
+#[derive(Clone, Default)]
+struct Job {
+    cancel: CancellationToken,
+    seen: Arc<AtomicU64>,
+    waiting: Arc<AtomicBool>,
 }
 
 pub(crate) struct Dialog {
@@ -80,9 +101,11 @@ pub(crate) struct Dialog {
 
 struct State {
     directory: PathBuf,
+    built_in_key: &'static str,
+    vault: Arc<dyn CredentialVault>,
     pending: Option<DropboxAuthorization>,
     receiver: Option<Receiver<Result<Outcome, Failure>>>,
-    cancel: CancellationToken,
+    job: Job,
     folder: Option<String>,
     offset: u32,
     parent: Option<String>,
@@ -102,6 +125,7 @@ enum Outcome {
     Browser(DropboxAuthorization),
     Authorized(View),
     Revoked,
+    Forgotten,
     Scanned(View),
     Browsed {
         folder: Option<String>,
@@ -113,6 +137,7 @@ enum Outcome {
 struct View {
     namespace: Option<String>,
     summary: Option<Summary>,
+    unread: Vec<String>,
     page: Option<FolderPage>,
 }
 
@@ -179,9 +204,11 @@ impl Dialog {
             .unwrap_or_default();
         let state = Rc::new(RefCell::new(State {
             directory,
+            built_in_key: BUILT_IN_KEY,
+            vault: Arc::new(SystemCredentialVault),
             pending: None,
             receiver: None,
-            cancel: CancellationToken::default(),
+            job: Job::default(),
             folder: None,
             offset: 0,
             parent: None,
@@ -207,22 +234,30 @@ impl Dialog {
 
     pub(crate) fn close(&self) {
         let mut state = self.state.borrow_mut();
-        state.cancel.cancel();
+        state.job.cancel.cancel();
         state.pending = None;
         self.window.set_authorization_code("".into());
         self.window.set_awaiting_code(false);
         let _ = self.window.hide();
     }
 
-    pub(crate) fn show(&self, theme: i32, context: crate::presentation::Context, units: Units) {
+    pub(crate) fn show(
+        &self,
+        owner: &slint::Window,
+        theme: i32,
+        context: crate::presentation::Context,
+        units: Units,
+    ) {
         let mut state = self.state.borrow_mut();
         let _scope = context.enter();
         state.context = context;
         state.units = units;
         self.window.global::<WorkshopTheme>().set_mode(theme);
+        self.window.set_built_in_key(!state.built_in_key.is_empty());
         if state.receiver.is_none() && state.pending.is_none() {
-            state.start(&self.window, false, |directory, _| {
-                let profile = Profile::load();
+            let vault = state.vault.clone();
+            state.start(&self.window, false, move |directory, _| {
+                let profile = Profile::load(&*vault);
                 let (app_key, namespace) = match &profile {
                     Ok(Some(profile)) => (profile.app_key.clone(), Some(profile.namespace.clone())),
                     _ => (saved_key(&directory)?, saved_namespace(&directory)?),
@@ -234,7 +269,7 @@ impl Dialog {
                 })
             });
         }
-        let _ = self.window.show();
+        let _ = crate::dialog_placement::show_near(&self.window, owner);
     }
 }
 
@@ -243,8 +278,9 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
     let session = state.clone();
     window.on_connect(move || {
         if let Some(window) = ui.upgrade() {
-            let key = window.get_app_key().trim().to_owned();
-            session.borrow_mut().start(&window, false, move |_, _| {
+            let mut state = session.borrow_mut();
+            let key = state.connection_key(&window);
+            state.start(&window, false, move |_, _| {
                 let auth = DropboxOAuth::new(&key)?.begin()?;
                 open_browser(auth.url())?;
                 Ok(Outcome::Browser(auth))
@@ -256,11 +292,12 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
     window.on_authorize(move || {
         if let Some(window) = ui.upgrade() {
             let mut state = session.borrow_mut();
-            let key = window.get_app_key().trim().to_owned();
+            let key = state.connection_key(&window);
             let code = window.get_authorization_code().trim().to_owned();
             window.set_authorization_code("".into());
             window.set_awaiting_code(false);
             if let Some(auth) = state.pending.take() {
+                let vault = state.vault.clone();
                 state.start(&window, false, move |directory, _| {
                     let tokens = DropboxOAuth::new(&key)?.exchange(auth, &code)?;
                     let refresh = tokens.refresh_token().ok_or(RemoteError::InvalidResponse)?;
@@ -271,7 +308,7 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
                         namespace: namespace.clone(),
                         token: refresh.to_owned(),
                     };
-                    profile.save()?;
+                    profile.save(&*vault)?;
                     write_setting(&directory, "app-key", &profile.app_key)?;
                     write_setting(&directory, "last-source", &namespace)?;
                     Ok(Outcome::Authorized(view(&directory, Some(namespace))?))
@@ -283,52 +320,78 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
     let session = state.clone();
     window.on_revoke(move || {
         if let Some(window) = ui.upgrade() {
-            session
-                .borrow_mut()
-                .start(&window, false, move |directory, _| {
-                    let mut profile = Profile::load()?.ok_or(RemoteError::Authentication)?;
+            let mut state = session.borrow_mut();
+            let vault = state.vault.clone();
+            state.start(&window, false, move |directory, _| {
+                let mut profile = Profile::load(&*vault)?.ok_or(RemoteError::Authentication)?;
+                write_setting(&directory, "last-source", &profile.namespace)?;
+                if let Err(error) = profile
+                    .client(&*vault)
+                    .and_then(|client| client.revoke().map_err(Into::into))
+                    && !matches!(error, Failure::Remote(RemoteError::Authentication))
+                {
+                    return Err(error);
+                }
+                vault.remove(CREDENTIAL_ID).map_err(|_| Failure::Vault)?;
+                Ok(Outcome::Revoked)
+            });
+        }
+    });
+    let ui = window.as_weak();
+    let session = state.clone();
+    window.on_forget(move || {
+        if let Some(window) = ui.upgrade() {
+            let mut state = session.borrow_mut();
+            let vault = state.vault.clone();
+            state.start(&window, false, move |directory, _| {
+                // The saved inventory stays readable without the secret.
+                if let Ok(Some(profile)) = Profile::load(&*vault) {
                     write_setting(&directory, "last-source", &profile.namespace)?;
-                    if let Err(error) = profile
-                        .client()
-                        .and_then(|client| client.revoke().map_err(Into::into))
-                        && !matches!(error, Failure::Remote(RemoteError::Authentication))
-                    {
-                        return Err(error);
-                    }
-                    SystemCredentialVault
-                        .remove(CREDENTIAL_ID)
-                        .map_err(|_| Failure::Vault)?;
-                    Ok(Outcome::Revoked)
-                });
+                }
+                vault.remove(CREDENTIAL_ID).map_err(|_| Failure::Vault)?;
+                Ok(Outcome::Forgotten)
+            });
         }
     });
     let ui = window.as_weak();
     let session = state.clone();
     window.on_scan(move || {
         if let Some(window) = ui.upgrade() {
-            let location = window.get_folder_path();
-            let location = location.trim();
-            let root = if location == "/" {
-                ROOT_FOLDER
-            } else {
-                location
-            }
-            .to_owned();
+            let root = folder_path(&window.get_folder_path());
             let label = if root.is_empty() {
                 "Dropbox".to_owned()
             } else {
                 root.clone()
             };
-            session
-                .borrow_mut()
-                .start(&window, true, move |directory, cancel| {
-                    let mut profile = Profile::load()?.ok_or(RemoteError::Authentication)?;
-                    let mut client = profile.client()?;
-                    let mut store = inventory(&directory, &profile.namespace)?;
-                    write_setting(&directory, "last-source", &profile.namespace)?;
-                    store.scan(&mut client, &root, &label, &cancel)?;
-                    Ok(Outcome::Scanned(view(&directory, Some(profile.namespace))?))
-                });
+            let mut state = session.borrow_mut();
+            let vault = state.vault.clone();
+            state.start(&window, true, move |directory, job| {
+                let mut profile = Profile::load(&*vault)?.ok_or(RemoteError::Authentication)?;
+                let mut source = DropboxSession::open(
+                    DropboxOAuth::new(&profile.app_key)?,
+                    &profile.token,
+                    job.cancel.clone(),
+                    job.waiting.clone(),
+                )?;
+                let mut store = inventory(&directory, &profile.namespace)?;
+                write_setting(&directory, "last-source", &profile.namespace)?;
+                let scanned = store.scan(
+                    &mut Counted {
+                        source: &mut source,
+                        seen: &job.seen,
+                    },
+                    &root,
+                    &label,
+                    &job.cancel,
+                );
+                // A replaced credential must survive a failed scan too.
+                if let Some(token) = source.rotated_refresh_token() {
+                    profile.token = token.to_owned();
+                    profile.save(&*vault)?;
+                }
+                scanned?;
+                Ok(Outcome::Scanned(view(&directory, Some(profile.namespace))?))
+            });
         }
     });
     let ui = window.as_weak();
@@ -343,7 +406,7 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
             window.set_authorization_code("".into());
             window.set_status("".into());
         } else {
-            state.cancel.cancel();
+            state.job.cancel.cancel();
         }
     });
     let ui = window.as_weak();
@@ -392,18 +455,27 @@ fn bind(window: &DropboxWindow, state: &Rc<RefCell<State>>) {
     let session = state.clone();
     window.window().on_close_requested(move || {
         let mut state = session.borrow_mut();
-        state.cancel.cancel();
+        state.job.cancel.cancel();
         state.pending = None;
         slint::CloseRequestResponse::HideWindow
     });
 }
 
 impl State {
+    /// Key of a new connection. An existing one keeps the key it was made with.
+    fn connection_key(&self, window: &DropboxWindow) -> String {
+        if self.built_in_key.is_empty() {
+            window.get_app_key().trim().to_owned()
+        } else {
+            self.built_in_key.to_owned()
+        }
+    }
+
     fn start(
         &mut self,
         window: &DropboxWindow,
         scanning: bool,
-        job: impl FnOnce(PathBuf, CancellationToken) -> Result<Outcome, Failure> + Send + 'static,
+        operation: impl FnOnce(PathBuf, Job) -> Result<Outcome, Failure> + Send + 'static,
     ) {
         if self.receiver.is_some() {
             return;
@@ -414,13 +486,13 @@ impl State {
             return;
         }
         let directory = self.directory.clone();
-        self.cancel = CancellationToken::default();
-        let cancel = self.cancel.clone();
+        self.job = Job::default();
+        let job = self.job.clone();
         let (sender, receiver) = mpsc::channel();
         if std::thread::Builder::new()
             .name("dropbox-source".into())
             .spawn(move || {
-                let _ = sender.send(job(directory, cancel));
+                let _ = sender.send(operation(directory, job));
             })
             .is_err()
         {
@@ -443,7 +515,16 @@ impl State {
         };
         let outcome = match receiver.try_recv() {
             Ok(outcome) => outcome,
-            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Empty) => {
+                if window.get_scanning() {
+                    let _scope = self.context.enter();
+                    let status = progress(&self.job);
+                    if window.get_status() != status {
+                        window.set_status(status.into());
+                    }
+                }
+                return;
+            }
             Err(mpsc::TryRecvError::Disconnected) => Err(Failure::Disk),
         };
         let _scope = self.context.enter();
@@ -466,7 +547,7 @@ impl State {
                 self.apply_view(window, view);
             }
             Ok(Outcome::Browser(auth)) => {
-                if !self.cancel.is_cancelled() {
+                if !self.job.cancel.is_cancelled() {
                     self.pending = Some(auth);
                     window.set_awaiting_code(true);
                 }
@@ -479,6 +560,12 @@ impl State {
             Ok(Outcome::Revoked) => {
                 window.set_connected(false);
                 window.set_status(tr!("Dropbox access was revoked.").into());
+            }
+            Ok(Outcome::Forgotten) => {
+                window.set_connected(false);
+                window.set_status(
+                    tr!("Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.").into(),
+                );
             }
             Ok(Outcome::Scanned(view)) => {
                 self.apply_view(window, view);
@@ -520,7 +607,8 @@ impl State {
 
     fn apply_view(&mut self, window: &DropboxWindow, view: View) {
         self.namespace = view.namespace;
-        window.set_measurement(crate::remote_cache::measurement(view.summary, self.units).into());
+        let measurement = crate::remote_cache::measurement(view.summary, self.units);
+        window.set_measurement(with_unread(measurement, &view.unread).into());
         self.folder = None;
         self.offset = 0;
         self.apply_page(window, view.page);
@@ -541,11 +629,22 @@ impl State {
     }
 }
 
+fn progress(job: &Job) -> String {
+    if job.waiting.load(Ordering::Relaxed) {
+        return tr!("Dropbox asked to wait. The scan will resume by itself.").to_owned();
+    }
+    match job.seen.load(Ordering::Relaxed) {
+        0 => tr!("Scanning Dropbox metadata…").to_owned(),
+        count => tr_format!("Entries received: {}", count),
+    }
+}
+
 fn view(directory: &Path, namespace: Option<String>) -> Result<View, Failure> {
     let Some(ref id) = namespace else {
         return Ok(View {
             namespace,
             summary: None,
+            unread: Vec::new(),
             page: None,
         });
     };
@@ -554,10 +653,12 @@ fn view(directory: &Path, namespace: Option<String>) -> Result<View, Failure> {
         .summary()
         .map_err(|_| Failure::Disk)?
         .map(|(_, summary)| summary);
+    let unread = store.unread(UNREAD_LIMIT).map_err(|_| Failure::Disk)?;
     let page = store.browse(None, 0).map_err(|_| Failure::Disk)?;
     Ok(View {
         namespace,
         summary,
+        unread,
         page,
     })
 }
@@ -574,11 +675,7 @@ fn saved_key(directory: &Path) -> Result<String, Failure> {
             }
             Ok(key)
         }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            Ok(option_env!("BUNNY_DROPBOX_APP_KEY")
-                .unwrap_or_default()
-                .into())
-        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
         Err(_) => Err(Failure::Disk),
     }
 }
@@ -619,3 +716,6 @@ fn open_browser(url: &str) -> Result<(), Failure> {
         .then_some(())
         .ok_or(Failure::Browser)
 }
+
+#[cfg(test)]
+mod tests;

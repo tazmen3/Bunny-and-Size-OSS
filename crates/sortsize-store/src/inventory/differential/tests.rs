@@ -389,8 +389,10 @@ fn recorded_root_rankings_match_native_names_across_generations_in_one_store() {
     let cancel = CancellationToken::default();
     let new = s.lease(GenerationId(1)).unwrap();
     let largest = largest_root_entries(&new, t.path(), &cancel).unwrap();
+    assert_eq!((largest.others, largest.others_logical), (0, 0));
     assert_eq!(
         largest
+            .largest
             .iter()
             .map(|row| (row.name.to_str().unwrap(), row.is_folder, row.logical))
             .collect::<Vec<_>>(),
@@ -420,6 +422,25 @@ fn recorded_root_rankings_match_native_names_across_generations_in_one_store() {
     }
     cancel.cancel();
     assert!(d.root_folder_changes(t.path(), &cancel).is_err());
+}
+
+/// 0.6.0 acceptance, B10: the ranking stopped at eight without saying so.
+#[test]
+fn root_ranking_counts_and_sums_the_entries_it_leaves_out() {
+    let (t, mut s) = setup();
+    let rows = (1..=11)
+        .map(|n| Observation {
+            logical: (n < 11).then_some(n * 10),
+            ..observation(n, Kind::File)
+        })
+        .collect::<Vec<_>>();
+    generation(&mut s, 0, true, &rows, &[]);
+    let lease = s.lease(GenerationId(0)).unwrap();
+    let sizes = largest_root_entries(&lease, t.path(), &CancellationToken::default()).unwrap();
+    assert_eq!(sizes.largest.len(), 8);
+    assert_eq!(sizes.largest[7].logical, 30);
+    // 10 + 20; the entry of unknown size has no part in the sum.
+    assert_eq!((sizes.others, sizes.others_logical), (2, 30));
 }
 
 #[test]

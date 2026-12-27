@@ -4,7 +4,7 @@
 use super::{DiskAdmission, Error, lifecycle};
 
 mod residues;
-pub use residues::{Cleaned, Residue, Residues};
+pub use residues::{Cleaned, Residue, Residues, wait_for_own_folders};
 use sortsize_core::acquisition::{Guard, local_state_location};
 use sortsize_core::resources::{Governor, disk_limit, native_free_disk};
 use std::{

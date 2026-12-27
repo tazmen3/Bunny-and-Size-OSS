@@ -183,6 +183,8 @@ pub(super) enum StartPurpose {
     ManualScan,
     DuplicateInventory,
     PriorityDuplicates,
+    /// Go on with the cancelled scan shown now, in memory. Never starts afresh.
+    ResumeCancelled,
     BrowseInterrupted(PathBuf),
     ResumeInterrupted {
         allow_fresh: bool,
@@ -330,6 +332,8 @@ pub(super) struct Lane {
     pub cancel_requested_epoch: Option<u64>,
     /// Cancel drained successfully; this candidate was frozen before publication.
     pub cancelled_unpublished: Option<u64>,
+    /// Source epoch of a cancelled in-memory scan that can go on.
+    pub resumable: Option<u64>,
     pub retry: bool,
     pub stop: bool,
     pub retired_through: u64,
@@ -649,6 +653,13 @@ pub(super) fn publish_retry_error(output: &Shared<Option<Output>>, epoch: u64, e
     *output.lock().unwrap() = Some(Output::Error(epoch, error, true));
 }
 
+pub(super) fn known_bytes(value: sortsize_core::MetadataValue<u64>) -> Option<u64> {
+    match value {
+        sortsize_core::MetadataValue::Known { value, .. } => Some(value),
+        _ => None,
+    }
+}
+
 pub(super) struct Prepared {
     #[cfg(windows)]
     pub(super) live_property_guard: Option<Arc<sortsize_core::acquisition::Guard>>,
@@ -661,6 +672,8 @@ pub(super) struct Prepared {
     pub parent_entry: EntryId,
     pub top: Arc<sortsize_store::inventory::navigation::Frame>,
     pub details: Vec<DetailRow>,
+    /// Logical and allocated bytes shown by each detail row, for the reports.
+    pub exact_sizes: Vec<[Option<u64>; 2]>,
     pub owners: Vec<sortsize_core::EntryOwner>,
     pub folders: Vec<TreeRow>,
     pub folder_keys: Vec<super::folder_tree::TreeTarget>,
@@ -3603,6 +3616,7 @@ impl Active {
             parent.and_then(|m| m.logical)
         };
         let mut details = Vec::with_capacity(frame.rows.len());
+        let mut exact_sizes = Vec::with_capacity(frame.rows.len());
         let mut owners = Vec::with_capacity(frame.rows.len());
 
         let mut tiles = Vec::new();
@@ -3666,6 +3680,17 @@ impl Active {
                     }
                 },
             );
+            exact_sizes.push([
+                // A folder still at zero in a partial scope shows a dash.
+                logical.filter(|&n| {
+                    n > 0
+                        || !(folder
+                            && (preview.is_some()
+                                || frame.provisional
+                                || frame.coverage != ScopeCoverage::Complete))
+                }),
+                known_bytes(allocation),
+            ]);
             let native = crate::detail_metrics::native_path_columns(&row.path, Some(self.root.as_path()));
             details.push(DetailRow {
                 node_id: index as i32,
@@ -3971,10 +3996,7 @@ impl Active {
                     },
                     self.sealed.map_or_else(
                         || tr!("Interrupted acquisition").into(),
-                        |t| crate::date_label::format_date(sortsize_core::MetadataValue::Known {
-                            value: t,
-                            accuracy: sortsize_core::ValueAccuracy::Exact
-                        })
+                        super::cache::date_label
                     ),
                     self.c.generation.0
                 )
@@ -4033,6 +4055,7 @@ impl Active {
             frame,
             top,
             details,
+            exact_sizes,
             owners,
             folders,
             folder_keys,
@@ -4724,7 +4747,10 @@ fn worker(
                 let priority =
                     matches!(purpose, StartPurpose::PriorityDuplicates) && queued.is_some();
                 let same_root = queued
-                    .filter(|(_, new)| new.root == view.root_path())
+                    .filter(|(_, new)| {
+                        new.root == view.root_path()
+                            || matches!(purpose, StartPurpose::ResumeCancelled)
+                    })
                     .map(|(epoch, _)| *epoch);
                 view.detach(&mut l);
                 drop(l);
@@ -4770,6 +4796,56 @@ fn worker(
                 && let Err(error) = previous.close_live_preview()
             {
                 *output.lock().unwrap() = Some(Output::Error(epoch, error.to_string(), false));
+                continue;
+            }
+            if matches!(start_purpose, StartPurpose::ResumeCancelled) {
+                // The volume preflight is consumed here, as for a fresh scan.
+                let available = start.preflight.take().is_none_or(|check| check());
+                let mut kept = previous_direct.take().map(|(_, view)| view);
+                let resumed = match &mut kept {
+                    _ if publication_cancel.is_cancelled() => None,
+                    Some(view) => Some(view.resume_cancelled(
+                        epoch,
+                        available,
+                        publication_cancel.clone(),
+                    )),
+                    None => Some(Err(Error::Contract(tr!("Source is no longer available.")))),
+                };
+                let mut l = lane.lock().unwrap();
+                l.preparing_source = None;
+                if let (Some(Ok(())), Some(view)) = (&resumed, &mut kept) {
+                    // A newer intention retires this view at the next turn.
+                    if l.source_epoch == epoch {
+                        view.attach(&mut l);
+                    } else {
+                        view.pause();
+                    }
+                    direct = kept;
+                    drop(l);
+                    notify(&lane);
+                    continue;
+                }
+                previous_direct = kept.map(|view| (epoch, view));
+                if l.source_epoch == epoch {
+                    // The partial inventory comes back, still cancelled.
+                    l.phase = Some((epoch, Phase::Cancelled, GenerationId(0)));
+                    l.writer_running = false;
+                    l.writer_epoch = None;
+                    l.writer_owns_session = false;
+                }
+                let view_epoch = l.view_epoch;
+                drop(l);
+                if let Some(Err(error)) = resumed {
+                    *output.lock().unwrap() = Some(Output::Error(
+                        view_epoch,
+                        tr_format!(
+                            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+                            acquisition_error_message(error)
+                        ),
+                        false,
+                    ));
+                }
+                notify(&lane);
                 continue;
             }
             if let StartPurpose::BrowseInterrupted(relative) = &start_purpose

@@ -67,7 +67,11 @@ pub struct DirectScan {
     control: Control,
     cancelled: CancellationToken,
     progress: Arc<AtomicU64>,
-    worker: std::thread::JoinHandle<()>,
+    options: CollectionOptions,
+    #[cfg(feature = "test-support")]
+    pacing: Option<TestBatchPacing>,
+    /// Present in every scan returned to a caller.
+    worker: Option<std::thread::JoinHandle<()>>,
 }
 
 impl DirectScan {
@@ -115,21 +119,71 @@ impl DirectScan {
             scratch.path(),
             disk_limit,
         )?));
-        let disk = tree.read().unwrap().disk_budget();
-        let scratch = Arc::new(scratch);
-        let guard = Arc::new(guard);
-        let status = Arc::new(Mutex::new(DirectStatus::Running));
-        let control = Control::default();
-        let cancelled = CancellationToken::default();
-        let progress = Arc::new(AtomicU64::new(0));
+        let mut scan = Self {
+            tree,
+            scratch: Arc::new(scratch),
+            guard: Arc::new(guard),
+            status: Arc::new(Mutex::new(DirectStatus::Running)),
+            control: Control::default(),
+            cancelled: CancellationToken::default(),
+            progress: Arc::new(AtomicU64::new(0)),
+            options,
+            #[cfg(feature = "test-support")]
+            pacing,
+            worker: None,
+        };
+        scan.worker = Some(scan.spawn(false)?);
+        Ok(scan)
+    }
 
-        let worker_scratch = Arc::clone(&scratch);
-        let worker_tree = Arc::clone(&tree);
-        let worker_guard = Arc::clone(&guard);
-        let worker_status = Arc::clone(&status);
-        let worker_control = control.clone();
-        let worker_cancelled = cancelled.clone();
-        let worker_progress = Arc::clone(&progress);
+    /// Continue a cancelled acquisition from the folders it had not finished.
+    /// Entries already read are kept as they were; an interrupted listing is
+    /// read again from its start. The source must still be the one first
+    /// authorized: a replaced or remounted source is refused, and the partial
+    /// tree stays as it is.
+    pub fn resume(&mut self) -> Result<()> {
+        if self.status() != DirectStatus::Cancelled {
+            return Err(crate::inventory::Error::Contract(
+                "only a cancelled direct scan can be resumed",
+            ));
+        }
+        self.guard.inspect_scan_directory(self.guard.root())?;
+        self.tree.write().unwrap().resume()?;
+        // The cancelled controls stay cancelled for whoever still holds them.
+        self.control = Control::default();
+        self.cancelled = CancellationToken::default();
+        *self.status.lock().unwrap() = DirectStatus::Running;
+        match self.spawn(true) {
+            Ok(worker) => {
+                self.worker = Some(worker);
+                Ok(())
+            }
+            Err(error) => {
+                *self.status.lock().unwrap() = DirectStatus::Cancelled;
+                Err(error)
+            }
+        }
+    }
+
+    /// The last acquisition was cancelled and `resume` has something to read.
+    pub fn is_resumable(&self) -> bool {
+        self.status() == DirectStatus::Cancelled
+            && self.tree.read().is_ok_and(|tree| tree.is_resumable())
+    }
+
+    fn spawn(&self, resumed: bool) -> Result<std::thread::JoinHandle<()>> {
+        let disk = self.tree.read().unwrap().disk_budget();
+        let options = self.options;
+        #[cfg(feature = "test-support")]
+        let pacing = self.pacing.clone();
+
+        let worker_scratch = Arc::clone(&self.scratch);
+        let worker_tree = Arc::clone(&self.tree);
+        let worker_guard = Arc::clone(&self.guard);
+        let worker_status = Arc::clone(&self.status);
+        let worker_control = self.control.clone();
+        let worker_cancelled = self.cancelled.clone();
+        let worker_progress = Arc::clone(&self.progress);
         let worker = std::thread::Builder::new()
             .name("bunny-direct-scan".into())
             .spawn(move || {
@@ -146,7 +200,13 @@ impl DirectScan {
                 let mut accept_ns = 0u128;
                 let mut accept_max_ns = 0u128;
                 let mut finish_ns = 0u128;
-                let outcome = direct::run_with_spill(worker_guard, options, &worker_control, _scratch.path(), disk, |batch| {
+                let source = Arc::clone(&tree);
+                let unfinished = |visit: &mut dyn FnMut(direct::UnfinishedDirectory) -> Result<()>| {
+                    source.read().unwrap().visit_unfinished(visit)
+                };
+                let unfinished: Option<direct::Unfinished<'_>> =
+                    if resumed { Some(&unfinished) } else { None };
+                let outcome = direct::run_with_spill(worker_guard, options, &worker_control, _scratch.path(), disk, unfinished, |batch| {
                     worker_progress.fetch_add(
                         batch.batch.observations.len() as u64,
                         Ordering::Relaxed,
@@ -254,16 +314,7 @@ impl DirectScan {
                     tree.prepare_query_indexes(&worker_cancelled);
                 }
             })?;
-        Ok(Self {
-            tree,
-            scratch,
-            guard,
-            status,
-            control,
-            cancelled,
-            progress,
-            worker,
-        })
+        Ok(worker)
     }
 
     pub fn tree(&self) -> &Arc<RwLock<DirectTree>> {
@@ -280,7 +331,12 @@ impl DirectScan {
 
     pub fn status(&self) -> DirectStatus {
         let status = self.status.lock().unwrap();
-        if *status == DirectStatus::Running && self.worker.is_finished() {
+        if *status == DirectStatus::Running
+            && self
+                .worker
+                .as_ref()
+                .is_none_or(|worker| worker.is_finished())
+        {
             return DirectStatus::Failed("direct acquisition worker terminated".into());
         }
         status.clone()
@@ -361,3 +417,6 @@ mod pacing_tests {
         assert_eq!(scan.status(), DirectStatus::Cancelled);
     }
 }
+
+#[cfg(all(test, feature = "test-support"))]
+mod resume_tests;

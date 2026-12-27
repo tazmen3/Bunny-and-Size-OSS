@@ -12,7 +12,7 @@ mod cache;
 mod disconnect;
 mod distribution_view;
 mod chart_export;
-mod export_ui;
+pub(crate) mod export_ui;
 mod result_export;
 mod xlsx;
 mod duplicate_ui;
@@ -34,10 +34,11 @@ mod search_owners;
 mod server_ui;
 mod service;
 mod shared;
-mod work_folder_ui;
+pub(crate) mod work_folder_ui;
 use shared::{Shared, Wake};
 #[cfg(all(test, any(windows, target_os = "linux")))]
 pub(crate) use service::drain_snapshot_writer_for_test;
+pub(crate) use work_folder_ui::finish_temporary_folders;
 mod smb_server;
 mod tree_preview;
 #[cfg(any(windows, target_os = "linux"))]
@@ -272,8 +273,14 @@ fn expanded_folders(
 }
 pub(crate) struct Host {
     /// RC4 (bilan 7): location and mode of the last started scan, offered
-    /// again from the beginning after a cancellation. Never a resume.
+    /// again after a cancellation: from the beginning, or resumed when the
+    /// partial scan is still in memory.
     relaunch: Option<(PathBuf, sortsize_core::acquisition::ScanObservation)>,
+    /// Source epoch of the last scan request, for Retry after its failure.
+    /// None when the last start only reopened an existing inventory.
+    scan_request: Option<u64>,
+    /// View epoch at which `relaunch` was refused before reaching the service.
+    refused_start: Option<u64>,
     filter_source: u64,
     filter_epoch: Option<u64>,
     #[cfg(windows)]
@@ -362,8 +369,10 @@ impl Host {
         current: &mut Option<Box<Prepared>>,
         window: &SortSizeWindow,
         unpublished: bool,
+        resumable: bool,
         generation: sortsize_core::inventory_contract::GenerationId,
     ) {
+        window.set_scan_resume_available(resumable);
         window.set_busy(false);
         window.set_cancelling(false);
         window.set_scan_relaunch_available(true);
@@ -392,6 +401,8 @@ impl Host {
             #[cfg(windows)]
             live_columns: Default::default(),
             relaunch: None,
+            scan_request: None,
+            refused_start: None,
             duplicate: Default::default(),
             empty: Default::default(),
             disconnect: Default::default(),
@@ -522,8 +533,10 @@ impl Host {
     ) {
         self.remember_duplicate_inventory();
         window.set_scan_relaunch_available(false);
+        window.set_scan_resume_available(false);
         window.set_scan_relaunch_path(start.root.to_string_lossy().as_ref().into());
         self.relaunch = Some((start.root.clone(), start.observation));
+        self.refused_start = None;
         if controller.registry.is_disconnected(&start.root)
             || self.service.source_disconnected(&start.root)
         {
@@ -539,6 +552,7 @@ impl Host {
                     start.root = root;
                 }
                 Err(_) => {
+                    self.refused_start = Some(self.epoch);
                     window.set_errors(smb_server::native_mount_unavailable().into());
                     return;
                 }
@@ -572,6 +586,14 @@ impl Host {
                 .is_some_and(|page| page._direct_publication.is_none())
             && self.source_selection == native_source;
         let browsing = matches!(purpose, service::StartPurpose::BrowseInterrupted(_));
+        let scans = !browsing
+            && !matches!(
+                purpose,
+                service::StartPurpose::ResumeInterrupted {
+                    allow_fresh: false,
+                    ..
+                }
+            );
         self.priority_folder = matches!(purpose, service::StartPurpose::PriorityDuplicates);
         if self.priority_folder {
             self.interrupted_source = self
@@ -630,6 +652,7 @@ impl Host {
         self.active_service = false;
         self.failed = false;
         let epoch = self.epoch();
+        self.scan_request = scans.then_some(epoch);
         if let Some(trace) = &self.service.trace {
             trace.start_source(epoch);
         }
@@ -738,6 +761,22 @@ impl Host {
         if !preserve_inventory {
             window.set_summary("—".into());
         }
+    }
+    /// Mode of the scan of `root` that failed and left no session to retry:
+    /// source missing at the start, lost on the way, or worker stopped. A
+    /// saved or completed page never qualifies, and a retained writer keeps
+    /// its own Retry.
+    fn failed_scan(&self, root: &Path) -> Option<sortsize_core::acquisition::ScanObservation> {
+        let (asked, observation) = self.relaunch.as_ref()?;
+        if asked != root {
+            return None;
+        }
+        let lane = self.service.lane.lock().unwrap();
+        let failed = self.failed
+            && self.scan_request == Some(lane.source_epoch)
+            && !lane.writer_owns_session
+            && !lane.writer_running;
+        (failed || self.refused_start == Some(self.epoch)).then_some(*observation)
     }
     fn frozen_unpublished_view(&self) -> bool {
         let lane = self.service.lane.lock().unwrap();
@@ -1730,6 +1769,7 @@ impl Host {
                     &mut self.current,
                     window,
                     lane.cancelled_unpublished == Some(epoch),
+                    lane.resumable == Some(epoch),
                     generation,
                 );
                 if let Some(trace) = &trace {
@@ -1832,6 +1872,7 @@ impl Host {
                         &mut self.current,
                         window,
                         lane.cancelled_unpublished == Some(epoch),
+                        lane.resumable == Some(epoch),
                         generation,
                     );
                 } else if lane.smb_snapshot.is_none()
@@ -2321,6 +2362,33 @@ pub(crate) fn connect(
         w.set_scan_path(c.path_input.select(root).into());
         start_manual_scan(&w, &mut h, &mut c, observation);
     });
+    // The cancelled scan goes on in memory with the options it started with.
+    connect!(on_resume_scan, |w, h, c| {
+        let Some((root, observation)) = h.relaunch.clone() else {
+            return;
+        };
+        {
+            let lane = h.service.lane.lock().unwrap();
+            if lane.resumable != Some(lane.source_epoch) {
+                return;
+            }
+        }
+        let start = Start {
+            explicit_root: h.explicit_root,
+            options: h.collection_options,
+            observation,
+            preflight: c.registry.scan_preflight(&root),
+            root,
+        };
+        let fast = w.get_scan_fast_mode();
+        h.start_with_mode(
+            &w,
+            &mut c,
+            start,
+            fast,
+            service::StartPurpose::ResumeCancelled,
+        );
+    });
     connect!(on_cancel_scan, |w, h, _c| {
         #[cfg(windows)]
         h.live_columns.cancel(&_c.preferences);
@@ -2412,6 +2480,12 @@ pub(crate) fn connect(
     });
     connect!(on_workshop_retry, |w, h, c| {
         let root = c.path_input.resolve(w.get_scan_path().as_str());
+        // Nothing is left in memory to go on with: ask for the same scan again,
+        // as the Scan button does. It reports its own refusal if it fails.
+        if let Some(observation) = h.failed_scan(&root) {
+            start_manual_scan(&w, &mut h, &mut c, observation);
+            return;
+        }
         // A source discovery diagnostic alone is not a failed scan. Retry
         // may only act on the source of a request already made by the user.
         if h.requested.as_ref() != Some(&root) {

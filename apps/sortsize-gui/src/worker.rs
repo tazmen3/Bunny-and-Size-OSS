@@ -628,7 +628,7 @@ mod tests {
                 let rows = completion.tree.details().0;
                 assert_eq!(rows.len(), 1);
                 assert_eq!(rows[0].allocated == "Non collectée", !collect);
-                assert!(rows[0].modified.ends_with(" UTC"));
+                assert!(rows[0].modified.matches(':').count() == 2);
                 let raw = acquire(
                     fixture.path(),
                     &ScanOptions::default(),

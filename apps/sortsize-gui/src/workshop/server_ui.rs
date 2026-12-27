@@ -293,7 +293,7 @@ impl Host {
         self.server.dialog = Some(dialog);
         self.update_smb_confirmation();
         if let Some(dialog) = &self.server.dialog {
-            let _ = dialog.show();
+            let _ = crate::dialog_placement::show_near(dialog, window.window());
         }
         // A fresh explicit discovery precedes every confirmation. The operation
         // subsequently uses only the exact paths selected in this dialog.

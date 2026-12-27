@@ -176,6 +176,12 @@ pub(super) struct DirectActive {
     options: sortsize_store::scheduler::CollectionOptions,
     started: SystemTime,
     measured: Option<SystemTime>,
+    /// When the last cancellation was observed.
+    stopped: Option<SystemTime>,
+    /// Interruptions of this scan: stopped, then resumed.
+    interruptions: Vec<(SystemTime, SystemTime)>,
+    /// The source is no longer the one the partial scan had read.
+    resume_refused: bool,
     terminal_reported: bool,
     saved: bool,
     saved_path: Option<PathBuf>,
@@ -200,6 +206,13 @@ pub(super) struct DirectActive {
     branch_cursor: Option<EntryId>,
     map_depth: u8,
     search: Option<query::SearchWork>,
+}
+
+fn local_minute(value: SystemTime) -> String {
+    crate::date_label::format_local_minute(sortsize_core::MetadataValue::Known {
+        value,
+        accuracy: sortsize_core::ValueAccuracy::Exact,
+    })
 }
 
 impl DirectActive {
@@ -252,6 +265,9 @@ impl DirectActive {
             options: start.options,
             started,
             measured: None,
+            stopped: None,
+            interruptions: Vec::new(),
+            resume_refused: false,
             terminal_reported: false,
             saved: false,
             saved_path: None,
@@ -297,6 +313,52 @@ impl DirectActive {
         self.set_phase(lane, failure);
         lane.acquisition_control = None;
         lane.acquisition_publication = None;
+    }
+
+    /// Continue this cancelled scan under a new intention. The folders already
+    /// read, the open folder and the expanded branches are kept. After a
+    /// refusal the partial view is unchanged and only a new scan is offered.
+    pub(super) fn resume_cancelled(
+        &mut self,
+        epoch: u64,
+        available: bool,
+        cancel: CancellationToken,
+    ) -> Result<()> {
+        let scan = match &self.scan {
+            reload::ViewScan::Live(scan) if available => scan,
+            _ => {
+                self.resume_refused = true;
+                return Err(Error::Contract(tr!("Source is no longer available.")));
+            }
+        };
+        let context = fresh_context(
+            epoch,
+            &self.root,
+            self.started,
+            scan.guard().scan_observation(),
+        )?;
+        if let Err(error) = self.scan.resume() {
+            self.resume_refused = true;
+            return Err(error);
+        }
+        let now = SystemTime::now();
+        self.interruptions
+            .push((self.stopped.take().unwrap_or(now), now));
+        self.context = context;
+        self.source_epoch = epoch;
+        self.epoch = epoch;
+        self.publication_cancel = cancel;
+        self.terminal_reported = false;
+        self.measured = None;
+        self.force = true;
+        self.last = None;
+        self.search = None;
+        self.detail_query = None;
+        self.branch_queries.clear();
+        self.branch_cursor = None;
+        self.observation_pending = false;
+        self.observation_published = false;
+        Ok(())
     }
 
     pub(super) fn pause(&self) {
@@ -400,6 +462,10 @@ impl DirectActive {
             Phase::Acquiring | Phase::Finalizing | Phase::Certifying
         );
         l.phase = Some((self.source_epoch, phase, self.context.generation));
+        l.resumable = (matches!(phase, Phase::Cancelled)
+            && !self.resume_refused
+            && self.scan.is_resumable())
+        .then_some(self.source_epoch);
         l.writer_epoch = running.then_some(self.source_epoch);
         l.writer_running = running;
         l.writer_owns_session = running;
@@ -551,6 +617,7 @@ impl DirectActive {
             return Ok(());
         }
         if terminal && !finished {
+            self.stopped.get_or_insert_with(SystemTime::now);
             let mut l = lane.lock().unwrap();
             if !self.retired(&l)
                 && !l.phase.is_some_and(|(epoch, phase, _)| {
@@ -1467,6 +1534,7 @@ impl DirectActive {
                 "direct tree presentation memory unavailable",
             ))?;
         let mut details = Vec::with_capacity(snapshot.details.len());
+        let mut exact_sizes = Vec::with_capacity(snapshot.details.len());
         let mut owners = Vec::with_capacity(snapshot.details.len());
         let mut tiles = Vec::new();
         let mut weights = Vec::new();
@@ -1496,6 +1564,11 @@ impl DirectActive {
             let (fraction, has_weight, proportion) =
                 crate::tree::folder_tree_weight(row.logical, total, partial);
             owners.push(row.properties.owner);
+            exact_sizes.push([
+                // A folder still at zero in a partial scope shows a dash.
+                row.logical.filter(|&n| n > 0 || !(folder && partial)),
+                service::known_bytes(allocated),
+            ]);
             let native = crate::detail_metrics::native_path_columns(&row.path, Some(self.root_path()));
             details.push(DetailRow {
                 node_id: index as i32,
@@ -1713,6 +1786,16 @@ impl DirectActive {
             }
             scope_detail.push_str(&usage);
         }
+        if let Some((stopped, resumed)) = self.interruptions.last() {
+            if !scope_detail.is_empty() {
+                scope_detail.push_str(" · ");
+            }
+            scope_detail.push_str(&tr_format!(
+                "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+                local_minute(*stopped),
+                local_minute(*resumed)
+            ));
+        }
         let mut prepared = Prepared {
             map_keys: Vec::new(),
             _map_memory: Vec::new(),
@@ -1725,6 +1808,7 @@ impl DirectActive {
             parent_entry: self.parent,
             top,
             details,
+            exact_sizes,
             owners,
             folders,
             folder_keys,

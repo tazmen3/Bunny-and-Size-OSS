@@ -243,7 +243,7 @@ fn invalidation_discards_early_results_below_the_changed_directory() {
             },
             entries_seen: 0,
             parent_path: &current,
-            last_error: None,
+            named_errors: &[],
             ntfs: Default::default(),
             frontier_bytes: 0,
         },

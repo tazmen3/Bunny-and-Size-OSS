@@ -305,6 +305,7 @@ fn listing_policy_keeps_positive_groups_without_certifying_size_preselection() {
         let listing = policy == crate::scheduler::DIRECTORY_LISTING_POLICY;
         assert_eq!(job.summary().directory_listing_sources, u64::from(listing));
         assert_eq!(job.summary().complete, !listing);
+        assert_eq!(job.summary().limited_to_saved_sizes(), listing);
         assert_eq!(job.summary().source_independence_verified, !listing);
         assert_eq!(job.summary().unverified_sources, 0);
         assert_eq!(job.summary().errors, 0);

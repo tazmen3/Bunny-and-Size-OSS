@@ -3,6 +3,8 @@ include!("desktop.rs");
 
 #[cfg(target_os = "android")]
 mod android_controller;
+#[cfg(any(target_os = "android", test))]
+mod android_folders;
 #[cfg(target_os = "android")]
 mod android_inventory;
 #[cfg(target_os = "android")]

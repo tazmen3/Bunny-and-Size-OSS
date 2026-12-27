@@ -10,7 +10,7 @@ use sortsize_core::{
 use std::{path::PathBuf, sync::Arc};
 
 mod root_sizes;
-pub use root_sizes::{RootChange, RootSize, largest_root_entries};
+pub use root_sizes::{RootChange, RootSize, RootSizes, largest_root_entries};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeEvidence {

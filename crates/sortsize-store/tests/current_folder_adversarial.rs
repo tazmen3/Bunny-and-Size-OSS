@@ -869,6 +869,32 @@ fn denied_discovery_and_content_failures_keep_scope_partial_with_positive_groups
 }
 
 #[test]
+fn every_refused_folder_of_one_listing_is_named() {
+    let f = Fixture::new();
+    pair(&f.root, b"same");
+    // As on a drive root: both refusals can come from the same listing.
+    let refused = ["found.000", "System Volume Information"].map(|name| f.root.join(name));
+    for path in &refused {
+        fs::create_dir(path).unwrap();
+    }
+    let denied: Vec<_> = refused.iter().map(|path| DenyRead::new(path)).collect();
+    let guard = Arc::new(open(&f.root));
+    let job = f.prepare(&guard);
+    let reasons = job.diagnostics().unwrap();
+    for path in &refused {
+        let path = path.display().to_string();
+        assert!(
+            reasons.iter().any(|(_, reason)| reason.contains(&path)),
+            "{path} is counted but not named: {reasons:?}"
+        );
+    }
+    assert_eq!(job.summary().errors, reasons.len() as u64, "{reasons:?}");
+    drop(job);
+    drop(denied);
+    f.assert_clean();
+}
+
+#[test]
 fn transport_admission_reports_the_combined_minimum_after_releasing_the_batch() {
     const AVAILABLE: u64 = 6 * 1024 * 1024;
     const MINIMUM: u64 = 8 * 1024 * 1024;

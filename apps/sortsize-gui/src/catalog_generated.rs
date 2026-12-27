@@ -1509,6 +1509,77 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("de", "rust", "{} results among {} entries examined") => {
             "{} Ergebnisse unter {} geprüften Einträgen"
         }
+        (
+            "de",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Scan am {} unterbrochen und am {} fortgesetzt: Bereits gelesene Ordner wurden nicht erneut gelesen."
+        }
+        (
+            "de",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "Der Scan kann nicht fortgesetzt werden: Die Quelle hat sich geändert oder ist nicht mehr verfügbar. Scannen Sie erneut. ({})"
+        }
+        ("de", "rust", "{} (bytes)") => "{} (Byte)",
+        ("de", "rust", "Other entries ({})") => "Weitere Einträge ({})",
+        ("de", "rust", "Complete, based on the saved sizes") => {
+            "Vollständig, gemäß den gespeicherten Größen"
+        }
+        ("de", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Verwende die HTTPS-Adresse von DSM, zum Beispiel https://nas:5001."
+        }
+        (
+            "de",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => {
+            "Vergleiche diesen Fingerabdruck mit dem in DSM angezeigten Zertifikat und bestätige ihn dann."
+        }
+        (
+            "de",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => {
+            "Das Zertifikat des NAS hat sich geändert. Bestätige es nur, wenn du diese Änderung erwartet hast."
+        }
+        ("de", "rust", "This DSM account is disabled.") => "Dieses DSM-Konto ist deaktiviert.",
+        ("de", "rust", "This account is not allowed to use File Station.") => {
+            "Dieses Konto darf File Station nicht verwenden."
+        }
+        ("de", "rust", "Enter the one-time code of this account.") => {
+            "Gib den Einmalcode dieses Kontos ein."
+        }
+        ("de", "rust", "The one-time code was rejected.") => "Der Einmalcode wurde abgelehnt.",
+        (
+            "de",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => {
+            "DSM verlangt die Zwei-Faktor-Anmeldung. Richte sie zuerst in DSM für dieses Konto ein."
+        }
+        ("de", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "DSM hat diesen Computer nach mehreren fehlgeschlagenen Anmeldungen gesperrt."
+        }
+        ("de", "rust", "The password has expired. Change it in DSM.") => {
+            "Das Passwort ist abgelaufen. Ändere es in DSM."
+        }
+        ("de", "rust", "This NAS does not offer the required File Station services.") => {
+            "Dieses NAS bietet die erforderlichen File-Station-Dienste nicht an."
+        }
+        ("de", "rust", "Folders not read: {}") => "Nicht gelesene Ordner: {}",
+        ("de", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "Dropbox verlangt eine Wartezeit. Die Analyse wird automatisch fortgesetzt."
+        }
+        (
+            "de",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Verbindung auf diesem Computer vergessen. Um auch den Zugriff zu entziehen, widerrufen Sie ihn in Ihrem Dropbox-Konto."
+        }
         ("es", "rust", " Independent of the limited inventory.") => {
             " Independiente del inventario limitado."
         }
@@ -3002,6 +3073,75 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("es", "rust", "type") => "tipo",
         ("es", "rust", "{} results among {} entries examined") => {
             "{} resultados entre {} elementos examinados"
+        }
+        (
+            "es",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Análisis interrumpido el {} y reanudado el {}: las carpetas ya leídas no se han vuelto a leer."
+        }
+        (
+            "es",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "El análisis no se puede reanudar: el origen ha cambiado o ya no está disponible. Vuelva a analizarlo. ({})"
+        }
+        ("es", "rust", "{} (bytes)") => "{} (bytes)",
+        ("es", "rust", "Other entries ({})") => "Otros elementos ({})",
+        ("es", "rust", "Complete, based on the saved sizes") => {
+            "Completo, según los tamaños guardados"
+        }
+        ("es", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Usa la dirección HTTPS de DSM, por ejemplo https://nas:5001."
+        }
+        (
+            "es",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => "Compara esta huella con el certificado que muestra DSM y confírmala.",
+        (
+            "es",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => "El certificado del NAS ha cambiado. Confírmalo solo si esperabas este cambio.",
+        ("es", "rust", "This DSM account is disabled.") => "Esta cuenta de DSM está desactivada.",
+        ("es", "rust", "This account is not allowed to use File Station.") => {
+            "Esta cuenta no está autorizada a usar File Station."
+        }
+        ("es", "rust", "Enter the one-time code of this account.") => {
+            "Introduce el código de un solo uso de esta cuenta."
+        }
+        ("es", "rust", "The one-time code was rejected.") => {
+            "El código de un solo uso ha sido rechazado."
+        }
+        (
+            "es",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => {
+            "DSM exige la autenticación de dos factores. Configúrala primero en DSM para esta cuenta."
+        }
+        ("es", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "DSM ha bloqueado este ordenador tras varios inicios de sesión fallidos."
+        }
+        ("es", "rust", "The password has expired. Change it in DSM.") => {
+            "La contraseña ha caducado. Cámbiala en DSM."
+        }
+        ("es", "rust", "This NAS does not offer the required File Station services.") => {
+            "Este NAS no ofrece los servicios de File Station necesarios."
+        }
+        ("es", "rust", "Folders not read: {}") => "Carpetas no leídas: {}",
+        ("es", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "Dropbox pide esperar. El análisis se reanudará solo."
+        }
+        (
+            "es",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Conexión olvidada en este ordenador. Para retirar también el acceso, revócalo en tu cuenta de Dropbox."
         }
         ("fr", "rust", " Independent of the limited inventory.") => {
             " Indépendant de l’inventaire limité."
@@ -4505,6 +4645,73 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("fr", "rust", "{} results among {} entries examined") => {
             "{} résultats parmi {} éléments examinés"
         }
+        (
+            "fr",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Analyse interrompue le {} et reprise le {} : les dossiers déjà lus n’ont pas été relus."
+        }
+        (
+            "fr",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "L’analyse ne peut pas reprendre : la source a changé ou n’est plus disponible. Relancez-la. ({})"
+        }
+        ("fr", "rust", "{} (bytes)") => "{} (octets)",
+        ("fr", "rust", "Other entries ({})") => "Autres éléments ({})",
+        ("fr", "rust", "Complete, based on the saved sizes") => {
+            "Complet, d’après les tailles enregistrées"
+        }
+        ("fr", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Utilise l’adresse HTTPS de DSM, par exemple https://nas:5001."
+        }
+        (
+            "fr",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => "Compare cette empreinte avec le certificat affiché dans DSM, puis confirme-la.",
+        (
+            "fr",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => {
+            "Le certificat du NAS a changé. Confirme-le seulement si tu t’attendais à ce changement."
+        }
+        ("fr", "rust", "This DSM account is disabled.") => "Ce compte DSM est désactivé.",
+        ("fr", "rust", "This account is not allowed to use File Station.") => {
+            "Ce compte n’est pas autorisé à utiliser File Station."
+        }
+        ("fr", "rust", "Enter the one-time code of this account.") => {
+            "Saisis le code à usage unique de ce compte."
+        }
+        ("fr", "rust", "The one-time code was rejected.") => "Le code à usage unique a été refusé.",
+        (
+            "fr",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => "DSM exige la double authentification. Configure-la d’abord dans DSM pour ce compte.",
+        ("fr", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "DSM a bloqué cet ordinateur après plusieurs connexions refusées."
+        }
+        ("fr", "rust", "The password has expired. Change it in DSM.") => {
+            "Le mot de passe a expiré. Change-le dans DSM."
+        }
+        ("fr", "rust", "This NAS does not offer the required File Station services.") => {
+            "Ce NAS ne propose pas les services File Station nécessaires."
+        }
+        ("fr", "rust", "Folders not read: {}") => "Dossiers non lus : {}",
+        ("fr", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "Dropbox demande d’attendre. L’analyse reprendra toute seule."
+        }
+        (
+            "fr",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Connexion oubliée sur cet ordinateur. Pour retirer aussi l’accès, révoque-le dans ton compte Dropbox."
+        }
         ("it", "rust", " Independent of the limited inventory.") => {
             " Indipendente dall’inventario limitato."
         }
@@ -6005,6 +6212,73 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("it", "rust", "{} results among {} entries examined") => {
             "{} risultati su {} elementi esaminati"
         }
+        (
+            "it",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Analisi interrotta il {} e ripresa il {}: le cartelle già lette non sono state rilette."
+        }
+        (
+            "it",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "L’analisi non può essere ripresa: l’origine è cambiata o non è più disponibile. Analizzala di nuovo. ({})"
+        }
+        ("it", "rust", "{} (bytes)") => "{} (byte)",
+        ("it", "rust", "Other entries ({})") => "Altri elementi ({})",
+        ("it", "rust", "Complete, based on the saved sizes") => {
+            "Completo, in base alle dimensioni salvate"
+        }
+        ("it", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Usa l’indirizzo HTTPS di DSM, ad esempio https://nas:5001."
+        }
+        (
+            "it",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => "Confronta questa impronta con il certificato mostrato in DSM, poi confermala.",
+        (
+            "it",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => "Il certificato del NAS è cambiato. Confermalo solo se ti aspettavi questa modifica.",
+        ("it", "rust", "This DSM account is disabled.") => "Questo account DSM è disattivato.",
+        ("it", "rust", "This account is not allowed to use File Station.") => {
+            "Questo account non è autorizzato a usare File Station."
+        }
+        ("it", "rust", "Enter the one-time code of this account.") => {
+            "Inserisci il codice monouso di questo account."
+        }
+        ("it", "rust", "The one-time code was rejected.") => "Il codice monouso è stato rifiutato.",
+        (
+            "it",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => {
+            "DSM richiede l’autenticazione a due fattori. Configurala prima in DSM per questo account."
+        }
+        ("it", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "DSM ha bloccato questo computer dopo diversi accessi non riusciti."
+        }
+        ("it", "rust", "The password has expired. Change it in DSM.") => {
+            "La password è scaduta. Cambiala in DSM."
+        }
+        ("it", "rust", "This NAS does not offer the required File Station services.") => {
+            "Questo NAS non offre i servizi File Station necessari."
+        }
+        ("it", "rust", "Folders not read: {}") => "Cartelle non lette: {}",
+        ("it", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "Dropbox chiede di attendere. L’analisi riprenderà da sola."
+        }
+        (
+            "it",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Connessione dimenticata su questo computer. Per ritirare anche l’accesso, revocalo nel tuo account Dropbox."
+        }
         ("nl", "rust", " Independent of the limited inventory.") => {
             " Onafhankelijk van de beperkte inventaris."
         }
@@ -7480,6 +7754,73 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("nl", "rust", "type") => "type",
         ("nl", "rust", "{} results among {} entries examined") => {
             "{} resultaten van {} onderzochte items"
+        }
+        (
+            "nl",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Scan onderbroken op {} en hervat op {}: eerder gelezen mappen zijn niet opnieuw gelezen."
+        }
+        (
+            "nl",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "De scan kan niet worden hervat: de bron is gewijzigd of niet meer beschikbaar. Scan opnieuw. ({})"
+        }
+        ("nl", "rust", "{} (bytes)") => "{} (bytes)",
+        ("nl", "rust", "Other entries ({})") => "Overige items ({})",
+        ("nl", "rust", "Complete, based on the saved sizes") => {
+            "Volledig, op basis van de opgeslagen groottes"
+        }
+        ("nl", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Gebruik het HTTPS-adres van DSM, bijvoorbeeld https://nas:5001."
+        }
+        (
+            "nl",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => "Vergelijk deze vingerafdruk met het certificaat in DSM en bevestig hem daarna.",
+        (
+            "nl",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => {
+            "Het certificaat van de NAS is gewijzigd. Bevestig het alleen als je deze wijziging verwachtte."
+        }
+        ("nl", "rust", "This DSM account is disabled.") => "Dit DSM-account is uitgeschakeld.",
+        ("nl", "rust", "This account is not allowed to use File Station.") => {
+            "Dit account mag File Station niet gebruiken."
+        }
+        ("nl", "rust", "Enter the one-time code of this account.") => {
+            "Voer de eenmalige code van dit account in."
+        }
+        ("nl", "rust", "The one-time code was rejected.") => "De eenmalige code is geweigerd.",
+        (
+            "nl",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => "DSM vereist aanmelding in twee stappen. Stel dit eerst in DSM in voor dit account.",
+        ("nl", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "DSM heeft deze computer geblokkeerd na meerdere mislukte aanmeldingen."
+        }
+        ("nl", "rust", "The password has expired. Change it in DSM.") => {
+            "Het wachtwoord is verlopen. Wijzig het in DSM."
+        }
+        ("nl", "rust", "This NAS does not offer the required File Station services.") => {
+            "Deze NAS biedt de vereiste File Station-diensten niet aan."
+        }
+        ("nl", "rust", "Folders not read: {}") => "Niet gelezen mappen: {}",
+        ("nl", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "Dropbox vraagt om te wachten. De scan gaat vanzelf verder."
+        }
+        (
+            "nl",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Verbinding vergeten op deze computer. Trek de toegang in je Dropbox-account in om die ook te beëindigen."
         }
         ("pt", "rust", " Independent of the limited inventory.") => {
             " Independente do inventário limitado."
@@ -8960,6 +9301,75 @@ pub(crate) fn translation(language: &str, context: &str, source: &str) -> Option
         ("pt", "rust", "type") => "tipo",
         ("pt", "rust", "{} results among {} entries examined") => {
             "{} resultados entre {} elementos examinados"
+        }
+        (
+            "pt",
+            "rust",
+            "Scan interrupted on {} and resumed on {}: folders read before were not read again.",
+        ) => {
+            "Análise interrompida em {} e retomada em {}: as pastas já lidas não foram lidas novamente."
+        }
+        (
+            "pt",
+            "rust",
+            "The scan cannot be resumed: the source has changed or is no longer available. Scan it again. ({})",
+        ) => {
+            "A análise não pode ser retomada: a origem mudou ou já não está disponível. Analise-a novamente. ({})"
+        }
+        ("pt", "rust", "{} (bytes)") => "{} (bytes)",
+        ("pt", "rust", "Other entries ({})") => "Outros itens ({})",
+        ("pt", "rust", "Complete, based on the saved sizes") => {
+            "Completo, com base nos tamanhos guardados"
+        }
+        ("pt", "rust", "Use the HTTPS address of DSM, for example https://nas:5001.") => {
+            "Usa o endereço HTTPS do DSM, por exemplo https://nas:5001."
+        }
+        (
+            "pt",
+            "rust",
+            "Compare this fingerprint with the certificate shown in DSM, then confirm it.",
+        ) => "Compara esta impressão digital com o certificado apresentado no DSM e confirma-a.",
+        (
+            "pt",
+            "rust",
+            "The NAS certificate has changed. Confirm it only if you expected this change.",
+        ) => "O certificado do NAS mudou. Confirma-o apenas se esperavas esta alteração.",
+        ("pt", "rust", "This DSM account is disabled.") => "Esta conta do DSM está desativada.",
+        ("pt", "rust", "This account is not allowed to use File Station.") => {
+            "Esta conta não está autorizada a usar o File Station."
+        }
+        ("pt", "rust", "Enter the one-time code of this account.") => {
+            "Introduz o código de utilização única desta conta."
+        }
+        ("pt", "rust", "The one-time code was rejected.") => {
+            "O código de utilização única foi recusado."
+        }
+        (
+            "pt",
+            "rust",
+            "DSM requires two-factor sign-in. Set it up in DSM for this account first.",
+        ) => {
+            "O DSM exige a autenticação de dois fatores. Configura-a primeiro no DSM para esta conta."
+        }
+        ("pt", "rust", "DSM has blocked this computer after several failed sign-ins.") => {
+            "O DSM bloqueou este computador após várias tentativas de início de sessão falhadas."
+        }
+        ("pt", "rust", "The password has expired. Change it in DSM.") => {
+            "A palavra-passe expirou. Altera-a no DSM."
+        }
+        ("pt", "rust", "This NAS does not offer the required File Station services.") => {
+            "Este NAS não disponibiliza os serviços File Station necessários."
+        }
+        ("pt", "rust", "Folders not read: {}") => "Pastas não lidas: {}",
+        ("pt", "rust", "Dropbox asked to wait. The scan will resume by itself.") => {
+            "O Dropbox pede para aguardar. A análise será retomada sozinha."
+        }
+        (
+            "pt",
+            "rust",
+            "Connection forgotten on this computer. To withdraw the access too, revoke it in your Dropbox account.",
+        ) => {
+            "Ligação esquecida neste computador. Para retirar também o acesso, revogue-o na sua conta Dropbox."
         }
         _ => return None,
     })

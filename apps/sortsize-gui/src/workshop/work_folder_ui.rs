@@ -76,9 +76,17 @@ fn forced_parent() -> Option<PathBuf> {
 thread_local! {
     /// R10: the leftovers last listed for the working folder, on the UI thread.
     static LISTED: std::cell::RefCell<Vec<Residue>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The same listing, or its refusal, to write its lines in another language.
+    static SHOWN: std::cell::RefCell<Option<Result<Residues, String>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// Total of the listed leftovers, "at least" when one size is a lower bound.
+/// At exit, once the session is released. The window is already hidden.
+pub(crate) fn finish_temporary_folders() {
+    placement::wait_for_own_folders(std::time::Duration::from_secs(5));
+}
+
 fn residue_size(units: crate::units::Units, residues: &Residues) -> String {
     let (bytes, partial) = residues.bytes();
     if partial {
@@ -176,6 +184,22 @@ fn show_residues(w: &SortSizeWindow, units: crate::units::Units, result: &Result
     if notice || !cleanable || start.is_empty() {
         w.set_work_residues_notice(start.into());
     }
+    SHOWN.with_borrow_mut(|shown| *shown = Some(result.clone()));
+}
+
+/// Writes the lines on screen again after a language change, inside the new
+/// presentation. Nothing is listed again, shown again or confirmed.
+pub(crate) fn retranslate(w: &SortSizeWindow, units: crate::units::Units) {
+    SHOWN.with_borrow(|shown| {
+        let Some(result) = shown else { return };
+        let (line, _, start) = residue_texts(units, result);
+        if !w.get_work_folder_residues().is_empty() {
+            w.set_work_folder_residues(line.into());
+        }
+        if !w.get_work_residues_notice().is_empty() {
+            w.set_work_residues_notice(start.into());
+        }
+    });
 }
 
 /// Deletes the leftovers listed on screen, after the store checks each one again.
@@ -448,6 +472,15 @@ mod residue_text_tests {
     use super::*;
     use sortsize_store::inventory::placement::Residue;
 
+    struct TestPlatform(Rc<slint::platform::software_renderer::MinimalSoftwareWindow>);
+    impl slint::platform::Platform for TestPlatform {
+        fn create_window_adapter(
+            &self,
+        ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
     fn found(bytes: &[u64]) -> Result<Residues, String> {
         Ok(Residues::Found(
             bytes
@@ -474,5 +507,39 @@ mod residue_text_tests {
         let (line, cleanable, start) = residue_texts(units, &found(&[0, 4096]));
         assert!(line.contains(&units.format(4096)), "{line}");
         assert!(cleanable && !start.is_empty());
+    }
+
+    #[test]
+    fn a_language_change_translates_the_leftover_lines_without_listing_again() {
+        crate::test_gate::hold();
+        let adapter = slint::platform::software_renderer::MinimalSoftwareWindow::new(
+            slint::platform::software_renderer::RepaintBufferType::NewBuffer,
+        );
+        slint::platform::set_platform(Box::new(TestPlatform(adapter))).unwrap();
+        let (window, controller) =
+            crate::new_session(Default::default(), Some("en".into())).unwrap();
+        let units = controller.borrow().preferences.units;
+        {
+            let _scope = controller.borrow().presentation.enter();
+            show_residues(&window, units, &found(&[4096]), true);
+        }
+        window.set_work_folder_residues_confirm(true);
+        assert!(window.get_work_residues_notice().starts_with("The working folder holds"));
+        window.invoke_set_language(2);
+        assert!(
+            window.get_work_residues_notice().starts_with("Le dossier de travail"),
+            "{}",
+            window.get_work_residues_notice()
+        );
+        assert!(!window.get_work_folder_residues().starts_with("Leftovers"));
+        // Only the words change: the listing and the pending confirmation stay.
+        assert!(window.get_work_folder_residues_cleanable());
+        assert!(window.get_work_folder_residues_confirm());
+        LISTED.with_borrow(|listed| assert_eq!(listed.len(), 1));
+        // A notice that is not on screen does not come back.
+        window.set_work_residues_notice("".into());
+        window.invoke_set_language(1);
+        assert_eq!(window.get_work_residues_notice(), "");
+        assert!(window.get_work_folder_residues().starts_with("Leftovers from earlier"));
     }
 }

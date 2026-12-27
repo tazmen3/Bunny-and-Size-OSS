@@ -15,6 +15,8 @@ mod linux;
 mod windows;
 #[cfg(target_os = "linux")]
 use linux as native;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::ListingScope;
 #[cfg(windows)]
 use windows as native;
 
@@ -133,11 +135,11 @@ pub enum ScanObservation {
     /// Unavailable capabilities fall back to handle-based metadata.
     NtfsMft,
 }
+/// Text of a refusal decided here, before any read, so that a command-line
+/// tool can recognize it and explain it.
+pub const REFUSED: &str = "source boundary not authorized or changed";
 fn denied() -> io::Error {
-    io::Error::new(
-        io::ErrorKind::PermissionDenied,
-        "source boundary not authorized or changed",
-    )
+    io::Error::new(io::ErrorKind::PermissionDenied, REFUSED)
 }
 fn validate_root_attachment(expected: &Stamp, current: &Stamp) -> io::Result<()> {
     // Within a live session absent creation evidence is acceptable only
@@ -511,13 +513,29 @@ impl Guard {
     /// Revalidate only native mount/namespace evidence, without stat, following
     /// links, opening a source, or changing the caller's metadata semantics.
     pub fn authorize_path(&self, path: &Path) -> io::Result<()> {
-        authorize(
-            &native::boundaries(&self.root)?,
-            &self.root,
-            path,
-            &self.boundary,
-            self.policy,
-        )
+        self.authorize_in(&native::boundaries(&self.root)?, path)
+    }
+    fn authorize_in(&self, table: &[Boundary], path: &Path) -> io::Result<()> {
+        authorize(table, &self.root, path, &self.boundary, self.policy)
+    }
+    /// Authorizes `directory` and keeps the evidence for its direct children,
+    /// within the bounds of `ListingScope`.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn listing_scope(&self, directory: &Path) -> io::Result<ListingScope> {
+        ListingScope::open(self, directory)
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn authorize_entry(&self, scope: &mut ListingScope, path: &Path) -> io::Result<()> {
+        scope.authorize(self, path)
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn confirm_entry(
+        &self,
+        scope: &mut ListingScope,
+        path: &Path,
+        metadata: &fs::Metadata,
+    ) -> io::Result<()> {
+        scope.confirm(self, path, metadata)
     }
     pub fn inspect(&self, path: &Path) -> io::Result<Stamp> {
         self.inspect_impl(path, false, false, false)

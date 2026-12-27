@@ -146,7 +146,7 @@ fn allocation_labels_follow_native_ids_through_sorts_pages_navigation_and_source
                     assert_eq!(row.allocated, tree.allocation_label(id));
                     assert_eq!(tree.nodes[id].path.as_ref(), &paths[id]);
                     assert_eq!(row.path, native_label(&paths[id]));
-                    assert!(row.modified.ends_with(" UTC") || row.modified == "Non collectée");
+                    assert!(row.modified.matches(':').count() == 2 || row.modified == "Non collectée");
                 }
                 tree.change_page(true, next);
             }
@@ -320,7 +320,7 @@ fn real_partial_and_cancelled_scans_keep_proven_directory_bounds_and_exact_dates
             assert_eq!(tree.sort(), 5);
             let row = &tree.details().0[0];
             assert!(row.allocated.starts_with("≥ "));
-            assert!(row.modified.ends_with(" UTC"));
+            assert!(row.modified.matches(':').count() == 2);
         }
     }
 }

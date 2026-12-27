@@ -332,6 +332,8 @@ fn same_id_in_a_new_inventory_cannot_receive_the_old_generations_name() {
     task.request(request(data(2), 1, 1, vec![id(1)]));
     let deadline = Instant::now() + Duration::from_secs(10);
     while gate.calls.load(AtomicOrdering::SeqCst) == 0 {
+        // request() intentionally defers a contended inbox to the UI poll.
+        let _ = task.poll();
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(5));
     }

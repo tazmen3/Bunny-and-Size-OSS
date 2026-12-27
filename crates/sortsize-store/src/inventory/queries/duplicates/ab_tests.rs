@@ -364,6 +364,55 @@ fn ab_native_renamed_three_locations_excludes_a_only_and_unselected_c() {
     assert_eq!(job.summary().potentially_reclaimable_bytes, None);
 }
 
+/// 0.6.0 acceptance, A10: a group of two showed « copy 7 » and « copy 8 ».
+#[test]
+fn copies_are_numbered_from_one_in_each_group_and_aliases_share_a_number() {
+    let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let t = tempfile::tempdir().unwrap();
+    let (a, b) = roots(t.path());
+    for root in [&a, &b] {
+        for size in [10, 20, 30] {
+            fs::write(root.join(format!("size-{size}")), vec![7; size]).unwrap();
+        }
+    }
+    fs::hard_link(a.join("size-20"), a.join("alias-20")).unwrap();
+    let sa = acquire(&a, t.path(), 421);
+    let sb = acquire(&b, t.path(), 422);
+    let qa = query(&sa, &a, t.path());
+    let qb = query(&sb, &b, t.path());
+    let mut job = ab(&qa, &qb, t.path());
+    let selected_guards = guards(&job);
+    job.verify_scoped(
+        &selected_guards,
+        Default::default(),
+        &CancellationToken::default(),
+    )
+    .unwrap();
+    let page = job.page(None, false).unwrap();
+    assert_eq!(page.rows.len(), 7);
+    let numbers = job.copy_numbers(&page).unwrap();
+    for (&(group, representative, _), &number) in page.labels.iter().zip(&numbers) {
+        assert_eq!(job.copy_number(group, representative).unwrap(), number);
+    }
+    let mut groups = std::collections::BTreeMap::<u64, Vec<u64>>::new();
+    for ((group, representative, _), number) in page.labels.iter().zip(&numbers) {
+        groups.entry(*group).or_default().push(*number);
+        let shared = page
+            .labels
+            .iter()
+            .zip(&numbers)
+            .filter(|(label, _)| label.1 == *representative)
+            .all(|(_, other)| other == number);
+        assert!(shared, "an alias has the number of its copy");
+    }
+    let mut members = groups.into_values().collect::<Vec<_>>();
+    members
+        .iter_mut()
+        .for_each(|numbers| numbers.sort_unstable());
+    members.sort();
+    assert_eq!(members, [vec![1, 1, 2], vec![1, 2], vec![1, 2]]);
+}
+
 #[test]
 fn ab_entry_id_collisions_and_pagination_keep_all_composite_keys() {
     let _serial = TEST.lock().unwrap_or_else(|e| e.into_inner());
@@ -396,6 +445,10 @@ fn ab_entry_id_collisions_and_pagination_keep_all_composite_keys() {
     let second = job.page(first.last.as_ref(), false).unwrap();
     assert_eq!(second.rows.len(), 20);
     assert!(!second.more);
+    // The numbering goes on from one page to the next.
+    let numbers = |page: &DuplicatePage| job.copy_numbers(page).unwrap();
+    assert!(numbers(&first).into_iter().eq(1..=200));
+    assert!(numbers(&second).into_iter().eq(201..=220));
     let mut keys = HashSet::new();
     let mut ids_a = HashSet::new();
     let mut ids_b = HashSet::new();

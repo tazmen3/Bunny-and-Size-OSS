@@ -1,93 +1,106 @@
-# Bunny and Size 0.6.0
+# Bunny and Size 0.7.0
 
-Version stable pour **Windows 11 x64** et **Ubuntu x86_64**. Elle rassemble
-tout ce qui a été ajouté et corrigé depuis la 0.5.0.
+Version stable pour **Windows 11 x64** et **Ubuntu x86_64**. Elle ajoute les NAS
+Synology et Dropbox, la reprise d'une analyse annulée, et corrige les défauts
+signalés dans la 0.6.0.
 
-## Recherche
+## Nouvelles sources : Synology et Dropbox
 
-- **Écran refait** : critères visibles d'un coup d'œil, par sections (nom et
-  emplacement, taille, dates, propriétaire, attributs Windows). « Masquer les
-  critères » laisse toute la place aux résultats.
-- **Recherche multicritère** : jusqu'à huit conditions, reliées par « Toutes »
-  ou « Au moins une », chacune inversable par « Sauf », et jusqu'à trois
-  groupes. Une information non relevée est signalée : la recherche est alors
-  marquée partielle, sans faux résultat.
-- **Dates** : périodes toutes faites, calendrier ou date tapée. Les dates
-  s'affichent en heure locale, à la minute.
-- **Résultats en tableau** : un clic sur un en-tête trie toutes les
-  correspondances, pas seulement la page affichée.
-- **Recherches enregistrées** : enregistrer, appliquer, remplacer et supprimer
-  des recherches nommées, que la ligne de commande sait aussi rejouer.
-- **Chemins longs** et **éléments vides** se retrouvent en un clic.
+Les deux s'ouvrent depuis **Extensions** ou **Ajouter une source**. La lecture ne
+modifie rien : seuls les noms et les tailles sont lus, jamais le contenu des
+fichiers.
 
-## Comprendre l'espace utilisé
+- **Synology (DSM)** : analyse un partage, ou tous les partages visibles du
+  compte, sans les monter sur l'ordinateur. La connexion est chiffrée. Si le
+  certificat du NAS n'est pas reconnu, son empreinte s'affiche et rien n'est
+  envoyé avant votre confirmation.
+- **Dropbox** : analyse tout le compte ou un dossier. Vous donnez votre accord
+  dans le navigateur, puis collez le code affiché ; l'application ne voit jamais
+  votre mot de passe. Sur un compte de 3 000 éléments, l'analyse a pris 3 secondes.
+- **Hors ligne** : le dernier inventaire reste consultable sans connexion. Les
+  dossiers non lus sont comptés, et les premiers sont nommés.
+- **Connexion mémorisée** dans le coffre du système (Gestionnaire
+  d'identification de Windows, KWallet ou trousseau sous Ubuntu) : sur demande
+  pour Synology, toujours pour Dropbox. Elle s'efface depuis la même fenêtre.
 
-- **Répartition** par type de fichier, extension, ancienneté ou propriétaire,
-  en camembert et en barres.
-- **Évolution** : conservez deux mesures du même dossier et voyez quels
-  dossiers expliquent la variation.
-- **Carte** par niveaux avec relief 3D, colonnes au choix et triables, filtres
-  par nom ou chemin qui recalculent les tailles et la carte.
-- **Propriétaires** affichés par leur nom, sans réglage préalable.
-- **Analyse partielle** : la cause et les dossiers non lus sont indiqués.
+## Analyse
+
+- **Reprendre une analyse annulée** : le bouton **Reprendre** lit seulement les
+  dossiers restants. Si la source a changé entre-temps, la reprise est refusée et
+  le résultat partiel reste affiché.
+- **Sous Ubuntu**, l'analyse en ligne de commande est bien plus rapide quand le
+  système a beaucoup de montages, par exemple avec des paquets snap : 1,7 s au
+  lieu de 33 s pour 197 000 éléments et 82 montages.
+- **Réessayer** relance l'analyse quand un disque ou un partage est revenu.
+
+## Affichage
+
+- **Plusieurs écrans** : les fenêtres secondaires s'ouvrent sur l'écran de la
+  fenêtre principale, et non plus toujours sur l'écran principal.
+- **Dates en heure locale**, à la seconde, dans les tableaux, les mesures
+  enregistrées et les rapports. Un rapport précise le décalage horaire.
+- Une date ou un critère refusé vide le tableau : les anciens résultats ne
+  restent plus affichés sous le message d'erreur.
+- Un changement de langue s'applique aussi au message sur les résidus du dossier
+  de travail et à celui qui suit un export de résultats.
 
 ## Doublons
 
-- Un fichier supprimé, verrouillé ou modifié pendant la comparaison n'écarte
-  plus tout son groupe : lui seul est mis de côté et signalé.
-- Moins de lectures sur les gros fichiers : ceux qui diffèrent au début ou à
-  la fin ne sont plus lus en entier.
-- Groupes numérotés, conservés après une annulation ; chaque erreur donne son
-  dossier et sa raison.
+- **Détails** nomme chaque dossier refusé, jusqu'à 32 erreurs par lecture.
+- Les copies sont numérotées à partir de 1 dans chaque groupe.
+- **Doublons parmi les résultats** indique « Complet, d'après les tailles
+  enregistrées » quand tout a été lu, au lieu de « Couverture incomplète ».
 
 ## Exports et rapports
 
-- Résultats de recherche et de doublons en CSV, JSON Lines ou classeur Excel.
-- Rapports d'occupation, d'évolution et de comparaison en PDF, HTML ou Excel,
-  ou imprimés. Le PDF et l'impression utilisent Edge, Chrome ou Chromium en
-  local.
-- Carte et Répartition en image SVG.
+- **Rapports Excel** : tailles en octets et nombres de fichiers et de dossiers
+  sont de vrais nombres, que l'on peut additionner.
+- **Principaux postes** se termine par une ligne « Autres éléments » avec leur
+  taille cumulée, au lieu de s'arrêter à huit sans le dire.
+- **CSV** : les accents sont reconnus à l'ouverture dans un tableur.
+- **Carte en SVG** : un nom trop long est abrégé par « … » ; le nom entier
+  apparaît au survol.
 
 ## Ligne de commande
 
-- **Analyses planifiées** : `schedule run` enchaîne la mesure, les
-  statistiques, l'export d'une recherche enregistrée et la comparaison avec
-  l'exécution précédente. `schedule install` prépare une tâche du
-  Planificateur Windows ou un minuteur systemd ; rien n'est créé sans
-  `--apply`.
-- `cache residues` repère les fichiers temporaires laissés par un arrêt brutal.
+- Le refus d'un partage réseau nomme l'emplacement, la raison et quoi faire.
+- Les apostrophes et les barres obliques inverses s'affichent normalement dans
+  les messages.
 
-## Fiabilité
+## Si vous relisez les exports par un script
 
-- Une erreur interne dans un traitement en arrière-plan ne ferme plus
-  l'application, et une analyse peut être relancée.
-- Une clé USB en FAT32 s'analyse aussi depuis sa racine (`E:\`) sous Windows.
-  Elle était auparavant annoncée à tort comme refusée.
-- L'application consomme moins de processeur au repos.
-- Sur un volume presque plein, l'analyse démarre avec un budget réduit. Le
-  dossier de travail se change sans redémarrer.
-- **Mesures enregistrées** ne tombe plus en erreur au-delà de 128 analyses
-  automatiques.
+- Les CSV exportés depuis la fenêtre commencent par une marque UTF-8 (BOM).
+- Dans le CSV et l'Excel des doublons, la colonne `representative` est remplacée
+  par `copy`, le numéro de copie affiché à l'écran.
+- Le format JSON Lines ne change pas. Les dates des exports de résultats restent
+  en UTC.
 
 ## À savoir
 
-- Une analyse annulée repart du début ; la reprise est prévue pour la 0.7.
-- Les attributs Windows sont connus pour une analyse locale de la session.
-  Une mesure enregistrée puis rouverte hors ligne peut ne pas les contenir.
-- À la taille de fenêtre par défaut, il faut faire défiler les critères pour
-  voir toute la rangée de boutons de la recherche.
-- La planification se fait en ligne de commande, sans assistant dans la
-  fenêtre.
-- Les exécutables Windows ne sont pas signés : un avertissement SmartScreen
-  est possible. L'application demande le
+- Les inventaires Synology et Dropbox se parcourent dossier par dossier, dans leur
+  propre fenêtre. La carte, la recherche, les doublons et les rapports ne s'y
+  appliquent pas encore.
+- Sous Ubuntu, mémoriser une connexion demande `libsecret` (paquet
+  `libsecret-1-0`) et un coffre déverrouillé. Dropbox ne se connecte pas sans
+  coffre.
+- **Oublier sur cet ordinateur** efface la connexion Dropbox de l'ordinateur,
+  sans retirer l'accès. Pour le retirer, utilisez **Révoquer l'accès Dropbox**.
+- Pour un compte Dropbox d'équipe, seul le dossier du membre est lu, pas l'espace
+  d'équipe.
+- Synology : les totaux dépendent des droits du compte. Une corbeille interdite
+  rend le résultat « Partiel ». La double authentification est prévue mais n'a pas
+  été essayée sur un vrai NAS.
+- Une seule connexion Synology et une seule connexion Dropbox sont mémorisées.
+- La reprise d'une analyse n'est possible que dans la même session, avant toute
+  autre analyse. Les dossiers déjà lus ne sont pas relus : la vue indique les
+  heures d'interruption et de reprise.
+- Un disque retiré en pleine analyse donne un résultat « Partiel », sans dire que
+  le disque a disparu. Une fois le disque revenu, cliquer sur **Analyser**.
+- Sous Ubuntu, changer l'échelle d'un écran pendant que l'application est ouverte
+  fausse la taille de sa fenêtre : relancer l'application.
+- Les attributs Windows sont connus pour une analyse locale de la session. Une
+  mesure enregistrée puis rouverte hors ligne peut ne pas les contenir.
+- La planification se fait en ligne de commande, sans assistant dans la fenêtre.
+- Les exécutables Windows ne sont pas signés : un avertissement SmartScreen est
+  possible. L'application demande le
   [runtime Microsoft Visual C++ x64](https://aka.ms/vc14/vc_redist.x64.exe).
-- Après un changement de langue, le message sur les résidus du dossier de
-  travail peut rester dans l'ancienne langue. Correction prévue pour la 0.7.
-- Dans les doublons, **Détails** peut compter un dossier refusé sans le nommer.
-  Correction prévue pour la 0.7.
-- Si un disque devient inaccessible puis revient, **Réessayer** efface l'erreur
-  sans relancer l'analyse : cliquer sur **Analyser**. Correction prévue pour
-  la 0.7.
-- Les partages réseau ont été retestés sous Windows seulement.
-- Les connecteurs Synology et Dropbox prévus pour la 0.6 sont reportés à la
-  0.7.

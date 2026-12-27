@@ -126,6 +126,7 @@ fn entry(
         state: type_label.into(),
         value: format!("{prefix}{}", units.format_file(magnitude)).into(),
         exact: format!("{prefix}{}", tr_count!("{n} byte", "{n} bytes", magnitude)).into(),
+        bytes: format!("{}{magnitude}", if direction < 0 { "-" } else { "" }).into(),
         fraction: (magnitude as f64 / peak.max(1) as f64) as f32,
         direction,
     }
@@ -159,8 +160,9 @@ pub(super) fn ranking(request: &Request, saved: &Saved, units: Units) -> Result<
     let lease = store.lease(saved.context.generation)?;
     let measurement = &lease.measurement;
     let entries = largest_root_entries(&lease, scratch.path(), &request.cancel)?;
-    let peak = entries.iter().map(|r| r.logical).max().unwrap_or(0);
-    let rows = entries
+    let peak = entries.largest.iter().map(|r| r.logical).max().unwrap_or(0);
+    let mut rows = entries
+        .largest
         .into_iter()
         .map(|r| {
             entry(
@@ -177,6 +179,24 @@ pub(super) fn ranking(request: &Request, saved: &Saved, units: Units) -> Result<
             )
         })
         .collect::<Vec<_>>();
+    if entries.others > 0 {
+        // The list is limited: its last line says what it leaves out. No bar,
+        // since a sum does not compare with single entries.
+        rows.push(HistoryRow {
+            fraction: 0.,
+            ..entry(
+                tr_format!(
+                    "Other entries ({})",
+                    crate::number_format::integer(entries.others.into())
+                ),
+                "",
+                units,
+                entries.others_logical,
+                peak,
+                0,
+            )
+        });
+    }
     Ok(Report {
         heading: tr!("Largest entries · observed logical size").into(),
         scope: format!(
@@ -412,6 +432,7 @@ impl Evolution {
                 EvolutionRow {
                     date: date(m.time).into(),
                     size: size(units, m.logical).into(),
+                    bytes: m.logical.map_or_else(String::new, |n| n.to_string()).into(),
                     coverage: coverage.into(),
                     x,
                     y,
@@ -482,17 +503,18 @@ impl Evolution {
 
 fn axis_date(time: i64, first: i64, middle: Option<i64>, last: i64) -> String {
     let full = date(time);
-    let Some((calendar, clock)) = full.strip_suffix(" UTC").and_then(|s| s.rsplit_once(' ')) else {
+    let Some((calendar, clock)) = full.rsplit_once(' ') else {
         return full;
     };
     const DAY: i64 = 86_400;
-    if first != last && first.div_euclid(DAY) == last.div_euclid(DAY) {
-        return format!("{clock} UTC");
+    let day = |t| crate::date_label::local_seconds(t).div_euclid(i128::from(DAY));
+    if first != last && day(first) == day(last) {
+        return clock.into();
     }
     let shares_day = [Some(first), middle, Some(last)]
         .into_iter()
         .flatten()
-        .any(|t| t != time && t.div_euclid(DAY) == time.div_euclid(DAY));
+        .any(|t| t != time && day(t) == day(time));
     if i128::from(last) - i128::from(first) >= i128::from(DAY) && !shares_day {
         return calendar.into();
     }
@@ -512,8 +534,15 @@ fn exact_delta(delta: i128) -> String {
 mod tests {
     use super::*;
 
+    /// Calendar and clock of a displayed date.
+    fn parts(time: i64) -> (String, String) {
+        let full = date(time);
+        let (calendar, clock) = full.rsplit_once(' ').unwrap();
+        (calendar.into(), clock.into())
+    }
+
     #[test]
-    fn axis_omits_redundant_clocks_and_keeps_distinct_utc_instants() {
+    fn axis_omits_redundant_clocks_and_keeps_distinct_local_instants() {
         crate::test_gate::hold();
         let _scope = crate::presentation::Context {
             language: crate::locale::Language::French,
@@ -521,13 +550,18 @@ mod tests {
         }
         .enter();
         let day = 86_400;
-        assert_eq!(axis_date(0, 0, Some(day), 2 * day), "01 janv. 1970");
-        assert_eq!(axis_date(day, 0, Some(day), 2 * day), "02 janv. 1970");
-        assert_eq!(axis_date(92, 0, Some(46), 92), "00:01:32 UTC");
+        // Local midnight, whatever the zone of the machine running the test.
+        let midnight = (day - crate::date_label::local_seconds(day) as i64) + day;
+        let (calendar, clock) = (|t| parts(t).0, |t| parts(t).1);
+        assert_eq!(axis_date(midnight, midnight, Some(midnight + day), midnight + 2 * day), calendar(midnight));
+        assert_eq!(axis_date(midnight + day, midnight, Some(midnight + day), midnight + 2 * day), calendar(midnight + day));
+        assert_eq!(clock(midnight + 92), "00:01:32");
+        assert_eq!(axis_date(midnight + 92, midnight, Some(midnight + 46), midnight + 92), "00:01:32");
         assert_eq!(axis_date(8, 8, None, 8), date(8));
-        assert_eq!(axis_date(-1, -1, None, 0), date(-1));
+        // One second apart, on two local days: only the full date tells them apart.
+        assert_eq!(axis_date(midnight - 1, midnight - 1, None, midnight), date(midnight - 1));
         // A wide chart may show two ticks on the first day.
-        assert_eq!(axis_date(0, 0, Some(day / 2), day), date(0));
+        assert_eq!(axis_date(midnight, midnight, Some(midnight + day / 2), midnight + day), date(midnight));
     }
 
     #[test]

@@ -1,6 +1,9 @@
 use super::*;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use sortsize_core::storage_connectors::RemoteEntry;
+use sortsize_core::storage_connectors::{
+    Capabilities, Page, RemoteEntry,
+    credentials::{CredentialVault, StoredSecret, VaultError},
+};
 use std::time::{Duration, Instant};
 
 struct Listing;
@@ -88,6 +91,7 @@ fn offline_inventory_keeps_partial_coverage_and_original_after_root_failure_or_c
             (summary.incomplete, summary.known_bytes, summary.files),
             (1, 19, 1)
         );
+        assert_eq!(saved.unread, ["Locked"]);
         assert_eq!(saved.root_label, "Phone");
         assert!(
             saved
@@ -100,7 +104,7 @@ fn offline_inventory_keeps_partial_coverage_and_original_after_root_failure_or_c
     }
 }
 
-struct TestPlatform;
+pub(crate) struct TestPlatform;
 impl slint::platform::Platform for TestPlatform {
     fn create_window_adapter(
         &self,
@@ -130,7 +134,7 @@ fn atelier_source_actions_reopen_offline_clear_login_and_cancel_workers_on_close
         let directory = temp.path().join(kind.directory());
         save_partial(&directory);
         dialog.state.borrow_mut().directory = directory;
-        controller.borrow_mut().portable_dialogs[usize::from(kind == Kind::Phone)] = Some(dialog);
+        controller.borrow_mut().portable_dialogs[kind.index()] = Some(dialog);
     }
     for kind in [Kind::WebDav, Kind::Phone] {
         if kind == Kind::Phone && !cfg!(windows) {
@@ -143,13 +147,14 @@ fn atelier_source_actions_reopen_offline_clear_login_and_cancel_workers_on_close
             .as_ref()
             .unwrap()
             .clone_strong();
-        picker.invoke_open_provider(kind == Kind::Phone);
+        picker.invoke_open_provider(kind.index() as i32);
         let state = controller.borrow();
-        let dialog = state.portable_dialogs[usize::from(kind == Kind::Phone)]
+        let dialog = state.portable_dialogs[kind.index()]
             .as_ref()
             .unwrap();
         wait_for(dialog);
         assert_eq!(dialog.window.get_folder_name(), "Phone");
+        assert!(dialog.window.get_measurement().ends_with("Locked"));
         assert_eq!(dialog.window.get_rows().row_count(), 2);
         dialog.window.invoke_open_row(0);
         wait_for(dialog);
@@ -214,7 +219,7 @@ fn gui_webdav_tls_loopback() {
         .as_ref()
         .unwrap()
         .clone_strong();
-    picker.invoke_open_provider(false);
+    picker.invoke_open_provider(0);
     let state = controller.borrow();
     let dialog = state.portable_dialogs[0].as_ref().unwrap();
     let ui = &dialog.window;
@@ -264,7 +269,7 @@ fn gui_webdav_tls_loopback() {
     assert!(!ui.get_private_ca());
     drop(state);
     main.invoke_show_add_source();
-    picker.invoke_open_provider(false);
+    picker.invoke_open_provider(0);
     let state = controller.borrow();
     let dialog = state.portable_dialogs[0].as_ref().unwrap();
     wait_for(dialog);
@@ -274,4 +279,115 @@ fn gui_webdav_tls_loopback() {
         "dossier espace"
     );
     dialog.finish();
+}
+
+#[derive(Default)]
+pub(crate) struct MemoryVault(std::sync::Mutex<Option<String>>);
+
+impl CredentialVault for MemoryVault {
+    fn put(&self, _: &str, secret: &str) -> Result<(), VaultError> {
+        *self.0.lock().unwrap() = Some(secret.to_owned());
+        Ok(())
+    }
+    fn get(&self, _: &str) -> Result<Option<StoredSecret>, VaultError> {
+        let saved = self.0.lock().unwrap();
+        saved.as_deref().map(StoredSecret::new).transpose()
+    }
+    fn remove(&self, _: &str) -> Result<(), VaultError> {
+        *self.0.lock().unwrap() = None;
+        Ok(())
+    }
+}
+
+#[test]
+fn dsm_window_prefills_confirms_and_forgets_without_leaking_the_password() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let owner = crate::SortSizeWindow::new().unwrap();
+    let vault = Arc::new(MemoryVault::default());
+    vault
+        .put(
+            "",
+            r#"{"endpoint":"https://127.0.0.1:9","user":"tester","folder":"/photo","certificate":null,"password":"stored-value","device":null}"#,
+        )
+        .unwrap();
+    let dialog = Dialog::new(Kind::Dsm).unwrap();
+    dialog.state.borrow_mut().directory = temp.path().to_owned();
+    dialog.state.borrow_mut().dsm.vault = vault.clone();
+    // Opened by the entry of the Extensions tab.
+    let controller = crate::connect(&owner);
+    controller.borrow_mut().portable_dialogs[Kind::Dsm.index()] = Some(dialog);
+    owner.invoke_show_synology();
+    let dialog = controller.borrow_mut().portable_dialogs[Kind::Dsm.index()]
+        .take()
+        .unwrap();
+    let ui = &dialog.window;
+    wait_for(&dialog);
+    assert!(ui.window().is_visible());
+    assert_eq!(ui.get_endpoint(), "https://127.0.0.1:9");
+    assert_eq!((ui.get_username(), ui.get_folder()), ("tester".into(), "photo".into()));
+    assert!(ui.get_remember() && ui.get_saved_password());
+    assert!(ui.get_password().is_empty(), "stored password shown");
+
+    // Plain HTTP and another account never reuse the stored password.
+    ui.set_endpoint("http://127.0.0.1:9".into());
+    ui.invoke_scan();
+    assert!(dialog.state.borrow().pending.is_none());
+    assert!(!ui.get_status().is_empty());
+    ui.set_endpoint("https://127.0.0.1:9".into());
+    ui.set_username("someone-else".into());
+    ui.set_status("".into());
+    ui.invoke_scan();
+    assert!(dialog.state.borrow().pending.is_none());
+    assert!(!ui.get_status().is_empty());
+
+    // Nothing listens on that port: the typed password is cleared on failure.
+    ui.set_username("tester".into());
+    ui.set_password("typed-value".into());
+    ui.set_code("123 456".into());
+    ui.invoke_scan();
+    assert!(ui.get_code().is_empty());
+    wait_for(&dialog);
+    assert!(ui.get_password().is_empty() && !ui.get_status().is_empty());
+
+    // A certificate to confirm is shown untrusted and keeps the masked password.
+    ui.set_password("typed-value".into());
+    ui.set_trust_certificate(true);
+    dialog.state.borrow().dsm.remembered.lock().unwrap().take();
+    ui.set_remember(true);
+    let shown = vec!["AB"; 32].join(":");
+    let fingerprint = Fingerprint::parse(&shown).unwrap();
+    dialog.state.borrow_mut().start(ui, true, move |_, _| {
+        Ok(Outcome::Certificate {
+            fingerprint,
+            changed: true,
+        })
+    });
+    wait_for(&dialog);
+    assert_eq!(ui.get_certificate(), shown.as_str());
+    assert!(!ui.get_trust_certificate());
+    assert!(ui.get_remember(), "choice lost during the confirmation");
+    assert_eq!(ui.get_password(), "typed-value");
+
+    // Browsing the saved inventory leaves that confirmation pending.
+    let notice = ui.get_status();
+    assert!(!notice.is_empty());
+    dialog.state.borrow_mut().start(ui, false, |_, _| {
+        Ok(Outcome::Browsed {
+            folder: None,
+            offset: 0,
+            page: None,
+        })
+    });
+    wait_for(&dialog);
+    assert_eq!(ui.get_status(), notice);
+    assert_eq!(ui.get_password(), "typed-value");
+    assert_eq!(ui.get_certificate(), shown.as_str());
+
+    ui.invoke_forget_connection();
+    wait_for(&dialog);
+    assert!(vault.0.lock().unwrap().is_none());
+    assert!(!ui.get_remember() && !ui.get_saved_password());
+    dialog.finish();
+    assert!(ui.get_password().is_empty() && ui.get_certificate().is_empty());
 }

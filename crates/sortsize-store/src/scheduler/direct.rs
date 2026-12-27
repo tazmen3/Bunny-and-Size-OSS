@@ -131,7 +131,8 @@ pub struct DirectBatch<'a> {
     pub(crate) entries_seen: u64,
     /// Exact native spelling from the guarded cursor.
     pub(crate) parent_path: &'a Path,
-    pub(crate) last_error: Option<&'a AcquisitionError>,
+    /// Failures of this batch, bounded; `batch.errors` counts them all.
+    pub(crate) named_errors: &'a [AcquisitionError],
     /// Optional path-free counters with BUNNY_SCAN_P1_METRICS=1.
     pub ntfs: NtfsListingStats,
     /// Accounted capacity of the pending directories, including native paths.
@@ -143,6 +144,19 @@ struct DirectDirectory {
     path: PathBuf,
     evidence: Option<NativeEvidence>,
 }
+
+/// A folder that a cancelled traversal has not finished listing.
+pub(crate) struct UnfinishedDirectory {
+    pub id: EntryId,
+    pub path: PathBuf,
+    /// Absent for the root only: the guard holds its evidence.
+    pub evidence: Option<NativeEvidence>,
+    /// Batches already accepted; the next listing continues their numbering.
+    pub sequence: u64,
+}
+/// Hands every unfinished folder to the given function, one at a time.
+pub(crate) type Unfinished<'a> =
+    &'a dyn Fn(&mut dyn FnMut(UnfinishedDirectory) -> Result<()>) -> Result<()>;
 
 struct Frontier {
     queued: BTreeMap<EntryId, DirectDirectory>,
@@ -341,6 +355,9 @@ struct Dispatch {
     reply: SyncSender<Result<Completed>>,
     frontier: Frontier,
     parked: VecDeque<Cursor>,
+    /// Next sequence of the folders whose listing was interrupted. Bounded by
+    /// the cursors a traversal can hold at once.
+    interrupted: BTreeMap<EntryId, u64>,
     in_flight: usize,
     workers: usize,
 }
@@ -428,7 +445,7 @@ impl Dispatch {
                         path: directory.path,
                         read: None,
                         snapshot: None,
-                        sequence: 0,
+                        sequence: self.interrupted.remove(&id).unwrap_or(0),
                         _lease: lease,
                     };
                     (cursor, directory.evidence)
@@ -507,7 +524,7 @@ impl Dispatch {
             },
             entries_seen: done.entries_seen,
             parent_path: &done.cursor.path,
-            last_error: done.errors.last.as_ref(),
+            named_errors: &done.errors.named,
             ntfs: done
                 .sample
                 .as_ref()
@@ -554,7 +571,7 @@ pub fn run(
     control: &Control,
     mut accept: impl FnMut(DirectBatch<'_>) -> Result<Vec<ObservedDirectory>>,
 ) -> Result<()> {
-    run_inner(guard, options, control, &mut accept, None, None)
+    run_inner(guard, options, control, &mut accept, None, None, None)
 }
 pub(crate) fn run_with_spill(
     guard: Arc<Guard>,
@@ -562,10 +579,19 @@ pub(crate) fn run_with_spill(
     control: &Control,
     scratch: &Path,
     disk: crate::direct_tree::storage::DiskBudget,
+    unfinished: Option<Unfinished<'_>>,
     mut accept: impl FnMut(DirectBatch<'_>) -> Result<Vec<ObservedDirectory>>,
 ) -> Result<()> {
     let spill = FrontierSpill::new(scratch, disk)?;
-    run_inner(guard, options, control, &mut accept, Some(spill), None)
+    run_inner(
+        guard,
+        options,
+        control,
+        &mut accept,
+        Some(spill),
+        None,
+        unfinished,
+    )
 }
 pub(crate) struct CandidateTransport {
     pub memory: Reservation,
@@ -590,6 +616,7 @@ pub(crate) fn run_candidates(
         &mut accept,
         Some(FrontierSpill::shared(frontier)?),
         transport,
+        None,
     )
     .map_err(|error| match error {
         Error::Contract(
@@ -609,6 +636,7 @@ fn run_inner(
     mut accept: impl FnMut(DirectBatch<'_>) -> Result<Vec<ObservedDirectory>>,
     spill: Option<FrontierSpill>,
     candidate_transport: Option<CandidateTransport>,
+    unfinished: Option<Unfinished<'_>>,
 ) -> Result<()> {
     let governor = Governor::global();
     let (transport, budget, fixed_limit, workers) = if let Some(plan) = candidate_transport {
@@ -636,11 +664,31 @@ fn run_inner(
         spill,
         fixed_limit,
     };
-    frontier.push(DirectDirectory {
-        id: EntryId(0),
-        path: guard.root().to_owned(),
-        evidence: Some(NativeEvidence::from_stamp(guard.evidence().1)),
-    })?;
+    let root_evidence = NativeEvidence::from_stamp(guard.evidence().1);
+    let mut interrupted = BTreeMap::new();
+    if let Some(unfinished) = unfinished {
+        unfinished(&mut |directory| {
+            if directory.sequence != 0 {
+                interrupted.insert(directory.id, directory.sequence);
+            }
+            let evidence = if directory.id == EntryId(0) {
+                Some(root_evidence.clone())
+            } else {
+                directory.evidence
+            };
+            frontier.push(DirectDirectory {
+                id: directory.id,
+                path: directory.path,
+                evidence,
+            })
+        })?;
+    } else {
+        frontier.push(DirectDirectory {
+            id: EntryId(0),
+            path: guard.root().to_owned(),
+            evidence: Some(root_evidence),
+        })?;
+    }
     let (reply, receive) = mpsc::sync_channel(workers);
     let trace = std::env::var_os("BUNNY_SCAN_P1_METRICS").is_some_and(|v| v == "1");
     let mut dispatch = Dispatch {
@@ -654,6 +702,7 @@ fn run_inner(
         reply,
         frontier,
         parked: VecDeque::new(),
+        interrupted,
         in_flight: 0,
         workers,
     };

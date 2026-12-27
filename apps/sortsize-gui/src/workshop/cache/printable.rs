@@ -1,5 +1,6 @@
 //! Offline reports use only the immutable publication or the verified archive
 //! comparison. Source paths are escaped text, never browser navigation targets.
+use super::super::xlsx::{Book, Cell};
 use super::*;
 use std::fmt::Write as _;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -19,11 +20,41 @@ pub(super) struct Document {
     sections: Vec<Table>,
     chart: Option<Chart>,
 }
+#[cfg(test)]
+impl Document {
+    pub(super) fn byte_sums(&self) -> Vec<(String, i128)> {
+        self.sections
+            .iter()
+            .flat_map(|section| &section.bytes)
+            .map(|column| (column.heading.clone(), column.values.iter().flatten().sum()))
+            .collect()
+    }
+}
 struct Table {
     title: String,
     note: String,
     headings: Vec<String>,
     rows: Vec<Vec<String>>,
+    /// Exact sizes, for the Excel file only: its text columns round them.
+    bytes: Vec<ByteColumn>,
+    /// Text columns whose plain digits are numbers in the Excel file.
+    counts: Vec<usize>,
+}
+/// Numeric column written just after text column `after`; one value per row,
+/// empty when the size is unknown.
+struct ByteColumn {
+    after: usize,
+    heading: String,
+    values: Vec<Option<i128>>,
+}
+impl ByteColumn {
+    fn new(after: usize, name: &str, values: Vec<Option<i128>>) -> Self {
+        Self {
+            after,
+            heading: tr_format!("{} (bytes)", name),
+            values,
+        }
+    }
 }
 struct Chart {
     points: Vec<(f32, f32, bool, bool)>,
@@ -33,11 +64,16 @@ struct Chart {
 }
 
 fn history_table(title: &str, note: &str, rows: impl Iterator<Item = crate::HistoryRow>) -> Table {
+    let rows = rows.collect::<Vec<_>>();
+    let bytes = rows.iter().map(|r| r.bytes.parse().ok()).collect();
     Table {
         title: title.into(),
         note: note.into(),
         headings: vec![],
+        counts: vec![],
+        bytes: vec![ByteColumn::new(3, tr_in!("ui", "Logical size"), bytes)],
         rows: rows
+            .iter()
             .map(|r| {
                 vec![
                     r.title.to_string(),
@@ -160,7 +196,33 @@ fn folder_page(w: &SortSizeWindow, p: &service::Prepared) -> Table {
                 .collect()
         })
         .collect();
+    // The numbers behind the displayed logical and allocated sizes.
+    let bytes = columns
+        .iter()
+        .enumerate()
+        .filter_map(|(position, (id, column))| {
+            let measure = id.checked_sub(1).filter(|m| *m < 2)?;
+            let values = details
+                .iter()
+                .map(|row| {
+                    let index = usize::try_from(row.node_id).ok()?;
+                    p.exact_sizes.get(index)?[measure].map(i128::from)
+                })
+                .collect();
+            Some(ByteColumn::new(position, &column.label, values))
+        })
+        .collect();
+    // Recursive files and folders, path length and depth. A lower bound
+    // ("≥ 12") or an unknown value stays a text.
+    let counts = columns
+        .iter()
+        .enumerate()
+        .filter(|(_, (id, _))| matches!(id, 5 | 6 | 17 | 18))
+        .map(|(position, _)| position)
+        .collect();
     Table {
+        bytes,
+        counts,
         title: tr_in!("ui", "Current folder").into(),
         note: notes.join("\n"),
         headings: columns
@@ -239,6 +301,17 @@ pub(super) fn occupation(root: &Path, p: &service::Prepared, w: &SortSizeWindow)
             tr_in!("ui", "Full path").into(),
             tr_in!("ui", "Logical size").into(),
         ],
+        counts: vec![],
+        bytes: vec![ByteColumn::new(
+            1,
+            tr_in!("ui", "Logical size"),
+            p.top
+                .rows
+                .iter()
+                .take(100)
+                .map(|row| row.logical.map(i128::from))
+                .collect(),
+        )],
         rows: p
             .top
             .rows
@@ -283,6 +356,12 @@ fn evolution(w: &HistoryEvolutionWindow) -> Document {
             tr_in!("ui", "Logical size").into(),
             tr_in!("ui", "Coverage").into(),
         ],
+        counts: vec![],
+        bytes: vec![ByteColumn::new(
+            1,
+            tr_in!("ui", "Logical size"),
+            rows.iter().map(|r| r.bytes.parse().ok()).collect(),
+        )],
         rows: rows
             .iter()
             .map(|r| {
@@ -700,10 +779,75 @@ fn run_browser(binary: &Path, dir: &Path, print: bool) -> Result<(), String> {
     }
 }
 
+/// A count shown without grouping, below the exact range of an Excel number.
+fn count(text: &str) -> Option<u64> {
+    let plain = (1..=15).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit());
+    plain.then(|| text.parse().ok()).flatten()
+}
+
+/// Headings and rows of a section's sheet: its text columns, each followed by
+/// its numeric column if it has one.
+fn sheet(section: &Table) -> (Vec<&str>, Vec<Vec<Cell<'_>>>) {
+    let texts = section
+        .rows
+        .iter()
+        .map(Vec::len)
+        .chain([section.headings.len()])
+        .max()
+        .unwrap_or(0);
+    let mut columns = Vec::new();
+    for text in 0..texts {
+        columns.push((text, None));
+        columns.extend(
+            section
+                .bytes
+                .iter()
+                .filter(|column| column.after == text)
+                .map(|column| (text, Some(column))),
+        );
+    }
+    let headings = if section.headings.is_empty() && section.bytes.is_empty() {
+        Vec::new()
+    } else {
+        columns
+            .iter()
+            .map(|(text, bytes)| match bytes {
+                Some(column) => column.heading.as_str(),
+                None => section.headings.get(*text).map_or("", String::as_str),
+            })
+            .collect()
+    };
+    let rows = section
+        .rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            columns
+                .iter()
+                .map(|(text, bytes)| match bytes {
+                    Some(column) => match column.values.get(index) {
+                        Some(Some(n)) => Cell::Bytes(*n),
+                        _ => Cell::Empty,
+                    },
+                    None => row.get(*text).map_or(Cell::Empty, |v| {
+                        section
+                            .counts
+                            .contains(text)
+                            .then(|| count(v))
+                            .flatten()
+                            .map_or(Cell::Text(v), Cell::Number)
+                    }),
+                })
+                .collect()
+        })
+        .collect();
+    (headings, rows)
+}
+
 /// One sheet for the summary (scope, facts), one per report section; the
-/// texts are those of the report, written as text (E05, ADR 0102).
-fn save_xlsx(doc: &Document, destination: &Path) -> std::io::Result<()> {
-    use super::super::xlsx::{Book, Cell};
+/// texts are those of the report, written as text (E05, ADR 0102). Each size
+/// is followed by its exact number of bytes, as a number Excel can add up.
+pub(super) fn save_xlsx(doc: &Document, destination: &Path) -> std::io::Result<()> {
     let parent = destination
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -726,24 +870,17 @@ fn save_xlsx(doc: &Document, destination: &Path) -> std::io::Result<()> {
         } else {
             section.title.clone()
         };
-        let headings: Vec<&str> = section.headings.iter().map(String::as_str).collect();
-        let columns = section
-            .rows
-            .iter()
-            .map(Vec::len)
-            .chain([headings.len()])
-            .max()
-            .unwrap_or(0);
-        let widths: Vec<f64> = (0..columns)
+        let (headings, rows) = sheet(section);
+        let columns = rows.iter().map(Vec::len).chain([headings.len()]).max();
+        let widths: Vec<f64> = (0..columns.unwrap_or(0))
             .map(|i| if i == 0 { 48.0 } else { 18.0 })
             .collect();
         book.table(&name, &headings, &widths)?;
         if !section.note.is_empty() {
             book.row(&[Cell::Text(&section.note)])?;
         }
-        for row in &section.rows {
-            let cells: Vec<Cell<'_>> = row.iter().map(|v| Cell::Text(v)).collect();
-            book.row(&cells)?;
+        for row in &rows {
+            book.row(row)?;
         }
     }
     book.save(stage.path())?;
@@ -962,6 +1099,8 @@ mod tests {
                 title: "Variation par dossier".into(),
                 note: "Dernier intervalle".into(),
                 headings: vec![],
+                bytes: vec![],
+                counts: vec![],
                 rows: vec![
                     vec!["Rushes".into(), "+12 Go".into()],
                     vec!["Montages".into(), "+1 Go".into()],
@@ -969,6 +1108,66 @@ mod tests {
                 ],
             }],
         }
+    }
+
+    /// 0.6.0 acceptance, B10: the sizes were text only, impossible to add up,
+    /// and the report time had nine decimals.
+    #[test]
+    fn excel_sheets_follow_each_size_with_its_number_of_bytes() {
+        crate::test_gate::hold();
+        let _scope = crate::presentation::Context {
+            language: crate::locale::Language::English,
+            generation: 0,
+        }
+        .enter();
+        let table = Table {
+            title: "Folder".into(),
+            note: String::new(),
+            headings: ["Name", "Logical size", "Type", "Recursive files"].map(Into::into).into(),
+            rows: vec![
+                vec!["a".into(), "1.5 KiB".into(), "7".into(), "19644".into()],
+                vec!["b".into(), "\u{2014}".into(), "Folder".into(), "\u{2265} 12".into()],
+                vec!["c".into(), "\u{2014}".into(), "Folder".into(), "\u{2014}".into()],
+            ],
+            bytes: vec![ByteColumn::new(1, "Logical size", vec![Some(1_536), None])],
+            counts: vec![3],
+        };
+        let (headings, rows) = sheet(&table);
+        assert_eq!(
+            headings,
+            ["Name", "Logical size", "Logical size (bytes)", "Type", "Recursive files"]
+        );
+        assert_eq!(rows[0][1], Cell::Text("1.5 KiB"));
+        assert_eq!(rows[0][2], Cell::Bytes(1_536));
+        assert_eq!(rows[1][2], Cell::Empty, "an unknown size is not zero");
+        assert_eq!(rows[1][3], Cell::Text("Folder"));
+        assert_eq!(rows[0][3], Cell::Text("7"), "only the count columns");
+        assert_eq!(rows[0][4], Cell::Number(19_644));
+        assert_eq!(rows[1][4], Cell::Text("\u{2265} 12"), "a bound is not a value");
+        assert_eq!(rows[2][4], Cell::Text("\u{2014}"));
+        // Variations keep their sign; the page shown in a browser is unchanged.
+        let changes = history_table(
+            "Changes",
+            "",
+            [("+1.0 KiB", "1024"), ("\u{2212}2.0 KiB", "-2048")]
+                .into_iter()
+                .map(|(value, bytes)| crate::HistoryRow {
+                    value: value.into(),
+                    bytes: bytes.into(),
+                    ..Default::default()
+                }),
+        );
+        let (_, rows) = sheet(&changes);
+        assert_eq!(rows[0][4], Cell::Bytes(1_024));
+        assert_eq!(rows[1][4], Cell::Bytes(-2_048));
+        let mut doc = example();
+        doc.sections = vec![table];
+        assert!(!html(&doc, false).unwrap().contains("(bytes)"));
+        let instant = std::time::UNIX_EPOCH + Duration::from_nanos(1_500_000_000);
+        assert_eq!(
+            date_label(instant),
+            format!("{} {}", date(1), crate::date_label::zone_label(1))
+        );
     }
 
     #[test]
@@ -1003,6 +1202,8 @@ mod tests {
         doc.sections = vec![Table {
             title: "Dossier".into(),
             note: "Suite".into(),
+            bytes: vec![],
+            counts: vec![],
             headings: visible
                 .iter()
                 .map(|&i| crate::display_preferences::COLUMN_IDS[i].to_owned())

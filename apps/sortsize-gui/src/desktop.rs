@@ -50,6 +50,7 @@ mod units;
 mod volume_view;
 #[cfg(windows)]
 mod window_placement;
+mod dialog_placement;
 #[cfg(windows)]
 mod windows_context_menu;
 mod worker;
@@ -114,7 +115,7 @@ struct Controller {
     #[cfg(any(target_os = "linux", windows))]
     dropbox_dialog: Option<dropbox_source::Dialog>,
     #[cfg(any(target_os = "linux", windows))]
-    portable_dialogs: [Option<portable_source::Dialog>; 2],
+    portable_dialogs: [Option<portable_source::Dialog>; 3],
     #[cfg(any(target_os = "linux", windows))]
     source_reconnect: Option<Rc<dyn Fn(source_registry::Source)>>,
     #[cfg(any(target_os = "linux", windows))]
@@ -1412,13 +1413,52 @@ fn on_hidden_filesystem(_: &std::path::Path) -> bool {
 }
 
 #[cfg(any(target_os = "linux", windows))]
+fn show_portable_source(
+    window: &SortSizeWindow,
+    controller: &Rc<RefCell<Controller>>,
+    kind: portable_source::Kind,
+) -> bool {
+    let mut state = controller.borrow_mut();
+    let theme = i32::from(state.preferences.theme);
+    let context = state.presentation;
+    let units = state.preferences.units;
+    let slot = &mut state.portable_dialogs[kind.index()];
+    if slot.is_none() {
+        *slot = portable_source::Dialog::new(kind).ok();
+    }
+    let Some(dialog) = slot else { return false };
+    dialog.show(window.window(), theme, context, units);
+    true
+}
+
+/// Number of Dropbox in the source picker, after those of `portable_source::Kind`.
+#[cfg(any(target_os = "linux", windows))]
+const DROPBOX_PROVIDER: i32 = 3;
+
+#[cfg(any(target_os = "linux", windows))]
+fn show_dropbox(window: &SortSizeWindow, controller: &Rc<RefCell<Controller>>) -> bool {
+    let mut state = controller.borrow_mut();
+    let theme = i32::from(state.preferences.theme);
+    let context = state.presentation;
+    let units = state.preferences.units;
+    if state.dropbox_dialog.is_none() {
+        state.dropbox_dialog = dropbox_source::Dialog::new().ok();
+    }
+    let Some(dialog) = &state.dropbox_dialog else {
+        return false;
+    };
+    dialog.show(window.window(), theme, context, units);
+    true
+}
+
+#[cfg(any(target_os = "linux", windows))]
 fn show_add_source(window: &SortSizeWindow, controller: &Rc<RefCell<Controller>>) {
     controller.borrow().show_disconnected_sources();
     if let Some(dialog) = &controller.borrow().source_dialog {
         dialog
             .global::<WorkshopTheme>()
             .set_mode(i32::from(controller.borrow().preferences.theme));
-        let _ = dialog.show();
+        let _ = dialog_placement::show_near(dialog, window.window());
         return;
     }
     let Ok(dialog) = AddSourceWindow::new() else {
@@ -1428,26 +1468,19 @@ fn show_add_source(window: &SortSizeWindow, controller: &Rc<RefCell<Controller>>
     dialog.set_linux_platform(cfg!(target_os = "linux"));
     let state = Rc::downgrade(controller);
     let picker = dialog.as_weak();
-    dialog.on_open_provider(move |phone| {
-        let (Some(state), Some(picker)) = (state.upgrade(), picker.upgrade()) else {
+    let main = window.as_weak();
+    dialog.on_open_provider(move |index| {
+        let (Some(state), Some(picker), Some(main)) =
+            (state.upgrade(), picker.upgrade(), main.upgrade())
+        else {
             return;
         };
-        let mut state = state.borrow_mut();
-        let kind = if phone {
-            portable_source::Kind::Phone
-        } else {
-            portable_source::Kind::WebDav
+        let shown = match portable_source::Kind::from_index(index) {
+            Some(kind) => show_portable_source(&main, &state, kind),
+            None => index == DROPBOX_PROVIDER && show_dropbox(&main, &state),
         };
-        let theme = i32::from(state.preferences.theme);
-        let context = state.presentation;
-        let units = state.preferences.units;
-        let slot = &mut state.portable_dialogs[usize::from(phone)];
-        if slot.is_none() {
-            *slot = portable_source::Dialog::new(kind).ok();
-        }
-        if let Some(dialog) = slot {
+        if shown {
             let _ = picker.hide();
-            dialog.show(theme, context, units);
         }
     });
     dialog
@@ -1587,7 +1620,7 @@ fn show_add_source(window: &SortSizeWindow, controller: &Rc<RefCell<Controller>>
         }
         slint::CloseRequestResponse::HideWindow
     });
-    let _ = dialog.show();
+    let _ = dialog_placement::show_near(&dialog, window.window());
     controller.borrow_mut().source_dialog = Some(dialog);
     controller.borrow().show_disconnected_sources();
 }
@@ -1786,21 +1819,20 @@ fn connect(window: &SortSizeWindow) -> Rc<RefCell<Controller>> {
     {
         window.set_storage_enabled(true);
         let state = Rc::downgrade(&controller);
+        let main = window.as_weak();
         window.on_show_dropbox(move || {
-            if let Some(state) = state.upgrade() {
-                let mut state = state.borrow_mut();
-                let theme = i32::from(state.preferences.theme);
-                let presentation = state.presentation;
-                let units = state.preferences.units;
-                if state.dropbox_dialog.is_none() {
-                    state.dropbox_dialog = dropbox_source::Dialog::new().ok();
-                }
-                if let Some(dialog) = &state.dropbox_dialog {
-                    dialog.show(theme, presentation, units);
-                }
+            if let (Some(state), Some(main)) = (state.upgrade(), main.upgrade()) {
+                show_dropbox(&main, &state);
             }
         });
 
+        let weak = window.as_weak();
+        let state = Rc::downgrade(&controller);
+        window.on_show_synology(move || {
+            if let (Some(window), Some(state)) = (weak.upgrade(), state.upgrade()) {
+                show_portable_source(&window, &state, portable_source::Kind::Dsm);
+            }
+        });
         let weak = window.as_weak();
         let state = Rc::downgrade(&controller);
         window.on_show_add_source(move || {
@@ -2146,6 +2178,15 @@ fn new_session(
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
+    // Everything the session owns is released on return: the workers then
+    // remove their temporary folders, and are given a moment to finish.
+    let result = run_session();
+    #[cfg(any(target_os = "linux", windows))]
+    workshop::finish_temporary_folders();
+    result
+}
+
+fn run_session() -> Result<(), slint::PlatformError> {
     #[cfg(windows)]
     let explorer_root = explorer_launch::requested_root(std::env::args_os().skip(1))
         .map_err(|error| slint::PlatformError::Other(error.into()))?;
@@ -2190,9 +2231,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     );
     legal.set_license_text(include_str!("../../../LICENSE").into());
     let weak_legal = legal.as_weak();
+    let main = window.as_weak();
     window.on_show_legal(move || {
-        if let Some(legal) = weak_legal.upgrade()
-            && let Err(error) = legal.show()
+        if let (Some(legal), Some(main)) = (weak_legal.upgrade(), main.upgrade())
+            && let Err(error) = dialog_placement::show_near(&legal, main.window())
         {
             eprintln!("Bunny and Size: Licences : {error}");
         }
@@ -2267,7 +2309,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
             #[cfg(windows)]
             if placement_attempts < 10 {
                 placement_attempts += 1;
-                if window_placement::fit_to_work_area(window.window()) {
+                if window_placement::fit_to_work_area(window.window(), (960.0, 600.0)) {
                     placement_attempts = 10;
                 }
             }
@@ -2437,7 +2479,7 @@ mod tests {
             assert_eq!(window.get_sort_order(), if enabled { 4 } else { 0 });
             window.invoke_sort_allocated();
             assert_eq!(window.get_sort_order(), if enabled { 5 } else { 0 });
-            assert!(row.modified.ends_with(" UTC"));
+            assert!(row.modified.matches(':').count() == 2);
             window.set_collect_allocation(!enabled);
             assert_eq!(
                 window.get_details().row_data(0).unwrap().allocated,
@@ -2511,8 +2553,8 @@ mod tests {
         assert_eq!(window.get_rows().row_count(), 2);
         assert_eq!(window.get_details().row_count(), 2);
         for row in window.get_details().iter() {
-            assert!(row.modified.ends_with(" UTC"));
-            assert!(row.accessed.ends_with(" UTC"));
+            assert!(row.modified.matches(':').count() == 2);
+            assert!(row.accessed.matches(':').count() == 2);
         }
         assert!(!window.get_has_parent());
         assert_eq!(window.get_top_rows().row_count(), 2);

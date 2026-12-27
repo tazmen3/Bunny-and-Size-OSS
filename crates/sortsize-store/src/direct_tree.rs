@@ -326,6 +326,8 @@ pub struct DirectTree {
     duplicates: u64,
     finished: bool,
     failed: bool,
+    /// Entries below this ID were read before the last interruption.
+    resumed_from: u32,
     write: spool::Encoder,
     metrics: Option<Box<metrics::Metrics>>,
 }
@@ -396,6 +398,7 @@ impl DirectTree {
             duplicates: 0,
             finished: false,
             failed: false,
+            resumed_from: 0,
             write: spool::Encoder(Vec::with_capacity(spool::MAX_BATCH + 4)),
             metrics: crate::scan_metrics::enabled().then(Box::default),
         })
@@ -549,9 +552,13 @@ impl DirectTree {
                 None => None,
             }
             .unwrap_or(NONE);
-            if pending.iter().any(|p| p.hash == hash && p.name == name)
-                || self.name_seen(earlier, &name)?
-            {
+            let recorded = self.name_seen(earlier, &name)?;
+            // An interrupted listing starts again from its first entry. A name
+            // read before the interruption is expected, not an anomaly.
+            if recorded.is_some_and(|id| id < self.resumed_from) {
+                continue;
+            }
+            if pending.iter().any(|p| p.hash == hash && p.name == name) || recorded.is_some() {
                 // Concurrent mutation can expose an occurrence twice. Keep the
                 // first accepted observation and disallow complete coverage for
                 // this listing in both the live tree and the SQLite replay.
@@ -798,6 +805,76 @@ impl DirectTree {
             &self.disk,
         );
         Ok(children)
+    }
+
+    /// An interrupted traversal can go on: nothing failed, and some folders
+    /// are still to be listed.
+    pub fn is_resumable(&self) -> bool {
+        !self.failed
+            && !self.finished
+            && self
+                .directories
+                .get(0)
+                .is_ok_and(|root| root.is_some_and(|root| root.pending != 0))
+    }
+
+    /// Accept the unfinished folders again. Kept entries are not read again.
+    pub(crate) fn resume(&mut self) -> Result<()> {
+        if !self.is_resumable() {
+            return Err(Error::Contract("direct analysis cannot be resumed"));
+        }
+        self.resumed_from = u32::try_from(self.nodes.len).map_err(|_| index_limit())?;
+        Ok(())
+    }
+
+    /// Visit the folders not listed to their end, without source I/O. Finished
+    /// subtrees are skipped and parent links replace a stack.
+    pub(crate) fn visit_unfinished(
+        &self,
+        visit: &mut dyn FnMut(crate::scheduler::direct::UnfinishedDirectory) -> Result<()>,
+    ) -> Result<()> {
+        let mut current = 0;
+        loop {
+            let node = self.nodes.get(current)?.ok_or_else(invalid_entry)?;
+            let directory = self
+                .directories
+                .get(node.directory)?
+                .ok_or_else(invalid_entry)?;
+            if !directory.ended {
+                let id = EntryId(current.into());
+                visit(crate::scheduler::direct::UnfinishedDirectory {
+                    id,
+                    path: self.path(id)?,
+                    evidence: if node.parent == NONE {
+                        None
+                    } else {
+                        self.spool
+                            .with_record(node.record, |row| Ok(spool::record(row)?.evidence))?
+                    },
+                    sequence: directory.sequence,
+                })?;
+            }
+            if directory.pending != 0 && directory.first_folder != NONE {
+                current = directory.first_folder;
+                continue;
+            }
+            let mut last = (node, directory);
+            loop {
+                if last.0.parent == NONE {
+                    return Ok(());
+                }
+                if last.1.next_folder != NONE {
+                    current = last.1.next_folder;
+                    break;
+                }
+                let parent = self.nodes.get(last.0.parent)?.ok_or_else(invalid_entry)?;
+                let directory = self
+                    .directories
+                    .get(parent.directory)?
+                    .ok_or_else(invalid_entry)?;
+                last = (parent, directory);
+            }
+        }
     }
 
     pub fn finish(&mut self) -> Result<()> {
@@ -1318,18 +1395,18 @@ impl DirectTree {
         })
     }
 
-    fn name_seen(&self, mut id: u32, name: &[u8]) -> Result<bool> {
+    fn name_seen(&self, mut id: u32, name: &[u8]) -> Result<Option<u32>> {
         while id != NONE {
             let node = self.nodes.get(id)?.ok_or_else(invalid_entry)?;
             if self
                 .spool
                 .with_record(node.record, |row| Ok(spool::encoded_name(row)? == name))?
             {
-                return Ok(true);
+                return Ok(Some(id));
             }
             id = node.same_hash;
         }
-        Ok(false)
+        Ok(None)
     }
 
     fn remember_top(&mut self, id: u32, logical: u64) {

@@ -10,6 +10,60 @@ pub(super) struct State {
     pending: Option<Arc<Mutex<Option<Outcome>>>>,
 }
 
+/// What the export line says, kept so it can be written in another language.
+#[derive(Clone)]
+enum Note {
+    NoResults,
+    Running,
+    Finished(Outcome),
+}
+
+thread_local! {
+    /// The note last shown, on the UI thread.
+    static SHOWN: std::cell::RefCell<Option<Note>> = const { std::cell::RefCell::new(None) };
+}
+
+fn note_text(note: &Note) -> String {
+    match note {
+        Note::NoResults => tr!("No results to export.").into(),
+        Note::Running => tr!("Export in progress…").into(),
+        Note::Finished(Outcome::Done {
+            path,
+            records,
+            complete,
+        }) => {
+            let mut text = tr_format!(
+                "{} results exported to {}",
+                crate::number_format::integer(u128::from(*records)),
+                label(path)
+            );
+            if !complete {
+                text.push_str(tr!(" · Partial"));
+            }
+            text
+        }
+        Note::Finished(Outcome::Failed(message)) => tr_format!("Export failed: {}", message),
+    }
+}
+
+fn show(w: &SortSizeWindow, note: Note) {
+    w.set_search_export_note(note_text(&note).into());
+    SHOWN.with_borrow_mut(|shown| *shown = Some(note));
+}
+
+/// Writes the note on screen again after a language change, inside the new
+/// presentation. A note that was cleared does not come back.
+pub(crate) fn retranslate(w: &SortSizeWindow) {
+    if w.get_search_export_note().is_empty() {
+        return;
+    }
+    SHOWN.with_borrow(|shown| {
+        if let Some(note) = shown {
+            w.set_search_export_note(note_text(note).into());
+        }
+    });
+}
+
 impl Host {
     pub(super) fn start_export(&mut self, w: &SortSizeWindow) {
         if self.export.picker.is_some() || self.export.pending.is_some() || w.get_choosing_folder()
@@ -24,7 +78,7 @@ impl Host {
                     (Content::Search, p.token, "Bunny-and-Size-recherche.csv")
                 }
                 _ => {
-                    w.set_search_export_note(tr!("No results to export.").into());
+                    show(w, Note::NoResults);
                     return;
                 }
             }
@@ -41,9 +95,7 @@ impl Host {
                 self.export.picker = Some((content, token, picker));
                 w.set_search_export_note("".into());
             }
-            Err(error) => w.set_search_export_note(
-                tr_format!("Export failed: {}", error).into(),
-            ),
+            Err(error) => show(w, Note::Finished(Outcome::Failed(error.to_string()))),
         }
     }
 
@@ -67,9 +119,9 @@ impl Host {
                 };
                 if sent {
                     self.export.pending = Some(outcome);
-                    w.set_search_export_note(tr!("Export in progress…").into());
+                    show(w, Note::Running);
                 } else {
-                    w.set_search_export_note(tr!("No results to export.").into());
+                    show(w, Note::NoResults);
                 }
             }
         }
@@ -80,25 +132,53 @@ impl Host {
             .and_then(|outcome| outcome.lock().unwrap().take());
         if let Some(outcome) = finished {
             self.export.pending = None;
-            let note = match outcome {
-                Outcome::Done {
-                    path,
-                    records,
-                    complete,
-                } => {
-                    let mut text = tr_format!(
-                        "{} results exported to {}",
-                        crate::number_format::integer(u128::from(records)),
-                        label(&path)
-                    );
-                    if !complete {
-                        text.push_str(tr!(" · Partial"));
-                    }
-                    text
-                }
-                Outcome::Failed(message) => tr_format!("Export failed: {}", message),
-            };
-            w.set_search_export_note(note.into());
+            show(w, Note::Finished(outcome));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TestPlatform(Rc<slint::platform::software_renderer::MinimalSoftwareWindow>);
+    impl slint::platform::Platform for TestPlatform {
+        fn create_window_adapter(
+            &self,
+        ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn a_language_change_translates_the_export_note_on_screen() {
+        crate::test_gate::hold();
+        let adapter = slint::platform::software_renderer::MinimalSoftwareWindow::new(
+            slint::platform::software_renderer::RepaintBufferType::NewBuffer,
+        );
+        slint::platform::set_platform(Box::new(TestPlatform(adapter))).unwrap();
+        let (window, controller) =
+            crate::new_session(Default::default(), Some("en".into())).unwrap();
+        {
+            let _scope = controller.borrow().presentation.enter();
+            show(
+                &window,
+                Note::Finished(Outcome::Done {
+                    path: "/tmp/essai.csv".into(),
+                    records: 2,
+                    complete: false,
+                }),
+            );
+        }
+        let english = window.get_search_export_note();
+        assert!(english.starts_with("2 results exported to"), "{english}");
+        window.invoke_set_language(2);
+        let french = window.get_search_export_note();
+        assert!(french.starts_with("2 résultats exportés vers"), "{french}");
+        assert!(french.contains("essai.csv") && french.ends_with(" · Partiel"), "{french}");
+        // A note cleared by a new search does not come back.
+        window.set_search_export_note("".into());
+        window.invoke_set_language(1);
+        assert_eq!(window.get_search_export_note(), "");
     }
 }

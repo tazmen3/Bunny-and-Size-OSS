@@ -7,6 +7,7 @@ fn listed(source: &LocalSource, name: &str) -> fs::DirEntry {
     source
         .open_directory(source.root())
         .unwrap()
+        .0
         .map(Result::unwrap)
         .find(|entry| entry.file_name() == name)
         .unwrap()
@@ -40,7 +41,7 @@ fn deleted_file_keeps_enumerated_logical_bytes_and_missing_advanced_values() {
             allocation,
             owner,
             ..
-        } = source.observe_entry(&entry.path(), 1, &entry)
+        } = source.observe_entry(&entry.path(), 1, &entry, &mut ())
         else {
             panic!("an enumerated file remains a logical observation after deletion");
         };
@@ -97,7 +98,7 @@ fn advanced_collection_refreshes_length_and_dates_from_the_opened_file() {
             allocation,
             owner,
             ..
-        } = source.observe_entry(&entry.path(), 1, &entry)
+        } = source.observe_entry(&entry.path(), 1, &entry, &mut ())
         else {
             panic!("the changed regular file must remain observable");
         };
@@ -136,7 +137,7 @@ fn changed_directory_is_rechecked_before_descent() {
     fs::remove_dir(entry.path()).unwrap();
     fs::write(entry.path(), b"now a file").unwrap();
     assert!(matches!(
-        source.observe_entry(&entry.path(), 1, &entry),
+        source.observe_entry(&entry.path(), 1, &entry, &mut ()),
         Observation::Directory { .. }
     ));
     let error = source.open_directory(&entry.path()).err().unwrap();
@@ -164,7 +165,7 @@ fn excluded_deleted_entry_does_not_trigger_advanced_collection() {
     let entry = listed(&source, "excluded");
     fs::remove_file(entry.path()).unwrap();
     assert!(matches!(
-        source.observe_entry(&entry.path(), 1, &entry),
+        source.observe_entry(&entry.path(), 1, &entry, &mut ()),
         Observation::Excluded
     ));
 }
@@ -203,13 +204,13 @@ fn directory_replaced_by_junction_is_not_opened_or_followed() {
     }
     let cleanup = RemoveJunction(link);
     assert!(matches!(
-        source.observe_entry(&entry.path(), 1, &entry),
+        source.observe_entry(&entry.path(), 1, &entry, &mut ()),
         Observation::Directory { .. }
     ));
     assert!(source.open_directory(&entry.path()).is_err());
     let fresh = listed(&source, "changed");
     assert!(matches!(
-        source.observe_entry(&fresh.path(), 1, &fresh),
+        source.observe_entry(&fresh.path(), 1, &fresh, &mut ()),
         Observation::Symlink
     ));
     drop(cleanup);

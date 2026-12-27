@@ -15,6 +15,15 @@ pub struct RootSize {
     pub logical: u64,
 }
 
+/// The largest entries, and what the list leaves out.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RootSizes {
+    pub largest: Vec<RootSize>,
+    /// Entries with a known size that are not in `largest`, and their sum.
+    pub others: u64,
+    pub others_logical: u64,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct RootChange {
     pub name: OsString,
@@ -100,13 +109,14 @@ pub fn largest_root_entries(
     lease: &Lease<'_>,
     scratch: &Path,
     cancel: &CancellationToken,
-) -> Result<Vec<RootSize>> {
+) -> Result<RootSizes> {
     let _memory = Governor::global()
         .reserve(Category::Queries, 1024 * 1024, None)
         .ok_or(Error::Contract("root measurement projection memory budget"))?;
     let fold = fold(lease, scratch, cancel)?;
     let generation = lease.measurement.context.generation;
     let mut sizes = Vec::with_capacity(SIZE_LIMIT);
+    let (mut known, mut total) = (0u64, 0u64);
     root_items(lease, cancel, |item| {
         let is_folder = item.kind == Kind::Directory as i64;
         let logical = match item.kind {
@@ -118,6 +128,8 @@ pub fn largest_root_entries(
             _ => None,
         };
         if let Some(logical) = logical {
+            known += 1;
+            total = total.saturating_add(logical);
             let row = RootSize {
                 name: name(&item.name)?,
                 is_folder,
@@ -129,7 +141,14 @@ pub fn largest_root_entries(
         }
         Ok(())
     })?;
-    Ok(sizes)
+    let listed = sizes
+        .iter()
+        .fold(0u64, |sum, row| sum.saturating_add(row.logical));
+    Ok(RootSizes {
+        others: known - sizes.len() as u64,
+        others_logical: total.saturating_sub(listed),
+        largest: sizes,
+    })
 }
 
 fn record_folders(

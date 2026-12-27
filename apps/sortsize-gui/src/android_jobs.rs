@@ -1,10 +1,15 @@
 //! Background acquisition and exact verification for Android document sources.
 
+use crate::android_folders::{Found, read_folders};
 use crate::android_inventory::{Entry, Inventory, Measure};
-use crate::android_platform::{Bridge, PlatformError, Selection};
+use crate::android_platform::{Bridge, Document, PlatformError, Selection};
 use sha2::{Digest, Sha256};
 use std::io::{ErrorKind, Read};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+
+/// Measured on an SM-X710 tablet with 20,000 files: reading takes 17 s one
+/// folder at a time, 6 s with four and 4.4 s with eight.
+const FOLDERS_AT_A_TIME: usize = 4;
 
 #[derive(Default)]
 pub(super) struct Progress {
@@ -34,20 +39,61 @@ impl JobError {
 
 type Result<T> = std::result::Result<T, JobError>;
 
+/// How a scan ended, errors aside.
+pub(super) enum Scan {
+    Finished(Measure),
+    /// Cancelled: the unfinished measure is kept, ready to be resumed.
+    Stopped(i64),
+}
+
 pub(super) fn acquire(
     inventory: &Inventory,
     bridge: &Bridge,
     source: &Selection,
     progress: &Progress,
-) -> Result<Measure> {
+) -> Result<Scan> {
     let id = inventory
         .begin(&source.tree_uri, &source.document_id, &source.title)
         .map_err(JobError::from_error)?;
-    let result = collect(inventory, id, bridge, source, progress);
-    if result.is_err() {
-        let _ = inventory.abort(id);
+    run(inventory, id, bridge, source, progress)
+}
+
+/// Read the folders that a cancelled scan had left.
+pub(super) fn resume(
+    inventory: &Inventory,
+    measure: i64,
+    bridge: &Bridge,
+    source: &Selection,
+    progress: &Progress,
+) -> Result<Scan> {
+    // Without this check, a disconnected drive would turn every remaining
+    // folder into an unreadable one. The measure stays ready for another try.
+    match bridge.document(source, &source.document_id) {
+        Ok(_) => {}
+        Err(PlatformError::Cancelled) => return Ok(Scan::Stopped(measure)),
+        Err(error) => return Err(JobError::from_platform(error)),
     }
-    result
+    inventory.resume(measure).map_err(JobError::from_error)?;
+    let found = inventory.found(measure).map_err(JobError::from_error)?;
+    progress.processed.store(found, Relaxed);
+    run(inventory, measure, bridge, source, progress)
+}
+
+fn run(
+    inventory: &Inventory,
+    measure: i64,
+    bridge: &Bridge,
+    source: &Selection,
+    progress: &Progress,
+) -> Result<Scan> {
+    match collect(inventory, measure, bridge, source, progress) {
+        Ok(finished) => Ok(Scan::Finished(finished)),
+        Err(JobError::Cancelled) => Ok(Scan::Stopped(measure)),
+        Err(error) => {
+            let _ = inventory.abort(measure);
+            Err(error)
+        }
+    }
 }
 
 fn collect(
@@ -57,48 +103,29 @@ fn collect(
     source: &Selection,
     progress: &Progress,
 ) -> Result<Measure> {
-    while let Some(parent) = inventory
-        .next_directory(measure)
-        .map_err(JobError::from_error)?
-    {
-        check_cancelled(progress)?;
-        let mut write_error = None;
-        let children = bridge.visit_children(source, &parent, |batch| {
-            if progress.cancelled.load(Relaxed) {
-                return false;
-            }
-            let entries: Vec<_> = batch
-                .iter()
-                .map(|child| Entry {
-                    document_id: child.id.clone(),
-                    parent_id: Some(parent.clone()),
-                    name: child.title.clone(),
-                    directory: child.is_directory,
-                    bytes: child.bytes,
-                    modified_ms: child.modified_ms,
+    let mut last = 0;
+    read_folders(
+        FOLDERS_AT_A_TIME,
+        || {
+            check_cancelled(progress)?;
+            let next = inventory
+                .next_directory(measure, last)
+                .map_err(JobError::from_error)?;
+            Ok(next.map(|(sequence, parent)| {
+                last = sequence;
+                parent
+            }))
+        },
+        |parent, send| bridge.visit_children(source, parent, |batch| send(batch.to_vec())),
+        |found| {
+            check_cancelled(progress)
+                .and_then(|()| store(inventory, measure, source, progress, found))
+                .inspect_err(|_| {
+                    // Do not wait for the answers to the other requests.
+                    let _ = bridge.cancel_operations();
                 })
-                .collect();
-            if let Err(error) = inventory.add_entries(measure, &entries) {
-                write_error = Some(error);
-                return false;
-            }
-            progress.processed.fetch_add(entries.len() as u64, Relaxed);
-            true
-        });
-        if let Some(error) = write_error {
-            return Err(JobError::from_error(error));
-        }
-        check_cancelled(progress)?;
-        let readable = match children {
-            Ok(()) => true,
-            Err(PlatformError::Cancelled) => return Err(JobError::Cancelled),
-            Err(error) if parent != source.document_id && error.is_recoverable() => false,
-            Err(error) => return Err(JobError::from_platform(error)),
-        };
-        inventory
-            .complete_directory(measure, &parent, readable)
-            .map_err(JobError::from_error)?;
-    }
+        },
+    )?;
     check_cancelled(progress)?;
     inventory
         .finish_cancellable(measure, || progress.cancelled.load(Relaxed))
@@ -109,6 +136,46 @@ fn collect(
                 JobError::from_error(error)
             }
         })
+}
+
+/// Record one batch or the end of a folder.
+fn store(
+    inventory: &Inventory,
+    measure: i64,
+    source: &Selection,
+    progress: &Progress,
+    found: Found<String, Vec<Document>, PlatformError>,
+) -> Result<()> {
+    match found {
+        Found::Batch(parent, batch) => {
+            let entries: Vec<_> = batch
+                .into_iter()
+                .map(|child| Entry {
+                    document_id: child.id,
+                    parent_id: Some(parent.clone()),
+                    name: child.title,
+                    directory: child.is_directory,
+                    bytes: child.bytes,
+                    modified_ms: child.modified_ms,
+                })
+                .collect();
+            inventory
+                .add_entries(measure, &entries)
+                .map_err(JobError::from_error)?;
+            progress.processed.fetch_add(entries.len() as u64, Relaxed);
+            Ok(())
+        }
+        Found::End(parent, result) => {
+            let readable = match result {
+                Ok(()) => true,
+                Err(error) if parent != source.document_id && error.is_recoverable() => false,
+                Err(error) => return Err(JobError::from_platform(error)),
+            };
+            inventory
+                .complete_directory(measure, &parent, readable)
+                .map_err(JobError::from_error)
+        }
+    }
 }
 
 pub(super) fn verify_duplicates(

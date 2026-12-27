@@ -304,11 +304,16 @@ pub enum AcquisitionOperation {
     Metadata,
     ValidateDirectory,
 }
+/// Bounds of the failures named per listing batch; `count` stays exact.
+const NAMED_ERRORS: usize = 32;
+const NAMED_ERROR_PATH: usize = 4096;
 #[derive(Default)]
 struct AcquisitionErrors {
     count: u64,
     denied: u64,
     last: Option<AcquisitionError>,
+    /// First failures of the batch, in order: one listing can refuse several.
+    named: Vec<AcquisitionError>,
 }
 impl AcquisitionErrors {
     fn record(
@@ -321,12 +326,18 @@ impl AcquisitionErrors {
         if error.kind() == io::ErrorKind::PermissionDenied {
             self.denied = self.denied.saturating_add(1);
         }
-        self.last = Some(AcquisitionError {
+        let error = AcquisitionError {
             path: path.to_owned(),
             operation,
             kind: error.kind(),
             raw_os_error: error.raw_os_error(),
-        });
+        };
+        if self.named.len() < NAMED_ERRORS
+            && path.as_os_str().as_encoded_bytes().len() <= NAMED_ERROR_PATH
+        {
+            self.named.push(error.clone());
+        }
+        self.last = Some(error);
     }
 }
 struct Completed {

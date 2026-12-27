@@ -56,6 +56,17 @@ impl ViewScan {
             Self::Loaded { progress, .. } => Arc::clone(progress),
         }
     }
+    pub(super) fn is_resumable(&self) -> bool {
+        matches!(self, Self::Live(s) if s.is_resumable())
+    }
+    pub(super) fn resume(&mut self) -> Result<()> {
+        match self {
+            Self::Live(s) => s.resume(),
+            Self::Loaded { .. } => Err(Error::Contract(
+                "offline snapshot has no live source authority",
+            )),
+        }
+    }
     pub(super) fn cancel(&self) {
         match self {
             Self::Live(s) => s.cancel(),
@@ -141,6 +152,9 @@ impl DirectActive {
             options: meta.options,
             started,
             measured: Some(measured),
+            stopped: None,
+            interruptions: Vec::new(),
+            resume_refused: false,
             terminal_reported: false,
             saved: true,
             saved_path: Some(saved.directory.clone()),
