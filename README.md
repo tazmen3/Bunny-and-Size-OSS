@@ -16,7 +16,7 @@ Bunny and Size analyzes storage on Ubuntu and Windows: local drives, network sha
 Extract the entire archive before launching the app.
 
 - **Ubuntu**. Run `./bunny-and-size` from the extracted folder in an X11 or XWayland session. Dropbox and remembered Synology connections also require `libsecret-1-0` and an unlocked keyring.
-- **Windows**. Open `bunny-and-size.exe` from the extracted folder. The app requires the x64 Visual C++ runtime. The Windows executables are unsigned. [Microsoft Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe)
+- **Windows**. Before extracting, check the SHA-256 of the ZIP, then right-click it, choose **Properties**, tick **Unblock** and confirm with **OK**: this avoids the SmartScreen warning Windows can show for downloaded files. Leave SmartScreen and your antivirus on. Then open `bunny-and-size.exe` from the extracted folder. The app requires the x64 Visual C++ runtime. The Windows executables are unsigned. [Microsoft Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe)
 
 For the command line, run `bunny-and-size-cli --help`. It now includes the inventory commands.
 

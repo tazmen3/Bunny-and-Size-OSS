@@ -96,6 +96,9 @@ names and sizes are read, never the content of your files.
 - Windows attributes are known for a local scan of the current session. A saved
   measurement reopened offline may not contain them.
 - Scheduling is done on the command line; there is no assistant in the window.
-- The Windows executables are unsigned: a SmartScreen warning is possible. The
-  application requires the
+- The Windows executables are unsigned, and Windows marks files downloaded from the
+  Internet: a SmartScreen warning is possible. To avoid it, check the SHA-256 of
+  the ZIP, then, before extracting it, right-click it, choose **Properties**, tick
+  **Unblock** and confirm with **OK**. Leave SmartScreen and your antivirus on.
+- On Windows, the application requires the
   [x64 Microsoft Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe).

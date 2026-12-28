@@ -101,6 +101,10 @@ fichiers.
 - Les attributs Windows sont connus pour une analyse locale de la session. Une
   mesure enregistrée puis rouverte hors ligne peut ne pas les contenir.
 - La planification se fait en ligne de commande, sans assistant dans la fenêtre.
-- Les exécutables Windows ne sont pas signés : un avertissement SmartScreen est
-  possible. L'application demande le
+- Les exécutables Windows ne sont pas signés, et Windows marque les fichiers
+  téléchargés d'Internet : un avertissement SmartScreen est possible. Pour
+  l'éviter, vérifiez l'empreinte SHA-256 du ZIP puis, avant de l'extraire, faites un
+  clic droit dessus, **Propriétés**, cochez **Débloquer** et validez par **OK**.
+  Laissez SmartScreen et votre antivirus activés.
+- Sous Windows, l'application demande le
   [runtime Microsoft Visual C++ x64](https://aka.ms/vc14/vc_redist.x64.exe).
